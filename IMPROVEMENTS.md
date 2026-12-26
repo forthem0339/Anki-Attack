@@ -1,0 +1,70 @@
+# Daftar perbaikan (hasil audit update 25 · dikerjakan sampai update 28)
+
+Status: [x] selesai · [ ] belum. Dikerjakan satu per satu.
+
+## Gameplay & belajar
+- [x] 1. Pencocokan jawaban mode ketik: arti ganda, varian Jepang, katakana↔hiragana, typo kecil (`js/game/answer-match.js`)
+- [x] 2. Input romaji → kana otomatis di mode ketik hiragana
+- [x] 3. Feedback saat salah: penjelasan kata otomatis terbuka + jeda +1,8 dtk (tombol apa saja = lanjut) + tombol ≈ MIRIP disorot
+- [x] 4. Tombol "Tidak tahu" di mode ketik (seperti mode pilihan)
+- [x] 5. Antrean "Due hari ini" (`spDueWords`, `js/systems/study-plus.js`): kata yang pernah dimainkan dan `nextReview` ≤ sekarang, paling telat dulu, maks 30; tombol di menu + di Statistik
+- [x] 6. Pengecoh pilihan ganda dari kata sekode (`w.sim`): `getOptions` dibungkus di study-plus.js; biasa = sisakan 1 pengecoh acak, mode bedakan-mirip = semua dari sekode
+- [x] 7. Akhir sesi: daftar kata salah (dari `sessionAnswerLog`) + tombol "ULANGI HANYA YANG SALAH" di Summary
+
+## UI / aksesibilitas
+- [x] 8. Font minimum 10px di semua halaman, 11px di layar game; `--mm-dim` #686d6b→#4d5250
+- [x] 9. Teks cyan #0f86ad→#095f7d, amber #c76a00→#8f4a00; opsi benar/salah diberi ikon ✓/✗
+- [x] 10. Layar soal: crumb/footer/ticker disembunyikan (class `gm-live`) — pengelompokan chip status belum
+- [x] 11. Badge Laser Super Question → chip di kartu soal (bukan overlay fixed)
+
+## Teknis & rasa game
+- [x] 12a. Loading 1,9 dtk hanya buka pertama/setelah update (±0,7 dtk berikutnya, `BOOT_VER` di index.html)
+- [x] 12b. Font Google → lokal (woff2): `fonts/` + `css/fonts.css` (subset latin; huruf Jepang pakai font sistem)
+- [x] 13. Haptic benar/salah (`js/game/feel.js`, `KOTOBA_HAPTIC`) + shortcut keyboard 1–9 / A–F di pilihan ganda (haptic crit belum)
+- [x] 14. Pecah fungsi raksasa: `processAnswer` 365→151 baris (8 fungsi `_pa*` di answer-flow.js), `_stRender` dipecah (`_stBuffsTab`, `_stBindEvents`); `_wpnTouchFx` sudah < 100 baris. Tab Overview/Charts di `_stRender` masih satu fungsi (banyak variabel lokal bersama)
+
+## Fitur baru
+- [x] 15. Target harian (10/20/30/50/100 kata) + cincin di menu + baris di Summary; pengingat = toast/Notification saat app dibuka setelah 17:00 bila target belum tercapai (pengingat saat app tertutup butuh plugin Capacitor LocalNotifications — belum)
+- [x] 16. Mode "bedakan yang mirip": tombol TELL APART di menu → pool kata bersekode (yang pernah salah diutamakan, maks 30) → Pilih Mode; pengecoh hanya dari sekode (paling terasa di mode pilihan ganda)
+- [x] 17. Statistik yang bisa ditindaklanjuti: kartu "ACT ON IT" di Statistik › Overview (jumlah due + tombol, 10 kata terlemah + tombol latih)
+
+## Update 29 — Achievement & hadiah dirombak
+- [x] 18. Semua achievement diganti (`js/systems/items-achievements-missions.js`): 12 resetable + 57 fixed = 69 achievement. Tidak ada lagi "jawab N kali benar" kecil; syarat terkecil ≈ 10+ jam.
+- [x] 19. Lantai waktu main: tiap achievement baru terbuka bila `totalPlayMs` ≥ `minHours` (default `ACH_MIN_HOURS`=10 jam; skill-based sampai 100 jam). Bar progres menampilkan ⏱ bila syarat sudah penuh tapi jam belum cukup.
+- [x] 20. Achievement baru: penguasaan level JLPT 80% & 100% (N5–N1, + capstone semua level), Final Test (grub lulus / ★★★), total jam main (50 → 3.000 jam), hari aktif berturut-turut (≥150 benar/hari), jam main sehari/seminggu/sebulan, combo 60–500, sesi sempurna, kemenangan Hardcore, Word Sort, sesi marathon, level 150/200, Crown, Upgrade.
+- [x] 21. Hadiah = XP **dan koin** (≈ XP 1.000/jam, koin 25–40/jam kerja). Toast & Progress Hub menampilkan keduanya.
+- [x] 22. Statistik baru di `globalStats`: `qualSessions`, `perfectSessions`, `hardcoreWins`, `sortWins`, `bestCombo`, `bestSessionCorrect`, `activeStreak`, `bestActiveStreak`, `lastActiveDay`.
+- [x] 23. Migrasi save (`achVer` = 2, di `core/state.js`): status achievement lama dibuang kecuali 4 koleksi shop; XP/koin yang sudah diterima tetap. Yang sudah memenuhi syarat baru terbuka otomatis (dan menerima hadiah barunya).
+- [x] 24. Menu utama: kotak PLAYTIME (total waktu main). Layar game: tombol COPY di kartu soal menyalin teks soal (`_gmCopyText`, game-screen.js).
+
+## Update 31
+- [x] 25. Group Select (mis. grup N4): tombol **VIEW ALL KOTOBA** (全単語を見る) di bawah ringkasan → membuka daftar seluruh kosakata grup itu (halaman Vocab Database terkunci ke satu profil: tanpa pilihan profil lain, cari, filter tingkat, urut, tombol back kembali ke Group Select). `js/screens/group-select.js` (`btn-gs-vocab`, flag `_klFromGroup`) + `js/screens/kotoba-list.js` (`_klLock`)
+- [x] 26. Setelan Android (Capacitor): lihat `ANDROID.md` — font lokal, splash polos, ikon, portrait, release minify
+- [x] 27. Daftar kata (Vocab Database & VIEW ALL KOTOBA): pilihan tampilan **LIST / TILES** (`kotobaView`, disimpan di localStorage). Tiles = kotak kanji + bacaan + arti + garis tingkat; ketuk kotak → melebar penuh menampilkan detail & tombol edit seperti di LIST. `js/screens/kotoba-list.js` + bagian akhir `css/theme-vocab.css`
+- [x] 28. TILES: ketuk kotak → **popup** (kanji besar, bacaan, arti, statistik, chip jenis, penjelasan, tombol edit, ◄ PREV / NEXT ► dalam daftar yang terfilter). Mode LIST tetap membuka detail di baris. `_klPopup()` di `js/screens/kotoba-list.js`
+- [x] 29. Khusus VIEW ALL KOTOBA (Group Select): daftar dipecah **per 100 kosakata** — tiap bagian toggle (1–100, 101–200, …) berisi jumlah, % mastered, dan bar tingkat; isi baru dibuat saat dibuka. Ditambah **filter jenis kata** KK/KB/KS/KKET/KSB/UNG/HIT (boleh lebih dari satu), ≈ (kode mirip), dan tombol ? (penjelasan jenis). Vocab Database dari menu tidak berubah. `_klChunksHtml()`, `_klFiltered()` (`_klPos`, `_klSim`), gaya `.kl-ck` di `css/theme-vocab.css`
+
+## Update 32 — Perbaikan minor UI & efek
+- [x] Tombol header alat: MIRIP → ikon `≈` + jumlah, EXPLANATION → `?` (teks tidak lagi terpotong; kode mirip & nama ada di tooltip/aria-label). `word-info.js`, `theme-game.css`
+- [x] ASCEND dibuat tenang: tanpa glitch/skew/hue-rotate pada layar, tanpa kilat & percikan; hanya semburat ungu tipis di tepi, garis waktu 2px, badge kecil 1,6 dtk. Chip "ASCEND +30%" tidak berkedip. `ascend-and-fx.js`
+- [x] Rebellion (peringkat D–SSS): lencana kecil gelap di pojok kanan-bawah kartu soal (tidak menutup soal), warna senada tema industrial, tanpa ikon pedang. Gaya `.reb-rank` di `theme-game.css`; ukuran/warna/durasi per peringkat di `showStylishRank` (`answer-flow.js`)
+- [x] SUPER CRIT: tanpa kilat layar penuh, 1 cincin tipis, teks kecil di bagian atas, selesai 0,9 dtk. `crit-lucky-glitch.js`
+
+## Update 33 — Anti-stutter & Ascend border
+- [x] Penyebab utama lemot: tiap jawaban memicu (a) `checkAchievements` yang me-loop SEMUA kata di semua profil + membangun ulang daftar achievement, dan (b) `saveAll` yang menulis ±36 key localStorage (JSON besar) 200 ms setelah jawaban, tepat saat soal berganti. Sekarang: konteks achievement di-cache 20 dtk saat bermain (`checkAchievements(flags,{live:true})`; menu & ringkasan tetap menghitung segar), daftar achievement di-cache, simpan ditunda 1,5 dtk + dijalankan saat idle, hanya key yang berubah yang ditulis (`_lsSet`), flush paksa saat app disembunyikan/ditutup/sesi selesai, salinan file Android ditunda 6 dtk.
+- [x] Fit teks soal/opsi memakai pencarian biner (`_gmShrink`) → jauh lebih sedikit reflow paksa saat soal dirender.
+- [x] Loop gamepad (rAF 60×/dtk) hanya jalan bila ada gamepad terhubung.
+- [x] Animasi shine XP/progres pindah dari `left` (layout) ke `transform`; api streak tidak lagi menganimasikan text-shadow terus-menerus.
+- [x] ASCEND: border ungu tipis (1,5 px) mengelilingi kotak soal, statis; overlay layar penuh, kilatan, dan pulsa dihapus; garis waktu pakai `transform`.
+
+## Update 34 — Respons sentuhan
+- [x] Tombol jawaban pilihan ganda dipicu saat jari menyentuh (`pointerdown`), bukan saat dilepas (`click`); keyboard tetap lewat `click` (`game-screen.js`).
+- [x] Ekor `processAnswer` (SRS, level, simpan, achievement, jadwal soal berikut) dijalankan setelah frame pertama tergambar, jadi efek & warna jawaban muncul tanpa menunggu pembukuan (`answer-flow.js`, `_paFinish`).
+- [x] AudioContext disiapkan pada sentuhan pertama (`_SFX.warm`); `touch-action:manipulation` + tap-highlight dimatikan.
+
+## Update 35 — Performa untuk APK
+- [x] Build `npm run sync` kini membundel + meminify: 57 file JS → 1 file (`js/app.min.js`, 1,87 MB → ±1,17 MB) dan 22 file CSS → 1 file (`css/app.min.css`, 274 → ±238 KB). Urutan = urutan index.html; nama global tidak diubah. Butuh `npm install` (devDependency `esbuild`); tanpa esbuild, build jatuh kembali ke menyalin file asli. `scripts/build-www.js`
+- [x] Loading buka-ulang dipersingkat (min 700 → 400 ms; jeda antar-tahap 120–220 → 60–90 ms). Animasi penuh saat buka pertama/setelah update tetap.
+- [x] Kanvas efek senjata memakai DPR maks 1,5 (sebelumnya 2).
+- Diuji (jsdom): build ter-bundel boot sampai menu tanpa error, dan alur jawaban (pointerdown → kunci → ekor setelah frame → soal berikut) jalan tanpa error / tanpa pemrosesan ganda.
+

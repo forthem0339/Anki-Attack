@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Anki Attack">
+<meta name="theme-color" content="#0a0c10">
+<title>ANKI ATTACK</title>
+<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/share-tech-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme-industrial.css">
+<link rel="stylesheet" href="css/theme-stats.css">
+<link rel="stylesheet" href="css/theme-final.css">
+<link rel="stylesheet" href="css/theme-vocab.css">
+<link rel="stylesheet" href="css/theme-analyst.css">
+<link rel="stylesheet" href="css/theme-history.css">
+<link rel="stylesheet" href="css/theme-backup.css">
+<link rel="stylesheet" href="css/theme-group.css">
+<link rel="stylesheet" href="css/theme-mode.css">
+<link rel="stylesheet" href="css/theme-step.css">
+<link rel="stylesheet" href="css/theme-manage.css">
+<link rel="stylesheet" href="css/theme-shop.css">
+<link rel="stylesheet" href="css/theme-gacha.css">
+<link rel="stylesheet" href="css/theme-profile.css">
+<link rel="stylesheet" href="css/theme-fixhead.css">
+<link rel="stylesheet" href="css/theme-study.css">
+<link rel="stylesheet" href="css/study-plan.css">
+<link rel="stylesheet" href="css/theme-summary.css">
+<link rel="stylesheet" href="css/theme-game.css">
+<link rel="stylesheet" href="css/theme-tutorial.css">
+<link rel="stylesheet" href="css/theme-tutorial-run.css">
+<link rel="stylesheet" href="css/theme-tablet.css">
+<link rel="stylesheet" href="css/android.css">
+<style id="ak-boot-css">
+#ak-boot{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#dcdedc;color:#121416;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;overflow:hidden;transition:clip-path .55s cubic-bezier(.7,0,.2,1),opacity .2s .45s;clip-path:inset(0 0 0 0);}
+#ak-boot.out{clip-path:inset(0 0 0 100%);opacity:0;pointer-events:none;}
+#ak-boot::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.035) 0 2px,transparent 2px 14px);}
+#ak-boot .ab-sweep{position:absolute;top:0;bottom:0;width:38%;left:-40%;background:linear-gradient(90deg,transparent,rgba(20,168,216,.18),transparent);animation:abSweep 1.6s linear infinite;}
+#ak-boot .ab-box{position:relative;width:100%;max-width:340px;}
+#ak-boot .ab-crumb{display:flex;justify-content:space-between;font:400 10px/1 'Share Tech Mono',monospace;letter-spacing:3px;color:#4d5250;margin-bottom:10px;}
+#ak-boot .ab-title{font-weight:700;font-size:64px;line-height:.86;letter-spacing:1px;text-transform:uppercase;}
+#ak-boot .ab-title em{display:block;font-style:normal;color:#095f7d;}
+#ak-boot .ab-title span{display:inline-block;min-width:.3em;}
+#ak-boot .ab-rule{height:3px;background:#121416;margin:14px 0 16px;transform-origin:left;animation:abRule .6s cubic-bezier(.2,.8,.2,1) both;}
+#ak-boot .ab-ring{display:flex;gap:4px;margin:0 0 14px;}
+#ak-boot .ab-ring i{flex:1;height:26px;background:#121416;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);opacity:.16;animation:abBlk 1.1s ease-in-out infinite;}
+#ak-boot .ab-ring i:nth-child(2){animation-delay:.09s}#ak-boot .ab-ring i:nth-child(3){animation-delay:.18s}#ak-boot .ab-ring i:nth-child(4){animation-delay:.27s}#ak-boot .ab-ring i:nth-child(5){animation-delay:.36s}#ak-boot .ab-ring i:nth-child(6){animation-delay:.45s}#ak-boot .ab-ring i:nth-child(7){animation-delay:.54s}#ak-boot .ab-ring i:nth-child(8){animation-delay:.63s}
+#ak-boot .ab-bar{position:relative;height:14px;background:#121416;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);overflow:hidden;}
+#ak-boot .ab-bar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#14a8d8;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.2,.8,.2,1);}
+#ak-boot .ab-bar b{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 2px,transparent 2px 9px);}
+#ak-boot .ab-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font:400 11px/1.3 'Share Tech Mono',monospace;letter-spacing:2px;text-transform:uppercase;}
+#ak-boot .ab-st{color:#121416;}#ak-boot .ab-pc{font-weight:700;font:700 26px/1 'Barlow Condensed',sans-serif;letter-spacing:1px;}
+#ak-boot .ab-log{margin-top:12px;padding:8px 10px;border-left:3px solid #14a8d8;background:rgba(255,255,255,.6);font:400 10px/18px 'Share Tech Mono',monospace;letter-spacing:1.5px;color:#4d5250;height:34px;box-sizing:border-box;overflow:hidden;white-space:nowrap;}
+#ak-boot .ab-log div{opacity:0;transform:translateX(-6px);animation:abLog .3s ease forwards;text-align:justify;text-align-last:justify;}
+#ak-boot .ab-log div.ok::before{content:'✓ ';color:#1f7a45;}
+#ak-boot .ab-foot{margin-top:14px;font:400 10px/1 'Share Tech Mono',monospace;letter-spacing:3px;color:#5f6462;white-space:nowrap;text-align:justify;text-align-last:justify;}
+@keyframes abSweep{to{left:110%}}
+@keyframes abRule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes abBlk{0%,100%{opacity:.16}40%{opacity:1;background:#14a8d8}}
+@keyframes abLog{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ak-boot .ab-sweep,#ak-boot .ab-ring i,#ak-boot .ab-rule{animation:none}#ak-boot .ab-ring i{opacity:.5}#ak-boot{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<div id="ak-boot" role="status" aria-live="polite">
+  <div class="ab-sweep"></div>
+  <div class="ab-box">
+    <div class="ab-crumb"><span>ANKI ATTACK</span><span>BOOT</span></div>
+    <div class="ab-title"><span id="ab-t1">ANKI</span><em id="ab-t2">ATTACK</em></div>
+    <div class="ab-rule"></div>
+    <div class="ab-ring"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ab-bar"><i id="ab-fill"></i><b></b></div>
+    <div class="ab-row"><span class="ab-st" id="ab-st">STARTING</span><span class="ab-pc" id="ab-pc">0%</span></div>
+    <div class="ab-log" id="ab-log"></div>
+    <div class="ab-foot">OPTIMIZING FOR FAST START</div>
+  </div>
+</div>
+<script>
+/* Loading optimalisasi (tampil sebelum aplikasi terbuka). Dipakai oleh js/app/boot.js lewat window.AkBoot. */
+(function(){
+  var el=document.getElementById('ak-boot'); if(!el) return;
+  var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var t0=performance.now(), shown=0, BOOT_VER='u31', seen=false; try{seen=localStorage.getItem('akBootSeen')===BOOT_VER;}catch(e){}
+  var MIN=rm?250:(seen?400:1900);   // animasi penuh hanya saat buka pertama / setelah update
+  var fill=document.getElementById('ab-fill'), pc=document.getElementById('ab-pc'), st=document.getElementById('ab-st'), log=document.getElementById('ab-log');
+  var GL='ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@/<>+*=';
+  function scr(node,fin,delay){ if(rm){node.textContent=fin;return;} var s=performance.now()+delay;
+    (function f(){var n=performance.now()-s;if(n<0){node.textContent=fin.replace(/./g,function(){return GL[Math.random()*GL.length|0]});return requestAnimationFrame(f);}
+      var o='',d=true;for(var i=0;i<fin.length;i++){if(n>=120+i*70)o+=fin[i];else{d=false;o+=GL[Math.random()*GL.length|0];}}
+      node.textContent=o;if(!d)requestAnimationFrame(f);})();}
+  scr(document.getElementById('ab-t1'),'ANKI',0); scr(document.getElementById('ab-t2'),'ATTACK',160);
+  function set(p,label,logLine){
+    p=Math.max(shown,Math.min(100,p)); shown=p;
+    fill.style.transform='scaleX('+(p/100)+')'; pc.textContent=Math.round(p)+'%'; if(label) st.textContent=label;
+    if(logLine){ var d=document.createElement('div'); d.className='ok'; d.textContent=logLine; log.appendChild(d); while(log.children.length>1) log.removeChild(log.firstChild); }
+  }
+  // beri waktu browser melukis animasi sebelum pekerjaan berat berikutnya
+  function frame(ms){ return new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ setTimeout(r,ms||0); }); }); }); }
+  function done(){
+    set(100,'READY');
+    var wait=Math.max(0,MIN-(performance.now()-t0));
+    return new Promise(function(r){ setTimeout(function(){ try{localStorage.setItem('akBootSeen',BOOT_VER);}catch(e){} el.classList.add('out'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); var c=document.getElementById('ak-boot-css'); if(c&&c.parentNode) c.parentNode.removeChild(c); r(); },rm?250:900); },wait+(rm?0:250)); });
+  }
+  window.AkBoot={set:set,frame:frame,done:done};
+  set(8,'LOADING FILES');
+})();
+</script>
+<div class="corner-deco tl"></div>
+<div class="corner-deco br"></div>
+<div id="app"></div>
+
+<!-- Urutan script PENTING: sama dengan urutan di file asli. Jangan diubah sembarangan.
+     (Di file tunggal semua `function` ter-hoist; di sini kode yang jalan saat load hanya boleh memanggil
+     fungsi dari file yang dimuat SEBELUMNYA.) -->
+<!-- core -->
+<script src="js/core/audio.js"></script>
+<script src="js/core/core-score.js"></script>
+<script src="js/core/word-model.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/vocab-builtin.js"></script>
+<script src="js/core/i18n.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/progression.js"></script>
+
+<!-- systems -->
+<script src="js/systems/items-achievements-missions.js"></script>
+
+<!-- data -->
+<script src="js/data/vocab-bundle.js"></script>
+
+<!-- shop -->
+<script src="js/shop/shop.js"></script>
+<script src="js/shop/gacha.js"></script>
+
+<!-- systems -->
+<script src="js/systems/weapons.js"></script>
+<script src="js/systems/economy.js"></script>
+<script src="js/systems/marks.js"></script>
+<script src="js/systems/word-info.js"></script>
+<script src="js/systems/vocab-migration.js"></script>
+
+<!-- screens -->
+<script src="js/screens/menu-parts.js"></script>
+<script src="js/screens/ip-parts.js"></script>
+<script src="js/screens/menu.js"></script>
+<script src="js/screens/howto.js"></script>
+<script src="js/screens/progress-hub.js"></script>
+<script src="js/screens/profile.js"></script>
+
+<!-- systems -->
+<script src="js/systems/words-srs.js"></script>
+
+<!-- screens -->
+<script src="js/screens/mission-blocks.js"></script>
+<script src="js/screens/group-select.js"></script>
+
+<!-- systems -->
+<script src="js/systems/daily-review.js"></script>
+
+<!-- screens -->
+<script src="js/screens/mode-select.js"></script>
+
+<!-- systems -->
+<script src="js/systems/final-test.js"></script>
+
+<!-- screens -->
+<script src="js/screens/step-select.js"></script>
+
+<!-- game -->
+<script src="js/game/answer-match.js"></script>
+<script src="js/game/feel.js"></script>
+<script src="js/game/game-core.js"></script>
+
+<!-- effects -->
+<script src="js/effects/weapon-fx.js"></script>
+<script src="js/effects/answer-fx.js"></script>
+<script src="js/effects/crit-lucky-glitch.js"></script>
+<script src="js/effects/ascend-and-fx.js"></script>
+
+<!-- game -->
+<script src="js/game/answer-flow.js"></script>
+
+<!-- screens -->
+<script src="js/screens/summary.js"></script>
+<script src="js/screens/stats.js"></script>
+<script src="js/screens/kotoba-list.js"></script>
+<script src="js/screens/analyst.js"></script>
+<script src="js/screens/manage-grub.js"></script>
+<script src="js/screens/manage-free.js"></script>
+<script src="js/screens/share-backup.js"></script>
+
+<!-- game -->
+<script src="js/game/options-srs.js"></script>
+<script src="js/game/game-screen.js"></script>
+<script src="js/game/row-mode.js"></script>
+<script src="js/game/sort-mode.js"></script>
+
+<!-- screens -->
+<script src="js/systems/study-plus.js"></script>
+<script src="js/systems/study-plan-core.js"></script>
+<script src="js/screens/study-plan-exam.js"></script>
+<script src="js/screens/study-plan-hub.js"></script>
+<script src="js/screens/history.js"></script>
+
+<!-- tutorial -->
+<script src="js/screens/tutorial.js"></script>
+<script src="js/tutorial/tutorial-engine.js"></script>
+<script src="js/tutorial/tutorial-data.js"></script>
+
+<!-- app -->
+<script src="js/app/navigation.js"></script>
+<script src="js/app/gamepad.js"></script>
+<script src="js/app/native.js"></script>
+<script src="js/app/boot.js"></script>
+</body>
+</html>

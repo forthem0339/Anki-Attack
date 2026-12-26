@@ -1,0 +1,34 @@
+{
+  "name": "kotoba-trainer",
+  "version": "1.0.5",
+  "private": true,
+  "description": "Kotoba Trainer Pro \u2014 Android build (Capacitor)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "backup": "node scripts/backup-update.js",
+    "android:add": "cap add android && npm run icons && node scripts/patch-android.js",
+    "sync": "node scripts/build-www.js && cap sync android && node scripts/patch-android.js",
+    "android": "npm run sync && cap open android",
+    "vocab": "python3 tools/build_vocab.py",
+    "icons": "node tools/icon/render_icon.js && capacitor-assets generate --android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "esbuild": "^0.25.0"
+  }
+}

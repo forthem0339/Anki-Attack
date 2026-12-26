@@ -1,5 +1,27 @@
 {
-  "appId": "com.game.kotoba",
-  "appName": "Kotoba Trainer",
-  "webDir": "www"
+  "appId": "com.ankiattack.app",
+  "appName": "Anki Attack",
+  "webDir": "www",
+  "backgroundColor": "#dcdedc",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 0,
+      "backgroundColor": "#dcdedc",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "Keyboard": {
+      "resize": "native"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT"
+    }
+  }
 }

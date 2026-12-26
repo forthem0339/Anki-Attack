@@ -1,0 +1,21 @@
+/* ══ Header utama (crumb + level/XP + judul + toolbar BACK/bahasa) tidak ikut bergulir — dibungkus ipHeader() dalam .mm-fixhead ══
+   sticky di atas halaman: hanya isi di bawahnya yang bergerak. Margin negatif = padding atas .mm-root, jadi posisi awal tidak bergeser. */
+html:has(.mm-root), body:has(.mm-root){overflow-x:clip;}
+html:has(.mm-fixhead){scroll-padding-top:calc(148px + var(--ak-sat,0px));}
+.mm-root{--mm-px:16px;--mm-pt:calc(16px + var(--ak-sat,env(safe-area-inset-top,0px)));}
+@media (max-width:480px){.mm-root{--mm-px:12px;--mm-pt:calc(8px + var(--ak-sat,env(safe-area-inset-top,0px)));}}
+.mm-root .mm-fixhead{position:-webkit-sticky;position:sticky;top:0;z-index:100;margin:calc(-1 * var(--mm-pt)) calc(-1 * var(--mm-px)) 12px;padding:var(--mm-pt) var(--mm-px) 0;background:var(--mm-bg);border-bottom:1px solid var(--mm-line);}
+
+/* ── Header benar-benar diam: tanpa animasi geser saat masuk/keluar halaman ──
+   ipEnter() memberi ipWipe (geser 14px) ke .mm-sum/.mm-toolbar/.mm-k/.mm-title em, dan ghost keluar memberi ipWipeOut → header "bergerak sebentar".
+   Di header, hanya baris-2 judul yang boleh muncul (fade tanpa geser, tetap menunggu teks morph tiba). */
+.mm-root.ip-enter .mm-fixhead .mm-hdr,
+.mm-root.ip-enter .mm-fixhead .mm-sum,
+.mm-root.ip-enter .mm-fixhead .mm-toolbar,
+.mm-root.ip-enter .mm-fixhead .mm-k,
+.mm-root.ip-enter .mm-fixhead .mm-crumb{animation:none;}
+.mm-root.ip-enter .mm-fixhead .mm-title em{animation:ipFadeOnly .3s ease backwards;animation-delay:calc(var(--mt,460ms) * .9);}
+@keyframes ipFadeOnly{from{opacity:0;}to{opacity:1;}}
+.ip-ghost-out .mm-fixhead,.ip-ghost-out .mm-fixhead *{animation:none!important;}
+/* layer sendiri → sticky tidak goyang saat scroll cepat di WebView */
+.mm-root .mm-fixhead{backface-visibility:hidden;}

@@ -1,139 +1,202 @@
-# ⚔️ Anki Attack — Kotoba Trainer Pro
+<div align="center">
 
-Game belajar kosakata Jepang bergaya **RPG**: setiap jawaban benar memberi XP dan koin, kamu naik level, membeli senjata & efek, menyelesaikan misi harian, dan membuka achievement. Kosakata kamu sendiri (kanji, hiragana, arti) diimpor ke dalam game, jadi isinya bisa disesuaikan dengan materi yang sedang kamu pelajari.
+<img src="assets/icon-only.png" width="112" alt="ANKI ATTACK Icon" />
 
-Berjalan sebagai **satu halaman web** (HTML/JavaScript tanpa framework) dan dibungkus sebagai **aplikasi Android** dengan [Capacitor](https://capacitorjs.com/) (`com.game.kotoba`).
+# ANKI ATTACK
 
----
+**Kotoba Trainer Pro — RPG-Style Japanese Vocabulary Trainer**
 
-## ✨ Fitur
+*Game belajar kosakata Jepang (JLPT N5–N1) bergaya RPG dengan Spaced Repetition, Study Plan, Shop Senjata, dan Gacha — main langsung di Web atau unduh APK Android.*
+*An RPG-style Japanese vocabulary trainer (JLPT N5–N1) featuring Spaced Repetition, Study Plans, a Weapon Shop, and Gacha — play directly on the Web or download the Android APK.*
 
-### Mode permainan
-| Mode | Cara kerja |
-|---|---|
-| **Pilihan Ganda** | Pilih jawaban benar dari 4 opsi. Cocok untuk belajar cepat. |
-| **Input Manual** | Ketik jawabannya sendiri. Lebih menguatkan ingatan. |
-| **Susun Huruf** | Susun huruf yang teracak menjadi kata yang benar. |
-| **Row (Baris)** | Semua kata antrean tampil dalam satu baris, dijawab satu per satu. Hijau = benar, merah = salah, abu-abu = belum dijawab. |
-| **Hardcore** | Ada timer dan 4 nyawa (❤❤❤❤). Jawaban salah mengurangi 15 XP. Menang tanpa mati membuka achievement *Speedster*. |
+<br />
 
-Mode pilihan ganda, input manual, dan susun huruf punya 4 arah soal: **Kanji→Hiragana, Kanji→Arti, Hiragana→Kanji, Arti→Kanji**. (Di *Global Mode* hanya ada Kata→Arti dan Arti→Kata.)
+<!-- Direct Action Buttons -->
+<a href="https://forthem0339.github.io/Anki-Attack/">
+  <img src="https://img.shields.io/badge/PLAY_WEB_NOW-Direct_Play-14A8D8?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Play Web Now" />
+</a>
+&nbsp;
+<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.0.5/Anki-Attack-v1.0.5.apk">
+  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.0.5_(5.6_MB)-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.0.5" />
+</a>
+&nbsp;
+<a href="https://github.com/forthem0339/Anki-Attack/releases">
+  <img src="https://img.shields.io/badge/ALL_RELEASES-GitHub-121416?style=for-the-badge&logo=github&logoColor=white" height="44" alt="All Releases" />
+</a>
 
-### Modifier (bisa dinyalakan satu per satu di layar pengaturan game)
-- 🎲 **Random Distractors** — pilihan salah diambil dari kanji/bacaan yang paling mirip di seluruh kosakatamu. **+30% XP**
-- 🌀 **Bamboozle** — semua opsi dibuat sangat mirip jawaban asli. **+20% XP**
-- 🔄 **Second Chance** — kata yang salah diulang lagi di sesi yang sama.
-- 🧠 **Spaced Repetition (SRS)** — jadwal ulang per kata memakai algoritma SM-2.
-- 🎯 **Hard Focus** — kata yang paling lemah muncul dengan bobot 4×.
-- 👁 **Show Question First** — (pilihan ganda) opsi disembunyikan sampai kamu mengetuk.
-- 🕶 **Secret Answer** — menyembunyikan combo, CRIT, dan notifikasi lain selama bermain; hasil ditampilkan di laporan akhir sesi.
-- 🗂 **Custom Kotoba** — hanya kata dari grup kustom yang aktif yang diujikan.
+<br /><br />
 
-### Progres & RPG
-- **XP, level, combo, CRIT** serta streak login harian.
-- **Daily Missions** dan **Daily Kotoba Review** (sesi 50/100/150/200 kata dari kata yang pernah kamu lihat, berganti setiap hari).
-- **Achievement** (mulai dari *First Blood* sampai *Supreme Class*) dengan bonus XP.
-- **Prestige Reset**: setelah semua achievement selesai, kamu bisa reset untuk tingkat kesulitan lebih tinggi (hingga 4×).
-- **Leech detection**: kata yang sering salah ditandai sebagai kata bermasalah.
-- **Final Test** (ujian akhir blok kosakata) dan **Analyst** (analisis data belajar dan riwayat harian).
+<!-- Metadata Badges -->
+<img src="https://img.shields.io/badge/Version-1.0.5-121416?style=flat-square" alt="Version 1.0.5" />
+<img src="https://img.shields.io/badge/JLPT_Vocab-9%2C021_Unique_(N5–N1)-095F7D?style=flat-square" alt="JLPT Vocabulary" />
+<img src="https://img.shields.io/badge/Platforms-Web_%26_Android-14A8D8?style=flat-square" alt="Web and Android" />
+<img src="https://img.shields.io/badge/Offline-Ready-1F7A45?style=flat-square" alt="Offline Ready" />
+<img src="https://img.shields.io/badge/Tech-Vanilla_JS_%2B_Capacitor-121416?style=flat-square" alt="Vanilla JS + Capacitor" />
 
-### Toko
-- **Senjata** tier Common → Rare → Epic → Legendary, mis. Bonk, Katana, Bomb, Light Saber, Sword, Rebellion, dan Crystal (3 slot senjata sekaligus).
-- **Efek visual**: Slash, Beam, Sakura, Neon, Fire, Void, Ascend, dan lainnya.
-- **Emblem** (XP, Coin, Crit, Advance, Combo).
-- **7 tema UI**: Arknights, Devil May Cry, Black & White, Classic RPG, Cyberpunk, Arknights V2, Duolingo.
+<br />
 
-### Alat bantu belajar
-- 📝 **Catatan** pada setiap kata dan ⭐ **tanda bintang** (dengan filter).
-- **Intel Briefing** (daftar kata beserta tingkat penguasaan) dan **Vocabulary Database**.
-- **Riwayat sesi** dan **Combat Records** (statistik).
-- Dukungan **keyboard dan gamepad**.
-- Antarmuka **Bahasa Jepang / Inggris** (tombol JP/EN).
-- **Backup & Restore** terenkripsi (`.ktb`), bisa dibagikan ke Google Drive. Di Android, data juga dicerminkan ke file `Documents/KotobaTrainer/kotoba_savedata.json`.
-- Pengaturan volume suara, ukuran UI, dan ukuran font.
+**[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)**
+
+</div>
 
 ---
 
-## 🕹️ Cara Pakai
+## 📸 Screenshots
 
-### 1. Menjalankan
-**Di browser:** buka `www/index.html` (klik dua kali atau jalankan server lokal, misalnya `npx serve www`).
+### Mobile Portrait View
 
-**Di Android:** lihat bagian [Build Android](#-build-android).
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/01-main-menu.png" alt="Main Menu" width="240" /><br />
+      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, daily missions &amp; tools</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/02-jlpt-profiles.png" alt="JLPT Profiles" width="240" /><br />
+      <sub><b>JLPT Profiles (N5–N1)</b><br />Built-in packs, mastery % &amp; Learned Pool</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/03-gameplay-quiz.png" alt="Gameplay Quiz" width="240" /><br />
+      <sub><b>Active Quiz / Layar Kuis</b><br />Combo multiplier, POS chips &amp; explanations</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/04-shop-weapons.png" alt="Shop Weapons" width="240" /><br />
+      <sub><b>Shop — Arsenal / Toko Senjata</b><br />25 weapons with upgrades &amp; evolutions</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/05-gacha.png" alt="Gacha Packs" width="240" /><br />
+      <sub><b>Gacha Card Packs</b><br />4 packs, drop rates &amp; exclusive rewards</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/06-vocab-database.png" alt="Vocab Database" width="240" /><br />
+      <sub><b>Vocab Database (Tiles View)</b><br />5-tier Core Score bar &amp; live filters</sub>
+    </td>
+  </tr>
+</table>
 
-### 2. Membuat profil & mengimpor kosakata
-1. Dari menu utama pilih **Start Game**.
-2. Pilih **+ NEW OPERATOR**, lalu pilih salah satu: **Choose CSV File**, **Import from Text**, atau **Free Mode**.
-3. Isi nama operator.
-4. Pilih file CSV/TXT atau tempel teksnya, lalu tekan **Import**.
+### Tablet &amp; Desktop Landscape View
 
-**Format Mode Jepang** (3 kolom, dipisah koma, satu kata per baris):
-```
-日本語,にほんご,Japanese language
-学校,がっこう,school
-食べる,たべる,to eat
-```
-
-**Format Global Mode** (kolom ke-2 diabaikan, isi dengan `-`):
-```
-apple,-,りんご
-運動,-,exercise
-```
-Baris header seperti `kanji,...` atau `漢字,...` dilewati otomatis.
-
-### 3. Bermain
-1. Pilih profil, lalu pilih **grup/blok kata** (atau jumlah kustom / semua kata).
-2. Pilih **mode** dan arah soal, lalu aktifkan modifier yang diinginkan.
-3. Jawab soal. Combo dan CRIT menambah XP, sedangkan koin dipakai di toko.
-4. Setelah sesi selesai, lihat grade, akurasi, XP yang didapat, dan achievement baru.
-
-### 4. Membuat grup kata kustom
-1. Buka **Intel Briefing** → tab **🗂 CUSTOM**.
-2. Tekan **+ New**, beri nama, centang kata, lalu simpan.
-3. Nyalakan grup yang ingin dipakai.
-4. Aktifkan modifier **Custom Kotoba** sebelum bermain.
-
-### 5. Impor kalimat contoh / kuis (opsional)
-Tersedia di fitur kuis, file `.txt` atau tempel teks, dicocokkan otomatis dengan kata yang sudah ada berdasarkan kanji:
-- Kalimat contoh: `$漢字 $*kalimat $**furigana $***arti`
-- Kuis: `/kanji //soal ///jawaban **a|b|c ////penjelasan`
-
-### 6. Backup progres
-Menu **Backup & Restore** → ekspor ke file `.ktb` (terenkripsi) atau JSON, atau bagikan ke Drive. Pulihkan dari menu yang sama.
-
-> Progres disimpan di `localStorage` browser. Membersihkan data browser akan menghapusnya, jadi buat backup secara berkala.
+<p align="center">
+  <img src="docs/screenshots/07-tablet-landscape.png" alt="Tablet and Desktop Landscape View" width="820" /><br />
+  <sub><b>Adaptive Landscape Layout (4:3)</b> — Mendukung keyboard shortcuts &amp; gamepad / Supports keyboard shortcuts &amp; gamepad</sub>
+</p>
 
 ---
 
-## 📱 Build Android
+## 🎮 Tentang Game / About the Game
 
-Prasyarat: Node.js, Android Studio (SDK 36), JDK sesuai Android Studio.
+| 🇮🇩 Bahasa Indonesia | 🇬🇧 English |
+| :--- | :--- |
+| **ANKI ATTACK** mengubah latihan hafalan kosakata bahasa Jepang menjadi pengalaman game bergaya **RPG industrial**. Setiap jawaban benar memberi **XP, koin, combo, dan CRIT** — kamu naik level, mengoleksi senjata & efek visual, menjalankan **Study Plan** dengan kalender interaktif, hingga melacak penguasaan tiap kata dengan sistem **SRS (SM-2)** dan **Core Score**. | **ANKI ATTACK** transforms Japanese vocabulary drills into an **industrial RPG experience**. Every correct answer awards **XP, coins, combos, and CRITs** — level up, collect weapons and visual effects, follow a rolling **Study Plan** with an interactive calendar, and track mastery per word via **SRS (SM-2)** and **Core Score**. |
+| Berjalan **100% lokal/offline** tanpa server eksternal: seluruh font, database kosakata **JLPT N5–N1**, dan aset toko sudah dibundel di dalam aplikasi (baik versi Web maupun APK Android). | Runs **100% locally & offline** with zero external servers required: fonts, **JLPT N5–N1** vocabulary data, and shop assets are fully bundled inside both the Web build and the Android APK. |
+
+---
+
+## 📚 Kosakata Bawaan / Built-in Vocabulary
+
+Seluruh daftar kata sudah tertanam di dalam aplikasi dan terdeduplikasi otomatis (kata yang muncul di dua level ditempatkan pada level yang lebih mudah agar progres tidak terduplikasi).
+
+*All word lists are built right into the app and automatically deduplicated (words appearing in two levels live in the easier level so mastery progress stays unified).*
+
+| Level | Deskripsi / Description | Kata Unik / Unique Words | Baris CSV Sumber / Source Rows |
+| :---: | :--- | :---: | :---: |
+| **N5** | Pemula / Beginner | **823** | 823 |
+| **N4** | Dasar / Basic | **1,241** | 1,350 |
+| **N3** | Menengah / Intermediate | **1,506** | 2,164 |
+| **N2** | Menengah Atas / Upper-Intermediate | **2,489** | 3,434 |
+| **N1** | Mahir / Advanced | **2,962** | 3,911 |
+| **Total** | **JLPT N5–N1 Complete Pool** | **9,021** | **11,682** |
+
+- **Custom Grub (CSV / Text Import):** Buat profil sendiri dengan format `kanji,furigana,arti,penjelasan,grub_kanji,jenis,kode_mirip` atau format simpel 3 kolom (`kanji,furigana,arti`).
+- **Filter Jenis Kata & Kata Mirip / POS & Similar-Word Filters:** `KK` (Kata Kerja / Verb), `KB` (Kata Benda / Noun), `KS` (Kata Sifat / Adjective), `KKET` (Adverb), `KSB` (Conjunction), `UNG` (Expression), `HIT` (Counter), serta penanda `≈ MIRIP` untuk membandingkan kosakata yang mirip.
+- **Core Score 5-Tier Mastery:** `UNLEARN` → `CRITICAL` (≤14) → `LEARNING` (15–24) → `SOLID` (25–36) → `MASTERED` (37–50).
+
+---
+
+## ✨ Fitur Utama / Key Features
+
+### 1. Mode Permainan / Game Modes
+| Mode | 🇮🇩 Bahasa Indonesia | 🇬🇧 English |
+| :--- | :--- | :--- |
+| **Quiz (Choice)** | Pilihan ganda 4 opsi dengan 4 arah soal: Kanji→Hiragana, Kanji→Arti, Hiragana→Kanji, Arti→Kanji. | 4-option multiple choice across 4 question directions. |
+| **Typing (Input Manual)** | Ketik jawaban sendiri dengan **Romaji → Kana live**, dukungan arti ganda (`; , /`), varian Jepang, dan toleransi typo. | Type answers with **live Romaji → Kana**, multi-meaning support, Japanese variants, and typo tolerance. |
+| **Word Sort** | Susun huruf acak menjadi kata yang tepat. | Arrange shuffled characters into the correct word. |
+| **Row Mode** | Seluruh antrean soal tampil berbaris dan dijawab berurutan. | Solve the entire question queue sequentially in a single row. |
+| **Hardcore** | Timer ketat + 4 nyawa; salah mengurangi XP. | Strict timer + 4 lives; wrong answers penalize XP. |
+| **Tell Apart (≈ Similar)** | Latihan khusus membedakan kata-kata ber-kode mirip dengan pengecoh sekode. | Focused drill distinguishing similar-looking words using same-code distractors. |
+| **Study Plan & Free Game** | Jadwal belajar bergulir (*rolling schedule*), kalender bulanan interaktif, serta Free Game 6 pilihan dengan filter Mark (`★ / ◈ / ▲ / ≈`). | Rolling study schedules, interactive monthly calendar, and 6-choice Free Game with Mark filters. |
+
+### 2. Modifier Sesi / Session Modifiers
+- 🎲 **Random Distractors (+30% XP)** — pengecoh diambil dari kata paling mirip di seluruh kosakata / *distractors pulled from similar words across all decks*.
+- 🌀 **Bamboozle (+20% XP)** — semua opsi dibuat sangat mirip jawaban benar / *options mutated to closely resemble the right answer*.
+- 🔄 **Second Chance** — kata yang salah diulang kembali di sesi yang sama / *missed words re-queued in the same session*.
+- 🧠 **Spaced Repetition (SRS / SM-2)** — penjadwalan ulang otomatis + antrean **Due Hari Ini** / *automatic review scheduling & daily Due queue*.
+- 🎯 **Hard Focus (4× weight)** — kata terlemah muncul lebih sering / *weakest words appear 4× more frequently*.
+- 👁 **Show Question First** · 🕶 **Secret Answer** · 💡 **Auto Show Meaning**
+
+### 3. Progres RPG, Shop & Gacha / RPG Progression, Shop & Gacha
+- **XP, Level, Rank, Combo, CRIT & Ascend** + **Daily Target** & **Streak Login**.
+- **69 Achievements** (dengan hadiah XP & koin) + **Daily Missions** & **Final Test** per blok.
+- **25 Senjata / Weapons** (Common → Legendary) lengkap dengan animasi sentuh khusus, level upgrade, dan evolusi.
+- **12 Efek Visual / Visual Effects** (Slash, Beam, Sakura, Neon, Fire, Void, Ascend, Glitch Mode, dll.).
+- **4 Pack Gacha** dengan rate transparan, animasi pack-rip & showroom koleksi (termasuk *Tier-S Capri companion*).
+
+### 4. Analitik, Database & Backup / Analytics, Database & Backup
+- **Benkyou Analyst & Game Records:** statistik mendalam, grafik, dan kartu aksi kata terlemah.
+- **Vocab Database:** tampilan `TILES` & `LIST`, popup detail kata, pencarian live, dan pembagian per 100 kata.
+- **Antarmuka Multi-Bahasa / Multi-Language UI:** English, 日本語 (Japanese), dan Bahasa Indonesia.
+- **Backup & Restore (`.ktb`):** ekspor/impor save terenkripsi agar progres aman lintas perangkat.
+- **Kontrol Cepat / Fast Controls:** dukungan sentuhan responsif, shortcut keyboard (`1–9` / `A–F`), dan gamepad.
+
+---
+
+## 🕹️ Cara Main & Instalasi / How to Play & Install
+
+### 🌐 Direct Play (Web)
+1. Klik tombol **[PLAY WEB NOW](https://forthem0339.github.io/Anki-Attack/)** di atas.
+2. Pilih **Normal → N5** (atau level JLPT pilihanmu), lalu pilih blok kata dan mode permainan.
+3. Progres tersimpan otomatis di `localStorage` browser — gunakan **Backup & Restore** untuk memindahkan data ke perangkat lain.
+4. *Desktop tip:* gunakan tombol angka `1–9` atau `A–F` di keyboard untuk menjawab pilihan ganda lebih cepat.
+
+### 📱 Direct Download (Android APK)
+1. Klik tombol **[DOWNLOAD APK v1.0.5](https://github.com/forthem0339/Anki-Attack/releases/download/v1.0.5/Anki-Attack-v1.0.5.apk)** (`~5.6 MB`).
+2. Buka file `Anki-Attack-v1.0.5.apk` di HP/tablet Android.
+3. Izinkan **Install from Unknown Sources / Instal dari sumber tidak dikenal** jika diminta oleh Android.
+4. Buka **Anki Attack** dan mainkan secara **offline** (mode potret otomatis untuk HP, lanskap 4:3 untuk tablet).
+
+> **Catatan / Note:** APK `v1.0.5` ini adalah build terbaru (`debug` signed) yang sudah sinkron dengan seluruh kode sumber dan aset terbaru. Jika sebelumnya kamu menginstal versi dengan `applicationId` berbeda (`com.game.kotoba`), silakan ekspor backup `.ktb` terlebih dahulu sebelum memasang `com.ankiattack.app`.
+> *This `v1.0.5` APK is the latest debug-signed build synced with the current codebase. If upgrading from an older package ID (`com.game.kotoba`), export a `.ktb` backup before installing `com.ankiattack.app`.*
+
+---
+
+## 🛠️ Pengembangan & Build / Development & Build
 
 ```bash
+# 1. Jalankan di browser lokal / Run locally in a browser
+npx serve .
+# atau buka index.html langsung / or open index.html directly
+
+# 2. Pasang dependensi & sinkronisasi Android (Capacitor)
 npm install
-npx cap sync android     # menyalin www/ ke android/app/src/main/assets/public/
-npx cap open android     # buka di Android Studio, lalu Run / Build APK
+npm run sync       # bundel & minify ke www/ lalu sync ke android/
+npm run android    # buka proyek di Android Studio
+
+# 3. Rebuild bundle kosakata dari data/csv/ (opsional)
+npm run vocab
 ```
 
-Konfigurasi: `capacitor.config.json` (`appId: com.game.kotoba`, `webDir: www`). `minSdk 24`.
-Folder `android/app/src/main/assets/public/` dibuat otomatis dan tidak disimpan di Git. File `android/local.properties` (path SDK lokal) juga tidak ikut.
+### Dokumentasi Teknis / Technical Docs
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — struktur folder, urutan `<script>`, model data kata v2, dan catatan pengembangan.
+- [`ANDROID.md`](ANDROID.md) — panduan build & konfigurasi APK Android (Capacitor).
+- [`IMPROVEMENTS.md`](IMPROVEMENTS.md) — riwayat audit dan daftar perbaikan gameplay/UI.
 
 ---
 
-## 🗂️ Struktur Proyek
+<div align="center">
 
-```
-www/                 # sumber game (HTML/JS/CSS)
-android/             # proyek Android (Capacitor)
-tools/               # skrip analisis kode (Node)
-_backup/             # cadangan file asli index.original.html
-ARSITEKTUR.md        # panduan: kode/data/gaya baru harus ditaruh di mana
-capacitor.config.json
-```
+<sub>Built with Vanilla HTML/CSS/JS &amp; Capacitor · Hosted on GitHub Pages &amp; GitHub Releases</sub><br />
+<sub><a href="https://forthem0339.github.io/Anki-Attack/">Play Web</a> · <a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.0.5/Anki-Attack-v1.0.5.apk">Download APK v1.0.5</a> · <a href="https://github.com/forthem0339">forthem0339</a></sub>
 
-Untuk berkontribusi atau menambah fitur, baca **[ARSITEKTUR.md](ARSITEKTUR.md)**. Dokumen itu menjelaskan aturan penempatan kode, cara menambah layar, item toko, dan data tersimpan.
-
----
-
-## 📄 Lisensi
-Belum ditentukan. Tambahkan file `LICENSE` bila ingin membagikannya secara terbuka.
+</div>

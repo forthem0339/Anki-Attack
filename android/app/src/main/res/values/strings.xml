@@ -1,7 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Kotoba Trainer</string>
-    <string name="title_activity_main">Kotoba Trainer</string>
-    <string name="package_name">com.game.kotoba</string>
-    <string name="custom_url_scheme">com.game.kotoba</string>
+    <string name="app_name">Anki Attack</string>
+    <string name="title_activity_main">Anki Attack</string>
+    <string name="package_name">com.ankiattack.app</string>
+    <string name="custom_url_scheme">com.ankiattack.app</string>
+    <string name="widget_daily_label">Daily Kotoba (2×2)</string>
+    <string name="widget_daily_desc">Play mastered Kanji to Hiragana daily kotoba right from your home screen.</string>
 </resources>

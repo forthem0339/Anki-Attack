@@ -1,0 +1,82 @@
+/* ══════════ SUMMARY / MISSION REPORT (.sm-) — dimuat SETELAH theme-shop.css ══════════
+   Hanya token .mm- (tanpa border-radius / glow / gradient baru). Memakai ulang: .ft-gauge/.ft-bar/.ft-axis (theme-final.css),
+   .mm-stats, .mm-panel, .mm-btn, .mm-chip, .mm-sum. Ide utama: nilai (S/A/B/C/D) + gauge akurasi bertakik di satu kartu,
+   lalu kartu statistik tenggelam, catatan bergaris-kiri untuk hadiah/status, dan dua tombol aksi. */
+
+/* ── kartu nilai ── */
+.mm-root .sm-card{flex:1;min-width:0;padding:12px 14px 8px 14px;background:var(--mm-card);border-left:4px solid var(--sm-c,var(--mm-ink));
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);}
+.mm-root .sm-card.g-S{--sm-c:var(--mm-amber);}
+.mm-root .sm-card.g-A{--sm-c:var(--green);}
+.mm-root .sm-card.g-B{--sm-c:var(--mm-cyan);}
+.mm-root .sm-card.g-C{--sm-c:var(--mm-dim);}
+.mm-root .sm-card.g-D{--sm-c:var(--mm-red);}
+.mm-root .sm-top{display:flex;align-items:flex-end;gap:16px;margin-bottom:12px;}
+.mm-root .sm-grade,.mm-root .sm-acc{display:flex;flex-direction:column;min-width:0;}
+.mm-root .sm-grade b{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:700;font-size:76px;line-height:.82;color:var(--sm-c);}
+.mm-root .sm-acc b{font-family:'Share Tech Mono',monospace;font-weight:400;font-size:30px;line-height:1.05;color:var(--mm-ink);white-space:nowrap;}
+.mm-root .sm-grade span,.mm-root .sm-acc span{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--mm-dim);text-transform:uppercase;margin-top:5px;}
+.mm-root .sm-top .mm-chip{margin-left:auto;margin-bottom:2px;}
+.mm-root .sm-top .mm-chip.red{color:var(--mm-red);}
+.mm-root .sm-card .ft-fill{background:var(--sm-c);}
+.mm-root .mm-stats{margin-top:8px;}
+.mm-root .sm-stat-stack{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+.mm-root .sm-srow{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:4px solid var(--sc,var(--mm-ink));clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);}
+.mm-root .sm-sidx{flex:none;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--mm-dim);min-width:18px;}
+.mm-root .sm-smeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.mm-root .sm-slbl{font-family:'Share Tech Mono',monospace;font-size:10.5px;letter-spacing:1.4px;color:var(--mm-ink);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mm-root .sm-sbar{display:block;width:100%;height:3px;background:var(--mm-sunk);overflow:hidden;}
+.mm-root .sm-sbar i{display:block;height:100%;background:var(--sc,var(--mm-ink));}
+.mm-root .sm-sval{flex:none;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:700;font-size:24px;line-height:.95;letter-spacing:.5px;color:var(--sc,var(--mm-ink));font-variant-numeric:tabular-nums;}
+
+/* ── catatan bergaris-kiri (hadiah, status, bonus) ── */
+.mm-root .sm-note{border-left:3px solid var(--sm-n,var(--mm-ink));font-family:'Share Tech Mono',monospace;}
+.mm-root .sm-note.cy{--sm-n:var(--mm-cyan);}.mm-root .sm-note.ok{--sm-n:var(--green);}
+.mm-root .sm-note.bad{--sm-n:var(--mm-red);}.mm-root .sm-note.pur{--sm-n:var(--purple);}.mm-root .sm-note.amb{--sm-n:var(--mm-amber);}
+.mm-root .sm-nt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.mm-root .sm-nt b{font-weight:400;font-size:10px;letter-spacing:2px;color:var(--sm-n);text-transform:uppercase;}
+.mm-root .sm-nt em{font-style:normal;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:700;font-size:20px;letter-spacing:1px;color:var(--mm-ink);}
+.mm-root .sm-note>span{display:block;margin-top:4px;font-size:10px;line-height:1.7;letter-spacing:.5px;color:var(--mm-dim);}
+.mm-root .sm-note .sm-wn{font-weight:400;color:var(--mm-ink);}
+.mm-root .sm-note .sm-ex{color:var(--mm-amber);}
+
+/* ── Secret Answer: urutan ✓/✗ + daftar jawaban salah ── */
+.mm-root .sm-seq{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.mm-root .sm-sq{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;font-family:'Share Tech Mono',monospace;font-size:12px;border:1px solid currentColor;}
+.mm-root .sm-sq.ok{color:var(--green);}.mm-root .sm-sq.no{color:var(--mm-red);background:#f1dede;}
+.mm-root .sm-wr{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-top:1px solid var(--mm-line);}
+.mm-root .sm-wk{min-width:56px;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:700;font-size:20px;line-height:1.1;color:var(--mm-ink);}
+.mm-root .sm-wr>div{flex:1;min-width:0;font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.7;letter-spacing:.5px;}
+.mm-root .sm-wr>div span{display:block;}
+.mm-root .sm-wd{color:var(--mm-dim);}.mm-root .sm-wb{color:var(--mm-red);}.mm-root .sm-wg{color:var(--green);}
+.mm-root .sm-wr b{font-weight:400;color:var(--mm-ink);}
+.mm-root .sm-perfect{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--green);text-align:center;padding:6px 0;text-transform:uppercase;}
+
+/* ── aksi ── */
+.mm-root .sm-acts{margin-top:14px;}
+.mm-root .sm-acts .mm-btn:disabled{opacity:.45;pointer-events:none;}
+
+/* ── sudah pernah dirender (ganti bahasa): jangan mengulang animasi gauge ── */
+.mm-root.sm-root.ip-done .ft-fill,.mm-root.sm-root.ip-done .ft-axis span{animation:none;}
+.mm-root.mm-jp.sm-root .sm-grade b{font-size:70px;}
+@media (max-width:360px){
+  .mm-root .sm-grade b{font-size:62px;}.mm-root .sm-acc b{font-size:26px;}.mm-root .sm-top{gap:12px;}
+}
+@media (prefers-reduced-motion:reduce){.mm-root .sm-card .ft-fill,.mm-root .sm-card .ft-axis span{animation:none!important;}}
+
+/* ── Portal Gun loot strip (3 item kecil + tombol +) & modal daftar lengkap ── */
+.mm-root .sm-pg-strip{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--mm-line);}
+.mm-root .sm-pg-k{font-family:'Share Tech Mono',monospace;font-size:9px;font-weight:700;letter-spacing:1.2px;color:#1f7a45;margin-right:2px;}
+.mm-root .sm-pg-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:var(--mm-card);border:1px solid var(--pc,#3fbf7f);border-left-width:3px;font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.2;color:var(--mm-ink);}
+.mm-root .sm-pg-chip i{font-style:normal;font-size:12px;line-height:1;}
+.mm-root .sm-pg-chip b{font-weight:700;color:var(--pc,#1f7a45);}
+.mm-root .sm-pg-more{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 7px;background:#121416;color:#fff;border:1px solid #121416;font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:700;line-height:1;cursor:pointer;}
+.mm-root .sm-pg-more:active{background:#1f7a45;border-color:#1f7a45;}
+.mm-root .sm-pg-box{max-width:400px;}
+.mm-root .sm-pg-list{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow-y:auto;margin:6px 0 12px;}
+.mm-root .sm-pg-row{display:flex;align-items:center;gap:10px;padding:7px 9px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:3px solid var(--pc,#3fbf7f);}
+.mm-root .sm-pg-ico{flex:none;font-size:20px;line-height:1;}
+.mm-root .sm-pg-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.mm-root .sm-pg-meta b{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--mm-ink);letter-spacing:.5px;}
+.mm-root .sm-pg-meta i{font-style:normal;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--mm-dim);line-height:1.35;}
+.mm-root .sm-pg-val{flex:none;font-style:normal;font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:700;color:var(--pc,#1f7a45);white-space:nowrap;}

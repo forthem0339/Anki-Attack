@@ -1,0 +1,90 @@
+/* ══ Profile Select — kosakata bawaan jadi LIST ringkas (tanpa ikon) + tile Custom Grub diperkecil ══ */
+
+/* 01 / KOSAKATA BAWAAN: satu baris per level — idx · nama · statistik · LV, bar progres di bawah */
+.mm-root .mm-list.pf-list{gap:8px;align-items:stretch;}
+.mm-root .mm-list.pf-list .mm-tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"l d v" "l s v" "b b b";
+  align-items:center;align-content:center;gap:4px 12px;min-height:0;height:100%;padding:12px 14px 12px 24px;}
+.mm-root .mm-list.pf-list .mm-tile .mm-idx{display:none;}
+.mm-root .mm-list.pf-list .mm-tile .mm-tbar{top:0;bottom:0;margin:0;height:auto;}
+.mm-root .mm-list.pf-list .mm-tile .mm-label{grid-area:l;font-size:clamp(28px,6vw,34px);line-height:1;min-width:46px;margin-left:10px;}
+.mm-root .mm-list.pf-list .mm-tile .pf-desc{grid-area:d;min-width:0;white-space:normal;text-align:left;font-weight:500;font-size:12.5px;line-height:1.3;color:var(--mm-dim);}
+.mm-root .mm-list.pf-list .mm-tile.dark .pf-desc{color:#c3cac7;}
+.mm-root .mm-list.pf-list .mm-tile .mm-sub{grid-area:s;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;letter-spacing:1px;}
+.mm-root .mm-list.pf-list .mm-tile .mm-tlv{position:static;grid-area:v;margin:0;align-self:start;}
+.mm-root .mm-list.pf-list .mm-tile .mm-mini{grid-area:b;margin:6px 0 0;height:5px;}
+.mm-root .mm-list.pf-list .mm-tile .mm-chips{display:none;}
+.mm-root .mm-list.pf-list .mm-tile .mm-wm{display:none;}
+
+/* Learned Pool: label panjang (LEARNED POOL) diletakkan di atas deskripsi & sub agar tidak terjepit */
+.mm-root .mm-list.pf-list .pf-lp .mm-tile{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "d d" "s s" "b b";align-items:start;align-content:center;gap:4px 12px;}
+.mm-root .mm-list.pf-list .pf-lp .mm-label{min-width:0;font-size:clamp(20px,4.4vw,24px);line-height:1.05;margin-left:10px;}
+.mm-root .mm-list.pf-list .pf-lp .mm-sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;}
+
+/* 02 / CUSTOM GRUB & 03 / NEW PROFILE: tinggi tile dan ikon dikecilkan */
+.mm-root .mm-list.pf-custom{gap:6px;}
+.mm-root .mm-list.pf-custom .mm-tile.wide,.mm-root .mm-list.pf-custom .mm-tile{min-height:58px;padding:21px 12px 8px 18px;}
+.mm-root .mm-list.pf-custom .mm-tile .mm-idx{top:7px;}
+.mm-root .mm-list.pf-custom .mm-tile .mm-label{font-size:clamp(19px,5.6vw,23px);line-height:1;}
+.mm-root .mm-list.pf-custom .mm-tile .mm-sub{margin-top:3px;font-size:10px;}
+.mm-root .mm-list.pf-custom .mm-tile .mm-wm{width:40px;height:40px;right:6px;bottom:6px;}
+.mm-root .mm-list.pf-custom .mm-tile.dark .mm-wm{width:46px;height:46px;right:6px;bottom:5px;}
+/* tombol kecil (tag grup) di samping baris profil ikut ramping */
+.mm-root .mm-list.pf-custom .mm-row{grid-template-columns:minmax(0,1fr) 46px;gap:6px;}
+
+/* ══ Warna tingkat kesulitan: N5 biru · N4 hijau · N3 kuning · N2 ungu · N1 merah ══ */
+.mm-root .pf-lv-n5{--lc:#14a8d8;}
+.mm-root .pf-lv-n4{--lc:#3fae5a;}
+.mm-root .pf-lv-n3{--lc:#e3a900;}
+.mm-root .pf-lv-n2{--lc:#8a4fd0;}
+.mm-root .pf-lv-n1{--lc:#d42b2b;}
+.mm-root .pf-list .mm-cell[class*="pf-lv-"] .mm-tile{background-image:linear-gradient(90deg,color-mix(in srgb,var(--lc) 20%,transparent),transparent 60%);}
+.mm-root .pf-list .mm-cell[class*="pf-lv-"] .mm-tile.dark{background-image:linear-gradient(90deg,color-mix(in srgb,var(--lc) 38%,transparent),transparent 65%);}
+.mm-root .pf-list .mm-cell[class*="pf-lv-"] .mm-tbar{background:var(--lc);width:5px;}
+.mm-root .pf-list .mm-cell[class*="pf-lv-"] .mm-label{color:var(--lc);}
+.mm-root .pf-list .mm-cell[class*="pf-lv-"] .mm-mini i{background:var(--lc);}
+
+/* ── Tablet & Mobile responsive adaptasi ── */
+@media (min-width:640px){
+  .mm-root .mm-list.pf-list{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  .mm-root .mm-list.pf-custom{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  .mm-root .mm-list.pf-custom>:only-child{
+    grid-column:1 / -1;
+  }
+  .mm-root .mm-list.pf-custom.pf-choose{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media (min-width:960px){
+  .mm-root .mm-list.pf-list{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media (max-width:480px){
+  .mm-root .mm-list.pf-list .mm-tile{
+    padding:7px 10px 7px 22px;
+    gap:2px 8px;
+  }
+  .mm-root .mm-list.pf-list .mm-tile .mm-label{
+    font-size:26px;
+    min-width:40px;
+    margin-left:8px;
+  }
+  .mm-root .mm-list.pf-list .mm-tile .pf-desc{
+    font-size:11.5px;
+    line-height:1.2;
+  }
+}
+
+/* Added margin for level titles */
+.mm-root .level-title .mm-label,
+.mm-root .pf-list .mm-label {
+  margin-left: 10px; /* adjust spacing away from vertical bar */
+}

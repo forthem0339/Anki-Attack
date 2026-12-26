@@ -1,0 +1,125 @@
+/* ══════════ PILIH STEP / INTEL BRIEFING (.bf-) — dimuat SETELAH theme-mode.css ══════════
+   Hanya token .mm- (tanpa border-radius / glow / gradient / warna baru). Lihat KOTOBA-UI-GUIDE.md §17.
+   Memakai ulang: .kl-* (baris kata, akordeon, kartu operator, tombol tingkat), .ft-* (gauge), .md-tg (toggle), .st-ins, .gs-more-n.
+   Menggantikan gaya lama .ul-*, .core-score-big, .core-bar-*, .brief-filter-mark-btn di style.css (sudah dihapus dari sana). */
+
+/* judul satu baris: "BRIEFING" / "ブリーフィング" */
+.mm-root.bf-root .mm-title{font-size:40px;}
+.mm-root.bf-root.mm-jp .mm-title{font-size:30px;}
+@media (min-width:640px){.mm-root.bf-root .mm-title{font-size:54px;}.mm-root.bf-root.mm-jp .mm-title{font-size:42px;}}
+
+/* ── tab: 4 pills sama lebar ── */
+.mm-root .bf-tabs .mm-pill{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;padding:7px 2px;font-size:10px;letter-spacing:.5px;}
+.mm-root .bf-body{margin:0;}
+.mm-root .bf-body>.mm-sec:first-child{margin-top:6px;}
+.mm-root .bf-body .st-ins{margin:0 0 8px;}
+.mm-root .bf-body .st-ins b{font-weight:400;font-size:13px;color:#095f7d;letter-spacing:0;}
+
+/* ── baris alat: ★ filter · salin · ekspor ── */
+.mm-root .bf-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px;}
+.mm-root .bf-tools .mm-btn{position:relative;overflow:hidden;justify-content:center;width:auto;margin:0;padding:8px 6px;gap:6px;}
+.mm-root .bf-tools .mm-btn svg{width:15px;height:15px;}
+/* ── baris tampilan: view toggle + FURI/ARTI toggle ── */
+.mm-root .bf-view-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px;}
+.mm-root .bf-view-row .mm-seg{flex:none;}
+.mm-root .bf-disp-tgl{display:flex;gap:5px;}
+.mm-root .bf-disp-tgl .mm-btn{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;padding:5px 8px;margin:0;min-height:0;width:auto;min-width:36px;justify-content:center;border:1px solid var(--mm-ink);}
+.mm-root .bf-disp-tgl .mm-btn.on{background:var(--mm-ink);color:#fff;}
+.mm-root .bf-disp-tgl .mm-btn.ghost{color:var(--mm-dim);border-color:var(--mm-dim);}
+.mm-root .bf-bar{display:flex;margin:0 0 8px;}
+.mm-root .bf-bar .mm-seg{flex:1;}
+.mm-root .bf-bar .mm-seg button{flex:1;text-align:center;white-space:nowrap;padding:7px 4px;}
+
+/* ── baris kata (memakai .kl-*): bintang mark + baris aksi di detail ── */
+.mm-root .bf-star{flex:none;align-self:center;font-style:normal;font-size:11px;line-height:1;color:var(--mm-ink);}
+.mm-root .kl-it.open .bf-star{color:#fff;}
+.mm-root .bf-tags{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+.mm-root .bf-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.mm-root .bf-acts .mm-btn{flex:1 1 auto;width:auto;margin:0;justify-content:center;padding:7px 10px 7px 12px;}
+.mm-root .bf-acts .mm-btn svg{width:15px;height:15px;}
+.mm-root .bf-acts .kl-ro{flex:1 1 100%;}
+.mm-root .bf-cp .kl-h{cursor:default;}
+.mm-root .bf-cp:last-child{border-bottom:0;}
+.mm-root.bf-root .kl-op .kl-name{font-size:22px;}
+
+/* ── tab LEVEL: gauge lama dimatikan animasinya saat render ulang biasa (ganti bahasa) ── */
+.mm-root.bf-root.ip-done .ft-fill,.mm-root.bf-root.ip-done .ft-axis span{animation:none;}
+.mm-root .mm-chip.red{color:var(--mm-red);}
+
+/* ── ganti tab: hanya #bf-body menyapu (header, ringkasan & pills diam) ── */
+.mm-root.bf-swap .bf-body .mm-cell,.mm-root.bf-swap .bf-body .mm-sec,.mm-root.bf-swap .bf-body .mm-panel,.mm-root.bf-swap .bf-body .st-ins,
+.mm-root.bf-swap .bf-body .bf-tools,.mm-root.bf-swap .bf-body .bf-bar,.mm-root.bf-swap .bf-body .bf-two,.mm-root.bf-swap .bf-body>.mm-btn{
+  animation:ipWipe .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0ms);}
+.mm-root.bf-root:not(.ip-enter) #bf-list .mm-cell{animation:none;}
+
+/* ── tab CUSTOM ── */
+.mm-root .bf-qc{margin:0 0 8px;}
+.mm-root .bf-lab{margin:0 0 6px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:#3d4240;text-transform:uppercase;}
+.mm-root .bf-lab.dim{margin-top:2px;font-size:10px;color:var(--mm-dim);}
+.mm-root .bf-note{margin:0 0 8px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.5px;line-height:1.6;color:var(--mm-dim);text-transform:uppercase;}
+.mm-root .bf-note b{font-weight:400;font-size:13px;color:#095f7d;letter-spacing:0;}
+.mm-root .bf-note.bad{color:var(--mm-red);}
+.mm-root .bf-qc input[type=text]{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px 10px;font-size:13px;outline:none;}
+.mm-root .bf-qc input[type=text]:focus{outline:none;border-color:var(--mm-cyan);border-left-color:var(--mm-cyan);}
+.mm-root .bf-sw{margin:0 0 8px;}
+.mm-root .bf-amt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:6px;margin:0 0 10px;}
+.mm-root .bf-amt .mm-pill{display:block;text-align:center;padding:8px 2px;}
+.mm-root .bf-amt .md-delay input[type=number]{padding:7px 4px;text-align:center;font-size:16px;}
+.mm-root .bf-flt{margin:0 0 8px;}
+.mm-root .bf-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px;}
+.mm-root .bf-two .mm-btn{margin:0;width:auto;justify-content:center;}
+.mm-root .bf-qc .mm-btn:disabled{opacity:.4;pointer-events:none;}
+
+/* kartu grup: toggle aktif + tombol edit + tombol hapus (ketuk 2× = hapus) */
+.mm-root .bf-grp{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px;gap:8px;margin:0 0 8px;}
+.mm-root .bf-grp .mm-cell{display:flex;}
+.mm-root .bf-ib{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;background:var(--mm-card);color:var(--mm-ink);
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.5px;transition:transform .08s,background .15s,color .15s;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);}
+.mm-root .bf-ib svg{width:18px;height:18px;stroke-width:3;}
+.mm-root .bf-ib:active{transform:scale(.94);}
+@media (hover:hover){.mm-root .bf-ib:not(.arm):hover{background:#fff;}}
+.mm-root .bf-ib.arm{background:var(--mm-red);color:#fff;font-weight:700;}
+
+/* builder: daftar kata yang bisa dicentang (satu kartu, baris = tombol) */
+.mm-root .bf-pkl{flex:1;min-width:0;max-height:340px;overflow-y:auto;background:var(--mm-card);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);}
+.mm-root .bf-pk{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,36%);align-items:center;gap:10px;width:100%;padding:8px 14px 8px 12px;border-bottom:1px solid var(--mm-line);
+  box-shadow:inset 3px 0 0 transparent;text-align:left;transition:background .15s,box-shadow .15s;}
+.mm-root .bf-pk:last-child{border-bottom:0;}
+.mm-root .bf-pk.on{background:var(--mm-panel);box-shadow:inset 3px 0 0 var(--mm-cyan);}
+@media (hover:hover){.mm-root .bf-pk:not(.on):hover{background:#fff;}}
+.mm-root .bf-ck{position:relative;display:block;width:16px;height:16px;box-sizing:border-box;border:2px solid var(--mm-ink);}
+.mm-root .bf-pk.on .bf-ck{background:var(--mm-ink);}
+.mm-root .bf-pk.on .bf-ck::after{content:'';position:absolute;inset:2px;background:var(--mm-cyan);}
+.mm-root .bf-pkw{display:flex;align-items:baseline;gap:7px;min-width:0;}
+.mm-root .bf-pkw b{flex:0 1 auto;font-weight:700;font-size:17px;line-height:1.1;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mm-root .bf-pkw i{flex:1 1 0;min-width:0;font-style:normal;font-family:'Share Tech Mono',monospace;font-size:10px;color:#095f7d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mm-root .bf-pkm{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.3px;color:var(--mm-dim);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ── tab FINAL: riwayat = satu kartu baris, tepi kiri = tier ── */
+.mm-root .bf-fl{flex:1;min-width:0;background:var(--mm-card);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);}
+.mm-root .bf-fh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;width:100%;padding:9px 14px 9px 14px;border-bottom:1px solid var(--mm-line);
+  box-shadow:inset 3px 0 0 var(--tc,#a8aca9);text-align:left;transition:background .15s;}
+.mm-root .bf-fh:last-child{border-bottom:0;}
+@media (hover:hover){.mm-root .bf-fh:hover{background:#fff;}}
+.mm-root .bf-fh:active{background:#fff;}
+.mm-root .bf-fh.t1{--tc:var(--mm-amber);}.mm-root .bf-fh.t2{--tc:var(--mm-cyan);}.mm-root .bf-fh.t3{--tc:var(--green);}
+.mm-root .bf-fr{font-weight:700;font-size:19px;line-height:1.1;letter-spacing:1px;}
+.mm-root .bf-fp{font-family:'Share Tech Mono',monospace;font-size:19px;line-height:1;text-align:right;color:var(--mm-ink);}
+.mm-root .bf-fd{display:flex;align-items:center;gap:8px;min-width:0;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.5px;color:var(--mm-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mm-root .bf-fh .mm-chip{justify-self:end;}
+.mm-root .bf-tr{display:inline-flex;flex:none;gap:3px;}
+.mm-root .bf-tr i{display:block;width:14px;height:5px;background:#bfc2bf;}
+.mm-root .bf-tr i.on{background:var(--mm-cyan);}
+
+@media (max-width:360px){
+  .mm-root .bf-tabs .mm-pill{font-size:10px;letter-spacing:0;}
+  .mm-root .bf-tools .mm-btn{font-size:13px;padding:8px 4px;gap:4px;}
+  .mm-root .bf-pk{grid-template-columns:18px minmax(0,1fr) minmax(0,30%);gap:8px;}
+  .mm-root .bf-grp{grid-template-columns:minmax(0,1fr) 42px 42px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .mm-root.bf-swap .bf-body .mm-cell,.mm-root.bf-swap .bf-body .mm-sec,.mm-root.bf-swap .bf-body .mm-panel,.mm-root.bf-swap .bf-body .st-ins,
+  .mm-root.bf-swap .bf-body .bf-tools,.mm-root.bf-swap .bf-body .bf-bar,.mm-root.bf-swap .bf-body .bf-two,.mm-root.bf-swap .bf-body>.mm-btn{animation:none!important;}
+  .mm-root .bf-ib,.mm-root .bf-pk,.mm-root .bf-fh{transition:none;}
+}

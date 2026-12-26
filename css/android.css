@@ -1,0 +1,14 @@
+/* Penyesuaian Android/WebView — dimuat PALING AKHIR. Aman juga di browser biasa. */
+html,body{height:auto;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+/* 100vh di WebView Android ikut tinggi bar sistem; dvh mengikuti area yang benar-benar terlihat */
+@supports (min-height:100dvh){
+  body,#app,.mm-root{min-height:100dvh;}
+}
+/* tanpa efek sentuh/seleksi bawaan WebView */
+*{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+img{-webkit-user-drag:none;user-drag:none;}
+/* gulir halus & tanpa glow tarik-ke-atas */
+html,body{overscroll-behavior:none;}
+.container{-webkit-overflow-scrolling:touch;}
+/* hemat baterai: matikan animasi saat aplikasi di latar belakang (kelas diatur js/app/native.js) */
+html.ak-bg *,html.ak-bg *::before,html.ak-bg *::after{animation-play-state:paused!important;}

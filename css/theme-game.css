@@ -1,0 +1,408 @@
+/* ══════════ LAYAR GAME + ROW + SORT + GAME OVER (.gm-) — dimuat SETELAH theme-summary.css ══════════
+   Tata letak HUD: strip atas (EXIT · nomor soal · LV · ★) + segmen progres → PANGGUNG soal (tile gelap besar berisi
+   chip status, kata raksasa, info kata, timer) → grid jawaban 2 kolom (tile bernomor huruf besar, anatomi sama dengan .mm-tile).
+   Hanya token .mm- (tanpa border-radius / glow / gradient). Id/class logika lama dipertahankan. */
+
+/* ── HUD ── */
+.mm-root.gm-root .mm-crumb{margin-bottom:6px;}
+.mm-root .gm-hud{display:flex;align-items:stretch;gap:8px;margin:0 0 8px;}
+.mm-root .gm-hud .mm-seg{flex:none;align-self:center;}
+.mm-root .gm-cnt{display:flex;align-items:baseline;gap:5px;padding:0 4px;color:var(--mm-ink);}
+.mm-root .gm-cnt b{font-weight:700;font-size:48px;line-height:.8;letter-spacing:-1px;}
+.mm-root .gm-cnt span{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--mm-dim);}
+.mm-root .gm-lvl{margin-left:auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-family:'Share Tech Mono',monospace;line-height:1.35;}
+.mm-root .gm-lvl b{font-weight:400;font-size:12px;letter-spacing:2px;color:#095f7d;}
+.mm-root .gm-lvl span{font-size:11px;letter-spacing:1.5px;color:var(--mm-dim);text-transform:uppercase;}
+.mm-root .gm-mark{flex:none;align-self:center;width:36px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid var(--mm-ink);font-size:16px;line-height:1;color:var(--mm-ink);}
+.mm-root .gm-mark.is-marked{background:var(--mm-ink);color:#ffd040;}
+/* segmen progres: satu kotak = satu kata */
+.mm-root .gm-segs{display:flex;gap:3px;margin:0 0 10px;}
+.mm-root .gm-segs i{flex:1;min-width:0;height:7px;background:#bfc2bf;}
+.mm-root .gm-segs i.on,.mm-root .gm-segs i.correct{background:var(--mm-cyan);}
+.mm-root .gm-segs i.correct{background:var(--green);}
+.mm-root .gm-segs i.wrong{background:var(--mm-red);}
+.mm-root .gm-segs i.done{background:var(--mm-dim);}
+.mm-root .gm-segs i.cur{background:var(--mm-ink);height:11px;margin-top:-2px;}
+.mm-root .gm-prog{position:relative;display:block;height:8px;margin:0 0 10px;background:var(--mm-ink);}
+.mm-root .gm-prog i{display:block;height:100%;background:var(--mm-cyan);}
+.mm-root .gm-lives{display:inline-block;margin:0 0 8px;padding:3px 10px;border-left:3px solid var(--mm-red);background:#f1dede;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--mm-red);}
+.mm-root .gm-lives b{font-weight:400;color:var(--mm-ink);}
+
+/* ── bar ascend ── */
+.mm-root .gm-asc{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;color:var(--purple);}
+.mm-root .gm-asc .mm-mini{flex:1;height:6px;margin:0;}
+.mm-root .gm-asc .mm-mini i{background:var(--purple);}
+.mm-root .gm-asc button{flex:none;padding:3px 12px;border:1px solid var(--purple);font-size:11px;color:var(--purple);opacity:.45;}
+.mm-root .gm-asc button:not(:disabled){opacity:1;background:var(--purple);color:#fff;}
+.mm-root .gm-asc.sec{color:#7a3fb099;}
+
+/* ── PANGGUNG soal ── */
+.mm-root .mm-cell.gm-cellq{margin:0 0 10px;}
+.mm-root .gm-card{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;min-height:230px;padding:12px 14px 14px 20px;background:#121416;color:#fff;overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%);}
+.mm-root .gm-card::after{content:'';position:absolute;left:8px;top:48px;width:2px;height:34px;background:#fff;}
+.mm-root .gm-card.glitch{background:#2a1214;}
+.mm-root .gm-card.lucky{background:#10261a;}
+.mm-root .gm-st-top{position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:22px;padding-right:18px;}
+.mm-root .gm-k{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#8e9593;text-transform:uppercase;padding-top:2px;}
+.mm-root .gm-st-chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;}
+.mm-root .gm-st-chips .mm-chip{color:#aab1af;}
+.mm-root .gm-st-chips .mm-chip.cy{color:var(--mm-cyan);}
+.mm-root .gm-st-chips .mm-chip.red{color:#ff6b6b;}
+.mm-root .gm-st-chips .mm-chip.amber{color:#ffb050;}
+.mm-root .gm-st-chips .mm-chip.green{color:#58d08a;}
+.mm-root .gm-st-chips .mm-chip.purple{color:#c9a0ee;}
+.mm-root .gm-st-chips .mm-chip.blink{animation:pulse .5s ease infinite alternate;}
+.mm-root .gm-st-chips .mm-chip.big{font-weight:700;font-size:15px;letter-spacing:1px;padding:0 7px;}
+.mm-root .gm-st-chips .mm-chip.big i{font-style:normal;font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:400;margin-left:4px;opacity:.7;}
+.mm-root .gm-q{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;padding:10px 0;text-align:center;font-weight:700;font-size:clamp(46px,15vw,84px);line-height:1.05;letter-spacing:2px;overflow-wrap:anywhere;transition:transform .08s;}
+.mm-root.mm-jp .gm-q{font-size:clamp(42px,14vw,78px);}
+.mm-root .gm-card .mm-wm{width:130px;height:130px;right:-16px;bottom:-16px;color:rgba(255,255,255,.08);}
+.mm-root .gm-fg{display:none;position:relative;z-index:2;margin:0 0 8px;padding:7px 12px;border:0;border-left:3px solid var(--mm-cyan);background:#1d2022;font-family:'Share Tech Mono',monospace;font-size:14px;letter-spacing:1px;line-height:1.5;color:#f3f4f3;text-align:center;word-break:break-word;}
+.mm-root .gm-fg-k{display:inline-block;margin-right:7px;padding:1px 6px;background:var(--mm-cyan);color:#06222c;font-size:10px;font-weight:700;letter-spacing:1.2px;vertical-align:middle;}
+.mm-root .gm-hint{position:relative;z-index:2;margin:0 0 8px;padding:4px 10px;border-left:3px solid #c9a0ee;background:#1d2022;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#c9a0ee;text-align:center;}
+.mm-root .gm-hint b{font-weight:400;color:#fff;}
+.mm-root .gm-type .gm-hint{background:#ece4f4;color:var(--purple);}.mm-root .gm-type .gm-hint b{color:var(--mm-ink);}
+/* alat di dalam panggung: info kata + reveal */
+.mm-root .gm-tools{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid #2c3033;}
+.mm-root .gm-tools .wi-bar{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.mm-root .gm-tools .wi-actions{margin:0;}
+.mm-root .gm-tools .wi-chip{background:transparent;border-color:#4a4f52;color:#aab1af;}
+.mm-root .gm-tools .wi-lvl{background:#fff;border-color:#fff;color:#121416;}
+.mm-root .gm-tools .wi-btn,.mm-root .gm-tools .gm-sm{padding:5px 10px!important;margin:0;border:1px solid #6b7173!important;background:transparent!important;color:#e9ebe9!important;font-family:'Share Tech Mono',monospace!important;font-size:11px!important;letter-spacing:1.5px!important;text-transform:uppercase;}
+.mm-root .gm-tools .wi-btn-sim{border-color:#c9a0ee!important;color:#c9a0ee!important;}
+.mm-root .gm-tools .wi-btn-expl{border-color:#ffb050!important;color:#ffb050!important;}
+.mm-root .gm-tools .wi-count{background:#c9a0ee;color:#121416;}
+.mm-root .gm-tools .wi-expl{flex-basis:100%;margin:0;background:#1d2022;border:0;border-left:3px solid #ffb050;}
+.mm-root .gm-tools .wi-expl-text{color:#ffd9a0;}
+.mm-root .gm-tools .gm-sm:active{background:#fff!important;color:#121416!important;}
+/* timer hardcore: menempel di tepi bawah panggung */
+.mm-root .gm-timer{position:absolute;left:0;right:0;bottom:0;height:6px;background:#2c3033;z-index:3;}
+.mm-root .gm-timer>div{height:100%;background:var(--mm-red);}
+
+/* ── JAWABAN: grid 2 kolom, anatomi tile menu (idx · tbar · label · huruf besar sebagai watermark) ── */
+.mm-root .gm-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px;}
+.mm-root .gm-opts:not(.two){grid-template-columns:minmax(0,1fr);}
+.mm-root .gm-opts.hidden{display:none;}
+.mm-root .gm-opt{position:relative;display:flex;flex-direction:column;justify-content:flex-end;flex:1;min-width:0;min-height:104px;padding:26px 12px 11px 18px;background:var(--mm-card);color:var(--mm-ink);text-align:left;
+  font-weight:700;line-height:1.05;letter-spacing:1px;overflow:hidden;overflow-wrap:anywhere;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);transition:transform .08s,background .15s;
+  background-image:linear-gradient(var(--mm-ink),var(--mm-ink));background-size:2px 20px;background-repeat:no-repeat;background-position:8px calc(100% - 12px);}
+.mm-root .gm-opt::before{content:attr(data-k)!important;display:block!important;position:absolute;left:auto;bottom:auto;right:8px;top:-4px;width:auto;height:auto;background:none;transform:none;opacity:1;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:700;font-size:58px;line-height:1;letter-spacing:0;color:rgba(0,0,0,.09);pointer-events:none;}
+.mm-root .gm-opt::after{content:none!important;display:none!important;}
+.mm-root .gm-opt:active:not(:disabled){transform:translateY(1px) scale(.985);}
+@media (hover:hover){.mm-root .gm-opt:hover:not(:disabled){background-color:#fff;}}
+.mm-root .gm-opt:disabled{cursor:default;}
+.mm-root .gm-opt:disabled:not(.correct):not(.wrong){opacity:.5;}
+.mm-root .gm-opt.sup{background-image:linear-gradient(var(--purple),var(--purple));}
+.mm-root .gm-opt.correct{background:#dfeee5!important;color:var(--green)!important;}
+.mm-root .gm-opt.wrong{background:#f1dede!important;color:var(--mm-red)!important;}
+.mm-root .gm-opt.correct{background-image:linear-gradient(var(--green),var(--green))!important;}
+.mm-root .gm-opt.wrong{background-image:linear-gradient(var(--mm-red),var(--mm-red))!important;}
+.mm-root .gm-opt.correct::before{color:rgba(31,122,69,.18);}.mm-root .gm-opt.wrong::before{color:rgba(212,43,43,.18);}
+.mm-root .gm-opt.correct,.mm-root .gm-opt.wrong{background-size:2px 20px!important;background-repeat:no-repeat!important;background-position:8px calc(100% - 12px)!important;}
+/* lewati = tile berpola garis (gaya "locked") */
+.mm-root .gm-skip{display:flex;align-items:center;justify-content:center;width:100%;margin:0 0 8px;padding:10px 12px;background:repeating-linear-gradient(135deg,#eceeec 0 8px,#e3e5e3 8px 16px);color:#4d5250;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;}
+.mm-root .gm-skip:disabled{opacity:.5;}
+.mm-root .gm-sm{display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border:1px solid var(--mm-ink);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mm-ink);}
+.mm-root .gm-sm.blue{width:100%;margin:0 0 8px;padding:12px;border-color:#2a62a8;color:#2a62a8;}
+
+/* ── mode tulis ── */
+.mm-root .gm-type{margin:0 0 8px;padding:10px 12px 8px;background:var(--mm-panel);border:1px solid var(--mm-line);border-left:3px solid var(--mm-ink);}
+.mm-root .gm-tl{margin:0 0 6px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--mm-dim);text-transform:uppercase;}
+.mm-root .gm-in{width:100%;box-sizing:border-box;padding:14px;margin:0;font-size:26px;text-align:center;letter-spacing:3px;}
+.mm-root .gm-go{display:flex;align-items:flex-end;justify-content:space-between;width:100%;margin:0 0 8px;padding:22px 16px 11px 20px;min-height:64px;background:#121416;color:#fff;
+  font-weight:700;font-size:24px;line-height:1;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);}
+.mm-root .gm-go em{font-style:normal;font-family:'Share Tech Mono',monospace;font-weight:400;font-size:11px;letter-spacing:2px;color:#8e9593;}
+.mm-root .gm-go:active:not(:disabled){transform:translateY(1px) scale(.985);}
+.mm-root .gm-go:disabled{opacity:.4;cursor:default;}
+.mm-root .gm-ghost{display:flex;align-items:center;justify-content:center;width:100%;margin:0 0 8px;padding:10px 14px;box-shadow:inset 0 0 0 1px var(--mm-ink);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--mm-ink);}
+.mm-root .gm-ghost:disabled{opacity:.4;cursor:default;}
+.mm-root #info,.mm-root .gm-info{min-height:22px;padding:4px 0;font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:1px;text-align:center;color:var(--mm-dim);}
+.mm-root #info b,.mm-root .gm-info b{font-weight:400;color:var(--mm-ink);}
+.mm-root .gm-ok{color:var(--green);}.mm-root .gm-no{color:var(--mm-red);}
+
+/* ── row mode ── */
+.mm-root .gm-row{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px;padding:8px;background:var(--mm-sunk);border:1px solid #b0b3b0;box-shadow:inset 0 1px 3px rgba(0,0,0,.2);}
+.mm-root .gm-rt{min-width:44px;max-width:100px;padding:6px 8px;border-left:2px solid var(--mm-line);background:var(--mm-card);text-align:center;font-weight:700;font-size:15px;letter-spacing:1px;color:var(--mm-dim);overflow-wrap:anywhere;transition:background .25s,color .25s,border-color .25s;}
+.mm-root .gm-rt.active{background:#121416;border-left-color:var(--mm-cyan);color:#fff;}
+.mm-root .gm-rt.correct{background:#dfeee5;border-left-color:var(--green);color:var(--green);}
+.mm-root .gm-rt.wrong{background:#f1dede;border-left-color:var(--mm-red);color:var(--mm-red);}
+.mm-root .gm-rt.done{background:#d5d7d5;border-left-color:var(--mm-dim);color:var(--mm-dim);}
+
+/* ── sort mode ── */
+.mm-root .gm-split{display:flex;gap:6px;margin:0 0 8px;}
+.mm-root .gm-split button{padding:5px 12px;border:1px solid var(--mm-ink);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--mm-ink);}
+.mm-root .gm-split button.on{background:var(--mm-ink);color:#fff;}
+.mm-root .gm-drop{min-height:68px;margin:0 0 10px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;align-items:center;background:var(--mm-sunk);border:1px solid #b0b3b0;border-left:3px solid var(--mm-ink);box-shadow:inset 0 1px 3px rgba(0,0,0,.2);}
+.mm-root .gm-drop.ok{border-color:var(--green);background:#dfeee5;}
+.mm-root .gm-drop.no{border-color:var(--mm-red);background:#f1dede;}
+.mm-root .gm-ph{display:none!important;}
+.mm-root .gm-slot{display:inline-block;height:46px;min-width:40px;border:1px dashed var(--mm-dim);background:transparent;}
+.mm-root .gm-pool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px;margin:0 0 10px;background:var(--mm-panel);border:1px solid var(--mm-line);}
+.mm-root .gm-tile{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:44px;padding:10px 14px;background:var(--mm-card);color:var(--mm-ink);font-weight:700;letter-spacing:1px;filter:none;
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);transition:transform .08s,background .15s;box-shadow:inset 2px 0 0 var(--mm-ink);}
+.mm-root .gm-tile:active:not(:disabled){transform:translateY(1px) scale(.97);}
+.mm-root .gm-tile.placed{background:var(--mm-ink);color:#fff;box-shadow:inset 2px 0 0 var(--mm-cyan);}
+.mm-root .gm-tile:disabled{cursor:default;opacity:.7;}
+
+/* ── game over ── */
+.mm-root .gm-over{flex:1;min-width:0;padding:16px 14px 14px;background:var(--mm-card);border-left:4px solid var(--mm-red);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);}
+.mm-root .gm-over b{display:block;font-weight:700;font-size:46px;line-height:.9;letter-spacing:1px;color:var(--mm-red);text-transform:uppercase;}
+.mm-root .gm-over span{display:block;margin-top:6px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--mm-dim);text-transform:uppercase;}
+
+/* ── render ulang tiap kata: tanpa animasi masuk ── */
+.mm-root.gm-root.ip-done .mm-cell{animation:none;}
+@media (max-width:360px){
+  .mm-root .gm-cnt b{font-size:40px;}
+  .mm-root .gm-card{min-height:200px;}
+  .mm-root .gm-opt{min-height:92px;}
+}
+@media (prefers-reduced-motion:reduce){.mm-root .gm-st-chips .mm-chip.blink{animation:none;}.mm-root .gm-opt,.mm-root .gm-tile,.mm-root .gm-q{transition:none;}}
+
+/* ── dialog keluar (MISSION ABORT) — overlay membawa .mm-root sendiri ── */
+.mm-root.gm-ov{position:fixed;inset:0;z-index:99999;min-height:0;padding:14px;display:flex;align-items:center;justify-content:center;background:rgba(18,20,22,.72);animation:screenIn .18s ease;}
+.mm-root .gm-dlg{width:100%;max-width:340px;padding:16px 16px 10px;background:var(--mm-card);border-top:3px solid var(--mm-red);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);}
+.mm-root .gm-dlg-k{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--mm-red);margin-bottom:6px;}
+.mm-root .gm-dlg-t{font-weight:700;font-size:28px;line-height:1;letter-spacing:1px;text-transform:uppercase;color:var(--mm-ink);margin-bottom:10px;}
+.mm-root .gm-dlg-w{display:flex;flex-direction:column;gap:3px;margin-bottom:12px;padding:8px 10px;border-left:3px solid var(--mm-red);background:#f1dede;font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.6;letter-spacing:1px;color:var(--mm-red);}
+.mm-root .gm-dlg-w .hc{font-weight:400;color:var(--mm-ink);}
+.mm-root .gm-dlg-b .mm-btn{justify-content:center;margin-bottom:8px;}
+.mm-root .gm-dlg-b .gm-abort{color:var(--mm-red);box-shadow:inset 0 0 0 1px var(--mm-red);}
+
+/* ══ UPGRADE VIBES: kembali ke bahasa visual menu (judul + angka raksasa, tile gelap, tbar, watermark, bar XP bertick) ══ */
+.mm-root.gm-root .mm-title{font-size:34px;}
+.mm-root.gm-root .mm-title em{display:block;}
+.mm-root.gm-root .mm-k{font-size:64px;color:var(--mm-ink);}
+.mm-root.gm-root .mm-head{margin-top:4px;}
+.mm-root.gm-root .mm-rule{margin:6px 0 8px;}
+.mm-root .gm-bar{margin:0 0 6px;justify-content:flex-start;}
+.mm-root .gm-left{margin-left:auto;}
+.mm-root .gm-left span{font-size:11px;letter-spacing:3px;}
+.mm-root.gm-root .mm-sum-line{margin-bottom:6px;}
+/* progres = bar XP miring bertick */
+.mm-root .gm-prog{position:relative;height:14px;background:var(--mm-ink);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);overflow:hidden;margin:0 0 10px;}
+.mm-root .gm-prog i{display:block;height:100%;background:var(--mm-cyan);transition:width .4s ease;}
+.mm-root .gm-prog b{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 2px,transparent 2px 9px);}
+/* kartu soal = tile gelap (aksi utama) */
+.mm-root .mm-cell.gm-cellq{margin:0 0 8px;}
+.mm-root .gm-card{background:#121416;color:#fff;border-top:0;padding:34px 18px 22px 22px;overflow:hidden;min-height:150px;}
+.mm-root .gm-card::before{left:22px;color:#8e9593;}
+.mm-root .gm-card::after{content:'';position:absolute;left:8px;bottom:14px;width:2px;height:22px;background:#fff;}
+.mm-root .gm-q{position:relative;z-index:2;}
+.mm-root .gm-card .mm-wm{width:118px;height:118px;right:-14px;bottom:-14px;color:rgba(255,255,255,.12);}
+.mm-root .gm-card.glitch{background:#2a1214;}
+.mm-root .gm-card.lucky{background:#10261a;}
+/* pilihan = tile bernomor + tbar */
+.mm-root .gm-opts{gap:8px;}
+.mm-root .gm-opt{min-height:62px;padding:22px 22px 10px 22px;justify-content:flex-start;text-align:left;font-size:clamp(16px,5vw,22px);
+  background-image:linear-gradient(var(--mm-ink),var(--mm-ink));background-size:2px 20px;background-repeat:no-repeat;background-position:8px calc(100% - 12px);}
+.mm-root .gm-opt::before{left:22px;top:8px;}
+.mm-root .gm-opt{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);}
+.mm-root .gm-opts .mm-cell{animation-delay:calc(var(--i,0)*.04s);}
+.mm-root .gm-opt.correct,.mm-root .gm-opt.wrong{background-image:none;}
+/* tombol aksi = tile gelap bersudut */
+.mm-root .gm-go{min-height:52px;font-size:20px;}
+.mm-root .gm-drop{border-left:3px solid var(--mm-ink);}
+.mm-root .gm-pool{background:var(--mm-panel);}
+.mm-root .gm-sm{background:var(--mm-card);}
+@media (max-width:360px){.mm-root.gm-root .mm-k{font-size:52px;}.mm-root.gm-root .mm-title{font-size:30px;}}
+@media (max-width:480px){
+  .mm-root .gm-card{padding:16px 14px 12px 16px;min-height:140px;}
+  .mm-root .gm-st-top{min-height:18px;padding-right:10px;}
+  .mm-root .gm-q{padding:6px 0;font-size:clamp(36px,12vw,60px);}
+  .mm-root .gm-opts{gap:6px;margin:0 0 6px;}
+  .mm-root .gm-opt{min-height:54px;padding:14px 12px 8px 14px;font-size:clamp(14px,4.2vw,18px);}
+  .mm-root .gm-opt::before{font-size:36px;right:6px;top:-2px;}
+  .mm-root .gm-hud{margin:0 0 4px;}
+  .mm-root .gm-cnt b{font-size:38px;}
+}
+@media (min-width:640px){
+  .mm-root .gm-opts{gap:10px;}
+  .mm-root .gm-opt{min-height:72px;padding:18px 16px 10px 18px;font-size:22px;}
+  .mm-root .gm-card{min-height:170px;}
+}
+
+/* ── kotak level JLPT (1–2 level dalam satu kotak) di panggung gelap ── */
+.mm-root .gm-tools .wi-lvl{padding:0;border:1px solid var(--mm-cyan);background:transparent;}
+.mm-root .gm-tools .wi-lvl b{font-weight:700;padding:3px 8px;background:var(--mm-cyan);color:#121416;font-size:11px;letter-spacing:1.5px;}
+.mm-root .gm-tools .wi-lvl b+b{background:transparent;color:var(--mm-cyan);border-left:1px solid var(--mm-cyan);}
+.mm-root .wi-lvl{padding:0;border:1px solid var(--mm-ink);background:transparent;}
+.mm-root .wi-lvl b{background:var(--mm-ink);color:#fff;}
+.mm-root .wi-lvl b+b{background:transparent;color:var(--mm-ink);border-left:1px solid var(--mm-ink);}
+.mm-root .gm-tools .wi-lvl b{background:var(--mm-cyan);color:#121416;}
+.mm-root .gm-tools .wi-lvl b+b{background:transparent;color:var(--mm-cyan);border-left:1px solid var(--mm-cyan);}
+
+/* ── animasi ganti soal: kolom jawaban menyapu masuk bertahap; kecepatan = Answer Delay (--gm-d / --gm-s diisi JS) ── */
+@keyframes gmIn{from{clip-path:inset(0 100% 0 0);opacity:0;transform:translateX(-10px);}to{clip-path:inset(0);opacity:1;transform:none;}}
+.mm-root.gm-root.gm-swap .gm-opts .mm-cell,.mm-root.gm-root.gm-swap .gm-type,.mm-root.gm-root.gm-swap .gm-drop,.mm-root.gm-root.gm-swap .gm-pool .gm-tile,.mm-root.gm-root.gm-swap .gm-row,.mm-root.gm-root.gm-swap .gm-go{
+  animation:gmIn var(--gm-d,400ms) cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*var(--gm-s,60ms) + 40ms);}
+@media (prefers-reduced-motion:reduce){.mm-root.gm-root.gm-swap *{animation:none!important;}}
+
+.mm-root .gm-tools .wi-lvl b+b{background:rgba(20,168,216,.2);}
+/* long words: word-break:keep-all prevents wrapping mid-word/mid-kana unless container overflows; line-break:strict prevents orphan small kana (ゃ/ゅ/ょ/っ) */
+.mm-root .gm-opt{overflow-wrap:break-word;word-break:keep-all;line-break:strict;hyphens:none;line-height:1.2;}
+
+/* ── tombol mark ★ di baris alat kartu soal (pojok kanan, sejajar tombol penjelasan) ── */
+.mm-root .gm-tools.has-mark{position:relative;}
+.mm-root .gm-tools.has-mark .wi-bar{padding-right:44px;min-height:30px;}
+.mm-root .gm-tools.has-mark .wi-expl{margin-right:-44px;}
+.mm-root .gm-tools .gm-mark{position:absolute;top:6px;right:0;width:36px;height:30px;align-self:auto;border:1px solid #6b7173;background:transparent;color:#e9ebe9;font-size:16px;}
+.mm-root .gm-tools .gm-mark.is-marked{background:#ffd040;border-color:#ffd040;color:#121416;}
+
+/* ── Jawaban benar: highlight hijau diganti efek kanvas; tombol hanya "tertekan" ── */
+.mm-root .gm-opt:disabled.hit{opacity:1;animation:gmHit .32s ease-out;}
+@keyframes gmHit{0%{transform:scale(1);}35%{transform:scale(1.025);}100%{transform:scale(1);}}
+
+/* tombol edit penjelasan di info bar game */
+.wi-btn-edit{opacity:.9;}
+.mm-root .gm-tools .wi-btn-edit{background:transparent;color:#d8dcda;border:1px solid #555b5e;}
+.kl-it .kl-expl{margin:6px 0 0;}
+/* catatan di samping ✓ CORRECT: jawaban benar tapi tidak lengkap / ada typo kecil (js/game/answer-match.js) */
+.mm-root .gm-am-note{font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:400;letter-spacing:1px;color:var(--mm-ink);}
+.mm-root .gm-am-note b{font-weight:700;}
+/* ikon benar/salah pada opsi (tidak hanya mengandalkan warna) */
+.mm-root .gm-opt.correct::after{content:'✓'!important;display:block!important;position:absolute;right:10px;bottom:8px;font:700 24px/1 'Barlow Condensed','Arial Narrow',Arial,sans-serif;color:var(--green);}
+.mm-root .gm-opt.wrong::after{content:'✗'!important;display:block!important;position:absolute;right:10px;bottom:8px;font:700 24px/1 'Barlow Condensed','Arial Narrow',Arial,sans-serif;color:var(--mm-red);}
+/* layar soal: hilangkan crumb/footer/ticker agar ruang untuk soal & pilihan (hapus class gm-live di renderGame untuk mengembalikan) */
+.mm-root.gm-live .mm-crumb,.mm-root.gm-live .mm-foot,.mm-root.gm-live .mm-ticker{display:none;}
+/* tombol ≈ MIRIP disorot saat jawaban salah */
+.wi-btn.wi-attn{outline:2px solid var(--mm-ink);outline-offset:1px;}
+
+
+/* tombol COPY teks soal (di baris atas kartu soal) */
+.mm-root .gm-st-chips{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;}
+.mm-root .gm-copy{flex:none;min-height:26px;padding:3px 9px;border:1px solid #6b7173;background:transparent;color:#e9ebe9;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;cursor:pointer;}
+.mm-root .gm-copy:active{background:#e9ebe9;color:#121416;}
+
+/* ══════════ IN-GAME v2 — header alat satu baris · papan soal|jawaban 45/55 · teks soal tidak turun baris ══════════
+   • .gm-tbar  : satu header berisi chip level · EXPLANATION · EDIT · MEANING · ★ (dulu memanjang ke bawah di dalam kartu soal)
+   • .gm-board : kartu soal 45% (atas) / area jawaban 55% (bawah), selebar layar, tinggi mengisi layar (ruang kosong di bawah terpakai)
+   • jawaban   : jumlah opsi genap (4, 6, 8) = 2 kolom kanan-kiri (.two); ganjil (5, 7) = list 1 kolom ke bawah
+   • teks      : ukuran huruf soal & opsi disesuaikan oleh _gmFitEl() (js/game/game-screen.js) — satu kata tetap sebaris */
+
+/* layar soal memenuhi tinggi layar; papan mengambil sisa ruangnya */
+.mm-root.gm-live{display:flex;flex-direction:column;}
+.mm-root.gm-live .mm-wrap{flex:1 1 auto;display:flex;flex-direction:column;width:100%;padding-bottom:4px;}
+.mm-root.gm-live .gm-hud{margin-bottom:10px;}
+.mm-root.gm-live .gm-segs,.mm-root.gm-live .gm-prog{margin-bottom:12px;}
+
+/* header alat: satu baris rata */
+.mm-root .gm-tbar{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:0 0 10px;}
+.mm-root .gm-tbar .wi-bar,.mm-root .gm-tbar .wi-actions{display:contents;}
+.mm-root .gm-tbar .wi-chips{order:0;flex:none;align-self:center;margin:0 2px 0 0;}
+.mm-root .gm-tbar .wi-btn,.mm-root .gm-tbar .gm-sm{order:1;flex:1 1 0;min-width:0;display:inline-flex!important;align-items:center;justify-content:center!important;width:auto!important;min-height:30px;
+  padding:6px 6px!important;margin:0;border:1px solid var(--mm-ink)!important;background:var(--mm-card)!important;color:var(--mm-ink)!important;
+  font-family:'Share Tech Mono',monospace!important;font-size:10px!important;line-height:1;letter-spacing:1.2px!important;text-transform:uppercase;white-space:nowrap;}
+.mm-root .gm-tbar .wi-btn:active,.mm-root .gm-tbar .gm-sm:active{background:var(--mm-ink)!important;color:#fff!important;}
+.mm-root .gm-tbar .wi-btn-expl{border-color:#b86a00!important;color:#8f4a00!important;}
+.mm-root .gm-tbar .wi-btn-expl.on{background:#b86a00!important;color:#fff!important;}
+.mm-root .gm-tbar .wi-btn-sim{border-color:var(--purple)!important;color:var(--purple)!important;}
+.mm-root .gm-tbar .wi-count{background:var(--purple);color:#fff;}
+/* chip level JPT (N5/N3): theme-vocab memberi latar hitam !important → di header terang dibuat kotak kiri gelap + kotak kanan outline */
+.mm-root .gm-tbar .wi-chip.wi-lvl{padding:0;background:transparent!important;color:var(--mm-ink)!important;border:1px solid var(--mm-ink);}
+.mm-root .gm-tbar .wi-lvl b{padding:3px 7px;background:var(--mm-ink);color:#fff;font-size:10px;letter-spacing:1px;}
+.mm-root .gm-tbar .wi-lvl b+b{background:transparent;color:var(--mm-ink);border-left:1px solid var(--mm-ink);}
+.mm-root .gm-tbar .gm-mark{order:2;position:static;flex:none;align-self:stretch;width:34px;height:auto;min-height:30px;border:1px solid var(--mm-ink);background:var(--mm-card);color:var(--mm-ink);}
+.mm-root .gm-tbar .gm-mark.is-marked{background:var(--mm-ink);border-color:var(--mm-ink);color:#ffd040;}
+.mm-root .gm-tbar .wi-expl{order:5;flex:0 0 100%;margin:0;padding:8px 10px;background:#fbf1de;border:0;border-left:3px solid #b86a00;}
+.mm-root .gm-tbar .wi-expl-text{color:#4a3000;font-size:12px;}
+
+/* papan: kartu soal 45% (atas) + area jawaban 55% (bawah), selebar layar, mengisi sisa tinggi layar */
+.mm-root .gm-board{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:440px;max-height:780px;margin:0 0 12px;}
+.mm-root .gm-board>.mm-cell.gm-cellq{flex:45 1 0;margin:0;min-width:0;min-height:0;}
+.mm-root .gm-board .gm-card{min-height:0;padding:20px 18px 22px 22px;}
+.mm-root .gm-board .gm-card::after{bottom:18px;}
+.mm-root .gm-board .gm-q{flex:1 1 0;min-height:0;padding:12px 0;overflow:hidden;overflow-wrap:normal;}
+.mm-root .gm-board .gm-card .mm-wm{width:110px;height:110px;right:-12px;bottom:-12px;}
+
+/* area jawaban 55% */
+.mm-root .gm-ans{flex:55 1 0;min-height:min-content;display:flex;flex-direction:column;gap:8px;min-width:0;}
+.mm-root .gm-ans .gm-opts{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(46px,1fr);gap:8px;margin:0;min-height:0;}
+.mm-root .gm-ans .gm-opts.two{grid-template-columns:repeat(2,minmax(0,1fr));}
+.mm-root .gm-ans .gm-opts.hidden{display:none;}
+.mm-root .gm-ans .gm-opt{min-height:0;height:100%;padding:8px 20px 8px 16px;justify-content:center;font-size:clamp(15px,4.5vw,24px);letter-spacing:.2px;background-position:8px 50%;}
+.mm-root .gm-ans .gm-opt::before{left:auto;right:12px;top:50%;transform:translateY(-50%);font-size:38px;pointer-events:none;z-index:0;}
+.mm-root .gm-ans .gm-opts.two .gm-opt{padding:6px 14px 6px 13px;font-size:clamp(12.5px,3.3vw,17px);letter-spacing:.2px;}
+.mm-root .gm-ans .gm-opts.two .gm-opt::before{right:6px;font-size:32px;pointer-events:none;z-index:0;}
+.mm-root .gm-ans .gm-skip{flex:none;margin:0;padding:10px 8px;}
+.mm-root .gm-ans .gm-sm.blue{flex:1 1 auto;margin:0;}
+/* mode tulis di area 55% */
+.mm-root .gm-ans .gm-type{margin:0;flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;}
+.mm-root .gm-ans .gm-in{font-size:22px;padding:12px 8px;letter-spacing:1px;}
+.mm-root .gm-ans .gm-go{margin:0;}
+.mm-root .gm-ans #info{margin-top:auto;}
+@media (max-width:360px){.mm-root .gm-board{min-height:400px;}.mm-root .gm-tbar .wi-btn,.mm-root .gm-tbar .gm-sm{letter-spacing:.6px!important;}}
+
+/* dialog akhiri Free Roam: tidak ada penalti → kotak hijau (bukan merah) */
+.mm-root .gm-dlg-w.fr{border-left-color:var(--green);background:#dcebe1;color:var(--green);}
+
+
+/* ══════════ Update 32 ══════════
+   • Tombol MIRIP / EXPLANATION di header alat → ikon saja (≈ + jumlah, ?) supaya tidak terpotong
+   • Lencana peringkat Rebellion (.reb-rank) — kecil, gelap, di pojok kartu soal */
+.mm-root .gm-tbar .wi-btn.wi-ico{flex:0 0 auto;min-width:38px;padding:6px 10px!important;font-size:16px!important;font-weight:700;letter-spacing:0!important;}
+.mm-root .gm-tbar .wi-btn.wi-ico .wi-count{margin-left:5px;padding:1px 4px;font-size:10px;font-weight:400;letter-spacing:0;line-height:1;}
+.reb-rank{position:fixed;z-index:19990;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;
+  padding:0;background:transparent;border:0;transform-origin:100% 100%;animation:rebRankSlam .18s ease-out both;}
+.reb-rank b{font:800 calc(var(--rs,30px) * 1.48)/.88 'Rajdhani','Barlow Condensed',sans-serif;font-style:italic;color:var(--rk,#8d9391);letter-spacing:1px;
+  text-shadow:-2px -2px 0 #121416,2px -2px 0 #121416,-2px 2px 0 #121416,2px 2px 0 #121416,0 3px 10px rgba(0,0,0,.55);}
+.reb-rank i{font:700 7.5px/1 'Share Tech Mono',monospace;letter-spacing:1.4px;color:#f3f4f3;white-space:nowrap;text-transform:uppercase;
+  text-shadow:-1px -1px 0 #121416,1px -1px 0 #121416,-1px 1px 0 #121416,1px 1px 0 #121416;}
+.reb-rank.out{animation:rebRankOut .28s ease-in forwards;}
+@keyframes rebRankSlam{0%{opacity:0;transform:scale(1.3);}100%{opacity:1;transform:scale(1);}}
+@keyframes rebRankOut{0%{opacity:1;transform:translateY(0);}100%{opacity:0;transform:translateY(-6px);}}
+
+/* ASCEND: border ungu tipis mengelilingi kotak soal */
+body.ascend-active .mm-root .gm-card{box-shadow:inset 0 0 0 1.5px #9b6bd0;}
+
+/* DEATH NOTE (GC-WPN-B3): opsi jawaban yang dicoret — gelap + garis silang + tag NOT ANSWER */
+.mm-root .gm-opt.dn-out,
+.mm-root .gm-opt.dn-out:disabled:not(.correct):not(.wrong),
+.mm-root .gm-opt.dn-out.wrong{opacity:.94!important;background:#141619!important;background-image:repeating-linear-gradient(135deg,#181b1e 0 7px,#111316 7px 14px)!important;background-size:auto!important;background-repeat:repeat!important;color:#6b7173!important;text-decoration:line-through;box-shadow:inset 3px 0 0 #d42b2b;cursor:not-allowed;}
+.mm-root .gm-opt.dn-out::before{color:rgba(255,255,255,.06)!important;}
+.mm-root .gm-opt.dn-out::after,
+.mm-root .gm-opt.dn-out.wrong::after{content:'✗ NOT ANSWER'!important;display:block!important;position:absolute;right:10px;bottom:6px;font:700 10px/1 'Share Tech Mono',monospace;letter-spacing:1.2px;color:#ff5060;}
+
+/* ══════════ IN-GAME v3 — 2-kotak Soal+Atribut/Note (HP atas-bawah, Tablet 2×1) + Kolom Jawaban ══════════ */
+.mm-root .gm-board.gm-v3{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0;max-height:none;margin:0 0 8px;}
+.mm-root .gm-board.gm-v3 .gm-stage{display:flex;flex-direction:column;gap:8px;flex:0 0 auto;min-width:0;}
+.mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{flex:none;margin:0;min-width:0;min-height:0;}
+.mm-root .gm-board.gm-v3 .gm-card{min-height:clamp(118px,19dvh,170px);padding:14px 14px 12px 18px;}
+.mm-root .gm-board.gm-v3 .gm-q{min-height:54px;padding:6px 0;}
+.mm-root .gm-board.gm-v3 .gm-fg,.mm-root .gm-board.gm-v3 .gm-auto-meaning{max-height:56px;overflow-y:auto;overscroll-behavior:contain;}
+
+/* Kotak 2: atribut + tombol + ruang note yang dapat digeser di dalam kotak */
+.mm-root .gm-meta-panel{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:3px solid var(--mm-ink);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);}
+.mm-root .gm-meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0;}
+.mm-root .gm-meta-row .wi-bar.wi-strip{display:contents;margin:0;}
+.mm-root .gm-meta-row .wi-chips{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;}
+.mm-root .gm-meta-row .wi-actions{display:inline-flex;align-items:center;gap:5px;margin:0;}
+.mm-root .gm-meta-row .wi-chip.wi-lvl{padding:0;background:transparent!important;color:var(--mm-ink)!important;border:1px solid var(--mm-ink);font-size:10px;}
+.mm-root .gm-meta-row .wi-lvl b{padding:2px 6px;background:var(--mm-ink);color:#fff;font-size:10px;letter-spacing:1px;}
+.mm-root .gm-meta-row .wi-lvl b+b{background:transparent;color:var(--mm-ink);border-left:1px solid var(--mm-ink);}
+.mm-root .gm-meta-row .wi-btn,.mm-root .gm-meta-row .gm-sm{flex:0 0 auto;min-height:28px;padding:4px 8px!important;margin:0;border:1px solid var(--mm-ink)!important;background:var(--mm-panel)!important;color:var(--mm-ink)!important;font-family:'Share Tech Mono',monospace!important;font-size:10px!important;line-height:1;letter-spacing:1px!important;text-transform:uppercase;white-space:nowrap;}
+.mm-root .gm-meta-row .wi-btn:active,.mm-root .gm-meta-row .gm-sm:active,.mm-root .gm-meta-row .gm-sm.on{background:var(--mm-ink)!important;color:#fff!important;}
+.mm-root .gm-meta-row .wi-btn-sim{border-color:var(--purple)!important;color:var(--purple)!important;}
+.mm-root .gm-meta-row .wi-count{background:var(--purple);color:#fff;}
+.mm-root .gm-meta-row .gm-mk-wrap{margin-left:auto;order:9;}
+.mm-root .gm-meta-row button.gm-mark{min-height:28px;height:28px;min-width:34px;border:1px solid var(--mm-ink);background:var(--mm-panel);color:var(--mm-ink);}
+.mm-root .gm-meta-row button.gm-mark.is-marked{background:var(--mm-ink);color:#ffd040;}
+
+.mm-root .gm-note-box{position:relative;height:clamp(68px,12dvh,98px);padding:6px 9px;background:var(--mm-sunk);border:1px dashed var(--mm-line);border-left:3px solid var(--mm-dim);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:pointer;--scrollbar-thumb:#6b7173;--scrollbar-track:#d5d7d5;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track);user-select:text;-webkit-user-select:text;}
+@supports not (scrollbar-color:auto){
+  .mm-root .gm-note-box{scrollbar-width:auto;}
+  .mm-root .gm-note-box::-webkit-scrollbar{width:6px;}
+  .mm-root .gm-note-box::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);}
+  .mm-root .gm-note-box::-webkit-scrollbar-track{background:var(--scrollbar-track);}
+}
+.mm-root .gm-note-box.no-note{cursor:default;opacity:.75;}
+.mm-root .gm-note-box:not(.is-open){display:flex;align-items:center;justify-content:center;overflow-y:hidden;}
+.mm-root .gm-note-ph{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--mm-dim);text-transform:uppercase;text-align:center;user-select:none;}
+.mm-root .gm-note-box.has-note:not(.is-open) .gm-note-ph{color:#8f4a00;font-weight:700;}
+.mm-root .gm-note-body{display:none;width:100%;}
+.mm-root .gm-note-box.is-open{background:#fbf1de;border-style:solid;border-color:#e0c38a;border-left:3px solid #b86a00;}
+.mm-root .gm-note-box.is-open .gm-note-ph{display:none;}
+.mm-root .gm-note-box.is-open .gm-note-body{display:block;}
+.mm-root .gm-note-text{font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.55;color:#3a2600;white-space:pre-wrap;word-break:break-word;}
+
+.mm-root .gm-board.gm-v3>.gm-ans{flex:1 1 0;min-height:180px;display:flex;flex-direction:column;gap:8px;}

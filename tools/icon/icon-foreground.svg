@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><pattern id="h" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><rect width="3" height="22" fill="#ffffff" opacity=".045"/></pattern></defs><defs>
+  <clipPath id="cu"><rect x="-900" y="-900" width="1800" height="900" transform="rotate(-30)"/></clipPath>
+  <clipPath id="cl"><rect x="-900" y="0" width="1800" height="900" transform="rotate(-30)"/></clipPath>
+  <g id="art">
+  <polygon points="-200,-250 200,-250 200,158 108,250 -200,250" fill="#dcdedc"/>
+  <rect x="-200" y="-250" width="400" height="16" fill="#121416"/>
+  <rect x="-176" y="-248" width="64" height="8" fill="#14a8d8"/>
+  <path d="M-168.1 45.2 -156.4 97.4C-117.3 87.0 -66.8 73.5 -20.1 60.4L-25.3 15.7L-71.3 25.8V-90.1H-29.1V-138.2H-161.5V-90.1H-121.1V36.2ZM8.0 -179.0C-4.5 -120.2 -28.0 -62.1 -59.5 -27.8C-47.4 -21.3 -25.9 -6.0 -16.6 2.3C-12.5 -2.9 -8.6 -8.5 -4.8 -14.0C3.1 10.6 12.5 33.4 23.9 53.8C-0.3 76.3 -31.5 92.9 -71.6 104.3C-63.0 115.7 -49.1 138.9 -45.0 151.0C-4.8 137.2 27.3 119.2 53.6 95.3C74.7 118.8 100.7 137.5 133.5 151.0C141.1 136.8 156.7 115.7 168.1 105.3C135.6 93.9 110.0 76.6 89.2 54.5C112.1 21.3 127.6 -19.9 138.0 -70.0H161.2V-118.1H43.2C48.8 -134.7 53.6 -151.7 57.8 -169.0ZM85.4 -70.0C79.2 -39.3 70.2 -12.6 57.8 9.9C45.0 -13.7 35.6 -40.6 29.1 -70.0Z" fill="#121416"/>
+  <polygon points="-166,196 -132,196 -139,214 -166,214" fill="#14a8d8" opacity="1"/><polygon points="-124,196 -90,196 -97,214 -124,214" fill="#14a8d8" opacity="1"/><polygon points="-82,196 -48,196 -55,214 -82,214" fill="#14a8d8" opacity="1"/><polygon points="-40,196 -6,196 -13,214 -40,214" fill="#14a8d8" opacity="1"/><polygon points="2,196 36,196 29,214 2,214" fill="#14a8d8" opacity="1"/><polygon points="44,196 78,196 71,214 44,214" fill="#121416" opacity="0.28"/><polygon points="86,196 120,196 113,214 86,214" fill="#121416" opacity="0.28"/><polygon points="128,196 162,196 155,214 128,214" fill="#121416" opacity="0.28"/>
+</g>
+</defs><g transform="translate(512 512) scale(0.98)">
+  <polygon points="-200,-250 200,-250 200,158 108,250 -200,250" fill="#095f7d" transform="translate(18 18)"/>
+  <g transform="translate(-6.0 -10.4)"><g clip-path="url(#cu)"><use href="#art"/></g></g>
+  <g transform="translate(6.0 10.4)"><g clip-path="url(#cl)"><use href="#art"/></g></g>
+  <path d="M-268.5,155.0 Q15.0,26.0 268.5,-155.0 Q-15.0,-26.0 -268.5,155.0Z" fill="#14a8d8"/>
+  <path d="M-217.5,123.3 Q5.0,8.7 215.5,-126.7 Q-7.0,-12.1 -217.5,123.3Z" fill="#ffffff" opacity=".95"/>
+</g></svg>

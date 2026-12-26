@@ -1,0 +1,45 @@
+/* ── Study Plus (.sp-): target harian, tombol Due/Bedakan, daftar kata salah/terlemah ── */
+.mm-root .sp-panel{margin:0 0 12px;display:grid;gap:8px;}
+.mm-root .sp-goal{display:flex;align-items:center;gap:12px;background:var(--mm-card);border:1px solid var(--mm-line,#b9bcba);padding:10px 12px;}
+.mm-root .sp-ring{width:52px;height:52px;flex:none;transform:rotate(-90deg);}
+.mm-root .sp-ring circle{fill:none;stroke-width:3.6;}
+.mm-root .sp-ring .bg{stroke:var(--mm-sunk);}
+.mm-root .sp-ring .fg{stroke:var(--mm-cyan);stroke-linecap:butt;transition:stroke-dasharray .5s ease;}
+.mm-root .sp-ring .fg.done{stroke:#1f7a45;}
+.mm-root .sp-goal-t{display:flex;flex-direction:column;flex:1;min-width:0;}
+.mm-root .sp-goal-t b{font-size:22px;line-height:1;color:var(--mm-ink);}
+.mm-root .sp-goal-t b small{font-size:13px;color:var(--mm-dim);}
+.mm-root .sp-goal-t span{font-size:11px;color:var(--mm-dim);letter-spacing:.06em;text-transform:uppercase;}
+.mm-root .sp-goal-b{display:flex;flex-direction:column;gap:4px;}
+.mm-root .sp-mini{font:inherit;font-size:11px;font-weight:700;letter-spacing:.05em;padding:6px 9px;background:transparent;color:var(--mm-ink);border:1px solid var(--mm-dim);cursor:pointer;}
+.mm-root .sp-mini.on{background:var(--mm-ink);color:#fff;border-color:var(--mm-ink);}
+.mm-root .sp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mm-root .sp-btn{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;background:var(--mm-card);color:var(--mm-ink);border:1px solid var(--mm-line,#b9bcba);cursor:pointer;text-align:left;}
+.mm-root .sp-btn b{font-size:13px;letter-spacing:.06em;}
+.mm-root .sp-btn em{font-style:normal;font-size:12px;color:var(--mm-dim);}
+.mm-root .sp-btn.hot{background:#121416;color:#fff;border-color:#121416;}
+.mm-root .sp-btn.hot em{color:#9fe3ff;}
+.mm-root .sp-goalline{margin:10px 0 0;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mm-dim);}
+.mm-root .sp-goalline.ok{color:#1f7a45;}
+.mm-root .sp-wrong,.mm-root .sp-weak{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px;}
+.mm-root .sp-weak li{display:flex;align-items:baseline;gap:8px;padding:7px 10px;background:var(--mm-card);border-left:3px solid var(--mm-red);font-size:13px;}
+.mm-root .sp-wrong li.sp-wrong-item{padding:0;background:transparent;border:0;}
+.mm-root .sp-wrong-btn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;background:var(--mm-card);border:0;border-left:3px solid var(--mm-red);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background .12s;}
+@media (hover:hover){.mm-root .sp-wrong-btn:hover{background:#fff;}}
+.mm-root .sp-wrong-btn:active{background:#fff;}
+.mm-root .sp-wrong-btn b,.mm-root .sp-weak li b{font-size:16px;color:var(--mm-ink);flex:none;}
+.mm-root .sp-wrong-btn span{color:var(--mm-dim);flex:none;font-size:12px;}
+.mm-root .sp-wrong-btn em,.mm-root .sp-weak li em{font-style:normal;color:var(--mm-dim);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mm-root .sp-miss-cnt{flex:none;font-style:normal;font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:700;padding:1px 6px;background:#f1dede;color:var(--mm-red);border:1px solid rgba(212,43,43,.3);}
+.mm-root .sp-mk-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;font-style:normal;font-size:11px;line-height:1;border:1px solid currentColor;background:var(--mm-panel);}
+.mm-root .sp-mk-ico.mk-mark{color:#d48a10;border-color:rgba(212,138,16,.45);background:rgba(212,138,16,.1);}
+.mm-root .sp-mk-ico.mk-medium{color:#0f86ad;border-color:rgba(15,134,173,.45);background:rgba(15,134,173,.1);}
+.mm-root .sp-mk-ico.mk-hard{color:#c93838;border-color:rgba(201,56,56,.45);background:rgba(201,56,56,.1);}
+.mm-root .sp-mk-ico.mk-similar{color:#7a42b8;border-color:rgba(122,66,184,.45);background:rgba(122,66,184,.1);}
+.kl-ov .sp-miss-box{max-width:460px;}
+.kl-ov .sp-wrong-pop{max-height:min(58vh,460px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px;margin-bottom:10px;}
+.mm-root .sp-wrong-toggle{width:100%;margin:0 0 10px;justify-content:center;}
+.mm-root .sp-acc{font-size:11px;font-weight:700;color:var(--mm-red);white-space:nowrap;}
+.mm-root .sp-act{display:grid;gap:8px;margin:0 0 10px;}
+.mm-root .sp-act-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mm-ink);}
+.mm-root .sp-act-h{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mm-dim);text-transform:uppercase;}

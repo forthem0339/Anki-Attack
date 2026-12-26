@@ -1,0 +1,78 @@
+/* ══════════ FINAL TEST HUB (.ft-) — dimuat SETELAH theme-stats.css ══════════
+   Hanya token .mm- (tanpa border-radius / glow / gradient baru). Memakai ulang .st-ins, .mm-btn, .mm-tile, .mm-chip.
+   Ide utama: angka & ambang ditunjukkan lewat GAUGE bertanda (60 / 85 / 100 dan 50), bukan paragraf teks. */
+
+/* ── kartu gauge ── */
+.mm-root .ft-card{flex:1;min-width:0;padding:10px 14px 8px 14px;background:var(--mm-card);
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);}
+.mm-root .ft-card.locked{background:repeating-linear-gradient(135deg,#eceeec 0 8px,#e3e5e3 8px 16px);}
+.mm-root .ft-top{display:flex;align-items:flex-end;gap:12px;margin-bottom:10px;}
+.mm-root .ft-big{display:flex;flex-direction:column;min-width:0;}
+.mm-root .ft-big b{font-family:'Share Tech Mono',monospace;font-weight:400;font-size:26px;line-height:1.05;color:var(--mm-ink);white-space:nowrap;}
+.mm-root .ft-big b.nil{color:var(--mm-dim);}
+.mm-root .ft-big span{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--mm-dim);text-transform:uppercase;}
+.mm-root .ft-top .mm-chip{margin-left:auto;margin-bottom:2px;}
+.mm-root .ft-top .mm-chip.red{color:var(--mm-red);}
+
+/* tier = 3 batang kecil (komponen "segmen level") */
+.mm-root .ft-tier{display:flex;flex-direction:column;gap:4px;padding-bottom:2px;}
+.mm-root .ft-seg{display:flex;gap:3px;}
+.mm-root .ft-seg i{display:block;width:20px;height:6px;background:#bfc2bf;}
+.mm-root .ft-seg i.on{background:var(--mm-cyan);transform-origin:left;animation:ftSeg .35s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.55s + var(--i,0)*90ms);}
+.mm-root .ft-tier em{font-style:normal;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--mm-dim);text-transform:uppercase;}
+@keyframes ftSeg{from{transform:scaleX(0);opacity:0;}}
+
+/* gauge: batang miring + takik ambang + label di bawah takik */
+.mm-root .ft-gauge{padding:0 2px;}
+.mm-root .ft-bar{position:relative;height:12px;}
+.mm-root .ft-track{position:absolute;inset:0;background:var(--mm-ink);clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);overflow:hidden;}
+.mm-root .ft-fill{position:absolute;left:0;top:0;bottom:0;background:var(--mm-cyan);transform-origin:left;animation:ftFill .8s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:.15s;}
+.mm-root .ft-track b{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 8px);}
+.mm-root .ft-bar u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--mm-ink);box-shadow:0 0 0 1px var(--mm-card);text-decoration:none;}
+@keyframes ftFill{from{transform:scaleX(0);}}
+.mm-root .ft-axis{position:relative;height:30px;margin-top:7px;}
+.mm-root .ft-axis span{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mm-dim);
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.5px;line-height:1.2;}
+.mm-root .ft-axis span.c{transform:translateX(-50%);}
+.mm-root .ft-axis span.r{transform:translateX(-100%);align-items:flex-end;}
+.mm-root .ft-axis span.l{align-items:flex-start;}
+.mm-root .ft-axis b{font-weight:400;}
+.mm-root .ft-axis i{font-style:normal;letter-spacing:0;}
+.mm-root .ft-axis span.hit{color:var(--mm-ink);}
+.mm-root .ft-axis span.hit b{font-weight:700;}
+.mm-root .ft-axis span:not(.l){animation:stIn .35s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.5s + var(--i,0)*80ms);}
+
+/* ── tombol aksi: sapuan cyan + ringkasan jumlah soal di kanan ── */
+.mm-root .ft-act{position:relative;overflow:hidden;}
+.mm-root .ft-act em{margin-left:auto;font-style:normal;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;}
+.mm-root .mm-btn.dark.ft-act em{color:var(--mm-cyan);}
+.mm-root .mm-btn.ghost.ft-act em{color:var(--mm-dim);}
+.mm-root .mm-btn.ghost.ft-act{color:var(--mm-dim);}
+.mm-root .ft-pulse{position:absolute;inset:0;z-index:6;pointer-events:none;background:var(--mm-cyan);opacity:0;transform-origin:left;animation:ftPulse .46s cubic-bezier(.3,.7,.2,1) forwards;}
+@keyframes ftPulse{0%{opacity:.6;transform:scaleX(0);}60%{opacity:.45;transform:scaleX(1);}100%{opacity:0;transform:scaleX(1);}}
+
+/* peluncuran: item lain meredup supaya fokus ke tombol yang ditekan */
+.mm-root.ft-go .mm-cell{animation:none;}
+.mm-root.ft-go .mm-cell:not(.ft-fire),.mm-root.ft-go .mm-btn:not(.ft-fire),.mm-root.ft-go .st-ins,.mm-root.ft-go .mm-sec,
+.mm-root.ft-go .mm-sum,.mm-root.ft-go .mm-sum-line,.mm-root.ft-go .mm-toolbar{opacity:.25;transition:opacity .25s;}
+.mm-root.ft-go{pointer-events:none;}
+
+/* tekan item terkunci: bergetar + menunjukkan KENAPA terkunci */
+.mm-root .ft-shake{animation:ftShake .45s cubic-bezier(.3,.6,.3,1);}
+.mm-root.ft-root .mm-cell.ft-shake{animation:ftShake .45s cubic-bezier(.3,.6,.3,1);}
+@keyframes ftShake{0%,100%{transform:none;}20%{transform:translateX(-6px);}40%{transform:translateX(5px);}60%{transform:translateX(-3px);}80%{transform:translateX(2px);}}
+.mm-root .ft-shake .mm-chip{animation:ftBlink .5s ease-out;}
+@keyframes ftBlink{0%{color:var(--mm-red);background:#f1dede;}100%{background:transparent;}}
+.mm-root .ft-flash{animation:ftFlash .9s ease-out;}
+@keyframes ftFlash{0%{box-shadow:inset 4px 0 0 var(--mm-red);background:#f1dede;}100%{box-shadow:inset 4px 0 0 transparent;}}
+
+/* ── sudah pernah dirender (ganti bahasa): jangan mengulang animasi ── */
+.mm-root.ft-root.ip-done .ft-fill,.mm-root.ft-root.ip-done .ft-seg i,.mm-root.ft-root.ip-done .ft-axis span{animation:none;}
+
+.mm-root.mm-jp .ft-act span{letter-spacing:.5px;}
+@media (max-width:360px){
+  .mm-root .ft-big b{font-size:22px;}
+  .mm-root .ft-seg i{width:16px;}
+  .mm-root .ft-axis span{font-size:10px;}
+}
+@media (prefers-reduced-motion:reduce){.mm-root .ft-fill,.mm-root .ft-seg i,.mm-root .ft-axis span,.mm-root .ft-pulse,.mm-root .ft-shake,.mm-root .ft-flash{animation:none!important;}}

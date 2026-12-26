@@ -1,0 +1,128 @@
+/* ══════════ PILIH MODE / COMBAT CONFIG (.md-) — dimuat SETELAH theme-group.css ══════════
+   Hanya token .mm- (tanpa border-radius / glow / gradient / warna baru; trek slider memakai cyan/merah token).
+   Lihat KOTOBA-UI-GUIDE.md §16. Menggantikan gaya inline lama halaman Combat Config. */
+
+.mm-root [hidden]{display:none!important;}
+
+/* ── tab mode (pills sama lebar) + isi tile ── */
+.mm-root .md-tabs .mm-pill{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;padding:7px 4px;font-size:11px;}
+.mm-root .md-body{margin:0;}
+.mm-root .md-body .st-ins{margin:0 0 8px;}
+.mm-root.md-root .md-body .mm-label{letter-spacing:1px;}
+.mm-root.md-root .mm-tile .mm-idx{font-size:11px;color:#3d4240;}
+.mm-root.md-root .mm-tile.dark .mm-idx{color:#d6dbd9;}
+.mm-root.md-root .mm-tile .mm-sub{font-size:11px;letter-spacing:1px;color:#2b2f31;}
+.mm-root.md-root .mm-tile.dark .mm-sub{color:#e6eae8;}
+
+/* ── pasangan panel (2 kolom, tetap 2 kolom di 320px) ── */
+.mm-root .md-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px;}
+.mm-root .md-pair .mm-cell{display:flex;}
+.mm-root .md-pair .mm-panel{flex:1;min-width:0;margin:0;}
+.mm-root .md-pair .mm-ctl-h{gap:6px;}
+.mm-root .md-pair .mm-ctl-h span{min-width:0;overflow-wrap:anywhere;}
+.mm-root .md-max{font-style:normal;color:var(--mm-dim);letter-spacing:1px;}
+.mm-root .mm-ctl-h b.off{font-size:20px;line-height:1.1;color:var(--mm-dim);}
+
+/* stepper − / + (dua tombol selebar kartu) */
+.mm-root .md-step{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px;}
+.mm-root .md-step button{display:block;padding:9px 0;border:1px solid var(--mm-ink);background:var(--mm-card);text-align:center;font-family:'Share Tech Mono',monospace;font-size:15px;letter-spacing:1px;color:var(--mm-ink);transition:transform .08s,background .15s,color .15s;}
+.mm-root .md-step button:active{transform:scale(.94);background:var(--mm-ink);color:#fff;}
+.mm-root .mm-ctl.hc .mm-ctl-h b{color:var(--mm-red);}
+.mm-root .mm-ctl.hc .md-step button{border-color:var(--mm-red);color:var(--mm-red);}
+.mm-root .mm-ctl.hc .md-step button:active{background:var(--mm-red);color:#fff;}
+
+/* input angka (response delay): tenggelam, tepi kiri ink, 16px agar iOS tidak zoom */
+.mm-root .md-delay input[type=number]{display:block;width:100%;box-sizing:border-box;margin:0;padding:7px 10px;background:var(--mm-sunk);border:1px solid #b0b3b0;border-left:3px solid var(--mm-ink);border-radius:0;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.2);font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--mm-ink);}
+.mm-root .md-delay input[type=number]:focus{outline:none;border-color:var(--mm-cyan);border-left-color:var(--mm-cyan);}
+
+/* ── modifier: baris toggle (label membungkus checkbox) ── */
+.mm-root .md-mods{grid-template-columns:minmax(0,1fr);}
+@media (min-width:560px){.mm-root .md-mods{grid-template-columns:repeat(2,minmax(0,1fr));}.mm-root .md-mods .md-wide{grid-column:1 / -1;}}
+.mm-root .md-mods.md-hc{grid-template-columns:minmax(0,1fr);}
+.mm-root .md-mods .mm-cell,.mm-root .md-pair .mm-cell:has(.md-tg){display:flex;}
+.mm-root .md-tg{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 8px;padding:10px 12px 10px 16px;cursor:pointer;
+  background:var(--mm-card);color:var(--mm-ink);box-shadow:inset 4px 0 0 var(--mm-line);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);transition:box-shadow .18s,background .18s;}
+.mm-root .md-tg:active{background:#fff;}
+.mm-root .md-tg.on{box-shadow:inset 4px 0 0 var(--tg,var(--mm-cyan));}
+.mm-root .md-tg:focus-within{box-shadow:inset 0 0 0 2px var(--mm-cyan);}
+.mm-root .md-tg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+.mm-root .md-tt{display:block;min-width:0;}
+.mm-root .md-tt b{display:block;font-weight:700;font-size:16px;line-height:1.05;letter-spacing:1px;text-transform:uppercase;overflow-wrap:anywhere;}
+.mm-root .md-tt i{display:block;margin-top:3px;font-style:normal;font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.45;letter-spacing:.5px;color:#3d4240;}
+.mm-root.mm-jp .md-tt b{font-size:15px;letter-spacing:.5px;}
+.mm-root .md-st{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--mm-dim);}
+.mm-root .md-tg.on .md-st{color:var(--mm-ink);}
+.mm-root .md-sw{position:relative;display:block;width:34px;height:16px;box-sizing:border-box;border:2px solid var(--mm-dim);transition:background .18s,border-color .18s;}
+.mm-root .md-sw u{position:absolute;top:2px;left:2px;width:8px;height:8px;background:var(--mm-dim);transition:transform .2s cubic-bezier(.2,.8,.2,1),background .18s;}
+.mm-root .md-tg.on .md-sw{background:var(--tg,var(--mm-cyan));border-color:var(--tg,var(--mm-cyan));}
+.mm-root .md-tg.on .md-sw u{transform:translateX(18px);background:#fff;}
+.mm-root .md-tg.hc .md-tt b{color:var(--mm-red);}
+/* panel tambahan di bawah toggle (slider Second Chance / timer Hardcore) */
+.mm-root .md-ext .mm-panel{flex:1;margin:0;}
+.mm-root .md-ext{margin-top:-4px;}
+.mm-root .md-hc .md-ext .mm-panel{border-color:var(--mm-red);}
+
+/* keterbacaan teks kecil */
+.mm-root.md-root .mm-sum-line,.mm-root.md-root .mm-sec,.mm-root.md-root .mm-sum-top,.mm-root.md-root .st-ins{color:#3d4240;font-size:11px;}
+.mm-root.md-root .mm-ctl-h,.mm-root.md-root .mm-ctl-f{color:#3d4240;}
+.mm-root.md-root .mm-ctl-h{font-size:11px;}
+.mm-root.md-root .mm-ctl-f{font-size:10px;}
+
+/* ── ganti tab: hanya .md-body menyapu (header, pills, bagian lain diam) ── */
+.mm-root.md-swap .md-body>*{animation:ipWipe .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0ms);}
+.mm-root.md-swap .md-body .mm-cell{animation:ipWipe .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0ms);}
+
+/* ── mulai game: tile terpilih menyala (pulse cyan), yang lain meredup ≤ .46s sebelum pindah ── */
+.mm-root.md-go .mm-cell{opacity:.35;transition:opacity .2s;pointer-events:none;}
+.mm-root.md-go .mm-cell.md-hit{opacity:1;}
+
+@media (prefers-reduced-motion:reduce){
+  .mm-root.md-swap .md-body>*,.mm-root.md-swap .md-body .mm-cell{animation:none!important;}
+  .mm-root .md-tg,.mm-root .md-sw,.mm-root .md-sw u{transition:none;}
+  .mm-root.md-go .mm-cell{transition:none;}
+}
+
+/* ── label PLAY di pojok kanan atas tile mode (penanda: tile ini tombol main) ── */
+.mm-root.md-root .mm-tile .md-play{position:absolute;top:6px;right:16px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;font-weight:700;color:var(--mm-ink);border:1px solid currentColor;padding:1px 6px 1px 7px;line-height:1.25;background:var(--mm-card);z-index:3;}
+.mm-root.md-root .mm-tile.dark .md-play{color:#fff;background:#121416;}
+
+/* ══════════ 4 BLOK TETAP: SESSION SETUP · MODIFIERS (popup)  +  FREE ROAM · CUSTOM KOTOBA (toggle) ══════════
+   Grid 2×2. Baris atas (tile popup) melar mengisi sisa tinggi layar; baris bawah (toggle) setinggi isinya. */
+.mm-root.md-root .md-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px;}
+.mm-root.md-root .md-grid>.mm-cell{display:flex;min-width:0;}
+.mm-root.md-root .md-grid .mm-sub{line-height:1.5;}
+.mm-root.md-root .md-grid .md-tg{align-items:start;align-content:start;min-height:76px;padding:12px 12px 12px 16px;}
+.mm-root.md-root .md-grid .md-tt b{font-size:17px;}
+.mm-root.md-root .md-grid .md-tt i{font-size:10px;}
+
+/* Halaman SELALU pas satu layar (tanpa scroll) di HP maupun tablet: js _mdFit() memilih `zoom` terbesar yang masih muat,
+   lalu root diberi tinggi = tinggi layar dan .md-grid melar mengisi sisa ruang (tanpa celah kosong di bawah). */
+.mm-root.md-root{display:flex;flex-direction:column;}
+.mm-root.md-root .mm-wrap{flex:1 1 auto;display:flex;flex-direction:column;width:100%;}
+/* sisa tinggi dibagi ke SEMUA baris (tile mode, tool, 4 blok) — bukan hanya satu baris; teks tile di ATAS */
+.mm-root.md-root .md-body{flex:2 1 auto;display:flex;flex-direction:column;}
+.mm-root.md-root .md-body>.mm-list{flex:1 1 auto;grid-auto-rows:1fr;}
+.mm-root.md-root .mm-wrap>.mm-list.two{flex:1 1 auto;}
+.mm-root.md-root .md-grid{flex:2 1 auto;margin-top:10px;grid-template-rows:auto auto;}
+.mm-root.md-root .mm-tile{justify-content:flex-start;padding:28px 12px 10px 16px!important;min-height:78px;}
+.mm-root.md-root .mm-tile .mm-idx{top:7px!important;left:16px!important;}
+.mm-root.md-root .mm-tile .mm-tbar{bottom:auto!important;top:30px!important;left:8px!important;}
+.mm-root.md-root .mm-foot{margin-top:10px;}
+.mm-root.md-root .md-grid .mm-tile{min-height:86px;}
+.mm-root.md-root .md-grid .md-tg{min-height:70px;}
+
+/* ── popup (SESSION SETUP / MODIFIERS) — overlay .kl-ov dibuat _mdOpenPop() ── */
+.kl-ov .md-pop{max-width:420px;display:flex;flex-direction:column;max-height:calc(100vh - 28px);}
+@supports (max-height:100dvh){.kl-ov .md-pop{max-height:calc(100dvh - 28px);}}
+.kl-ov .md-pop-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 0 4px;padding:2px 2px 0 0;}
+.kl-ov .md-pop .mm-panel{margin:0 0 8px;}
+.kl-ov .md-pop .mm-list{display:grid;gap:8px;}
+.kl-ov .md-pop .md-mods,.kl-ov .md-pop .md-mods.md-hc{grid-template-columns:minmax(0,1fr)!important;}
+.kl-ov .md-pop .md-ext{margin-top:-4px;}
+.kl-ov .md-pop .mm-ctl-h{font-size:11px;color:#3d4240;}
+.kl-ov .md-pop .mm-ctl-f{font-size:10px;color:#3d4240;}
+.kl-ov .md-pop .st-ins{margin:0 0 8px;}
+.kl-ov .md-pop .md-pop-sec{margin:14px 0 8px;}
+.kl-ov .md-pop .md-dim{opacity:.5;}
+.kl-ov .md-pop .mm-ctl-h b.off{font-size:20px;line-height:1.1;color:var(--mm-dim);}
