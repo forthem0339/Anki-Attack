@@ -364,15 +364,15 @@ body.ascend-active .mm-root .gm-card{box-shadow:inset 0 0 0 1.5px #9b6bd0;}
 .mm-root .gm-opt.dn-out.wrong::after{content:'✗ NOT ANSWER'!important;display:block!important;position:absolute;right:10px;bottom:6px;font:700 10px/1 'Share Tech Mono',monospace;letter-spacing:1.2px;color:#ff5060;}
 
 /* ══════════ IN-GAME v3 — 2-kotak Soal+Atribut/Note (HP atas-bawah, Tablet 2×1) + Kolom Jawaban ══════════ */
-.mm-root .gm-board.gm-v3{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0;max-height:none;margin:0 0 8px;}
-.mm-root .gm-board.gm-v3 .gm-stage{display:flex;flex-direction:column;gap:8px;flex:0 0 auto;min-width:0;}
-.mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{flex:none;margin:0;min-width:0;min-height:0;}
-.mm-root .gm-board.gm-v3 .gm-card{min-height:clamp(118px,19dvh,170px);padding:14px 14px 12px 18px;}
-.mm-root .gm-board.gm-v3 .gm-q{min-height:54px;padding:6px 0;}
+.mm-root .gm-board.gm-v3{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:0;max-height:780px;margin:0 0 8px;}
+.mm-root .gm-board.gm-v3 .gm-stage{display:flex;flex-direction:column;gap:8px;flex:1.15 1 0;min-height:0;min-width:0;}
+.mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{flex:1 1 0;display:flex;flex-direction:column;margin:0;min-width:0;min-height:120px;}
+.mm-root .gm-board.gm-v3 .gm-card{flex:1 1 auto;height:100%;min-height:0;padding:16px 18px 14px 20px;}
+.mm-root .gm-board.gm-v3 .gm-q{flex:1 1 0;min-height:54px;padding:8px 0;}
 .mm-root .gm-board.gm-v3 .gm-fg,.mm-root .gm-board.gm-v3 .gm-auto-meaning{max-height:56px;overflow-y:auto;overscroll-behavior:contain;}
 
 /* Kotak 2: atribut + tombol + ruang note yang dapat digeser di dalam kotak */
-.mm-root .gm-meta-panel{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:3px solid var(--mm-ink);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);}
+.mm-root .gm-meta-panel{flex:none;display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:3px solid var(--mm-ink);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);}
 .mm-root .gm-meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0;}
 .mm-root .gm-meta-row .wi-bar.wi-strip{display:contents;margin:0;}
 .mm-root .gm-meta-row .wi-chips{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;}
@@ -388,7 +388,7 @@ body.ascend-active .mm-root .gm-card{box-shadow:inset 0 0 0 1.5px #9b6bd0;}
 .mm-root .gm-meta-row button.gm-mark{min-height:28px;height:28px;min-width:34px;border:1px solid var(--mm-ink);background:var(--mm-panel);color:var(--mm-ink);}
 .mm-root .gm-meta-row button.gm-mark.is-marked{background:var(--mm-ink);color:#ffd040;}
 
-.mm-root .gm-note-box{position:relative;height:clamp(68px,12dvh,98px);padding:6px 9px;background:var(--mm-sunk);border:1px dashed var(--mm-line);border-left:3px solid var(--mm-dim);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:pointer;--scrollbar-thumb:#6b7173;--scrollbar-track:#d5d7d5;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track);user-select:text;-webkit-user-select:text;}
+.mm-root .gm-note-box{position:relative;height:clamp(58px,9.5dvh,84px);padding:6px 9px;background:var(--mm-sunk);border:1px dashed var(--mm-line);border-left:3px solid var(--mm-dim);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:pointer;--scrollbar-thumb:#6b7173;--scrollbar-track:#d5d7d5;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track);user-select:text;-webkit-user-select:text;}
 @supports not (scrollbar-color:auto){
   .mm-root .gm-note-box{scrollbar-width:auto;}
   .mm-root .gm-note-box::-webkit-scrollbar{width:6px;}
@@ -406,3 +406,6 @@ body.ascend-active .mm-root .gm-card{box-shadow:inset 0 0 0 1.5px #9b6bd0;}
 .mm-root .gm-note-text{font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.55;color:#3a2600;white-space:pre-wrap;word-break:break-word;}
 
 .mm-root .gm-board.gm-v3>.gm-ans{flex:1 1 0;min-height:180px;display:flex;flex-direction:column;gap:8px;}
+@media (min-width:600px){
+  .mm-root .gm-board.gm-v3 .gm-q{font-size:clamp(46px,6vw,72px);}
+}
