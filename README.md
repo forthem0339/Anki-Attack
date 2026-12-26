@@ -80,7 +80,7 @@
 
 <p align="center">
   <img src="docs/screenshots/07-tablet-landscape.png" alt="Tablet and Desktop Landscape View" width="820" /><br />
-  <sub><b>Adaptive Landscape Layout (4:3)</b> — Mendukung keyboard shortcuts &amp; gamepad / Supports keyboard shortcuts &amp; gamepad</sub>
+  <sub><b>Tablet Landscape Layout (4:3 · Android APK / Touch Tablet)</b> — Mendukung keyboard shortcuts &amp; gamepad / Supports keyboard shortcuts &amp; gamepad</sub>
 </p>
 
 ---

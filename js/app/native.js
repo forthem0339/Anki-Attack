@@ -8,7 +8,7 @@
 (function(){
   var cap=window.Capacitor, native=!!(cap&&cap.isNativePlatform&&cap.isNativePlatform());
   var root=document.documentElement;
-  if(native) root.classList.add('ak-native');
+  if(native){ root.classList.add('ak-native'); root.classList.add('ak-tablet'); }
 
   function flush(){
     try{ if(typeof saveAllNow==='function') saveAllNow(); }catch(e){}
