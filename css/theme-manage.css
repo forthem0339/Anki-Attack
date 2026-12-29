@@ -122,3 +122,30 @@
   .mm-root .mg-three .mm-btn{font-size:13px;}
   .mm-root .mg-sr{gap:8px;padding-left:12px;}
 }
+
+/* ── tombol bantuan format & popup Format Guide (.fg-) ── */
+.mm-root .fg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0 0 8px;padding:9px 12px;background:var(--mm-panel);border:1px solid var(--mm-ink);border-left:3px solid var(--mm-cyan);color:var(--mm-ink);font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;}
+.mm-root .fg-btn:active{background:#121416;color:#fff;}
+.mm-root .fg-btn.inline{width:auto;margin:0;padding:4px 9px;font-size:10px;border-left-width:2px;}
+.mm-root .mg-sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;}
+.mm-root .mg-sec-row .st-ins{flex:1;min-width:0;margin:0;}
+
+.kl-ov .fg-box{max-width:520px;max-height:88dvh;display:flex;flex-direction:column;gap:8px;padding:16px 16px 12px 18px;}
+.kl-ov .fg-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px;display:flex;flex-direction:column;gap:8px;}
+.kl-ov .fg-sec{margin-top:4px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.6px;color:var(--mm-ink);font-weight:700;border-bottom:1px solid var(--mm-line);padding-bottom:3px;}
+.kl-ov .fg-code{margin:0;padding:8px 10px;background:#121416;color:#d6f5ff;border-left:3px solid var(--mm-cyan);font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.55;overflow-x:auto;white-space:pre;user-select:text;-webkit-user-select:text;}
+.kl-ov .fg-code-full{font-size:10.5px;}
+.kl-ov .fg-cols{display:flex;flex-direction:column;gap:6px;}
+.kl-ov .fg-col{padding:7px 9px;background:var(--mm-panel);border:1px solid var(--mm-line);border-left:3px solid var(--mm-dim);}
+.kl-ov .fg-col.req{border-left-color:var(--mm-cyan);}
+.kl-ov .fg-col-h{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:3px;}
+.kl-ov .fg-col-h em{font-style:normal;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--mm-dim);}
+.kl-ov .fg-col-h b{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--mm-ink);background:var(--mm-card);padding:1px 5px;border:1px solid var(--mm-line);}
+.kl-ov .fg-col-h span{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:.5px;color:var(--mm-ink);text-transform:uppercase;}
+.kl-ov .fg-col-h .mm-chip{margin-left:auto;font-style:normal;}
+.kl-ov .fg-col p{margin:0;font-family:'Share Tech Mono',monospace;font-size:10.5px;line-height:1.45;color:var(--mm-dim);}
+.kl-ov .fg-pos{display:flex;flex-wrap:wrap;gap:5px;}
+.kl-ov .fg-pos-it{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;background:var(--mm-panel);border:1px solid var(--mm-line);border-left:3px solid var(--pc,var(--mm-ink));font-family:'Share Tech Mono',monospace;font-size:10px;}
+.kl-ov .fg-pos-it b{color:var(--mm-ink);font-weight:700;}
+.kl-ov .fg-pos-it i{font-style:normal;color:var(--mm-dim);}
+.kl-ov .fg-tips{margin:0;padding:0 0 0 16px;font-family:'Share Tech Mono',monospace;font-size:10.5px;line-height:1.55;color:var(--mm-ink);display:flex;flex-direction:column;gap:4px;}

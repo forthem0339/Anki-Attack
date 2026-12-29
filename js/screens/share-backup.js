@@ -1,4 +1,4 @@
-/* ── SHARE / BACKUP ── */
+/* ── ACCOUNT MANAGEMENT & SAVE DATA (formerly Share / Backup) ── */
 function _buildFullBackupPayload(){
   // Snapshot every piece of persistent state into one object.
   // Data kata (termasuk penjelasan/grub/jenis/kode mirip) ada di profiles → words dan ikut otomatis.
@@ -51,22 +51,15 @@ function _buildFullBackupPayload(){
       glitchBaseChance,
       missionView,
       dailyGoal,
+      autoSaveIntervalMin,
+      vocabLang,
     },
   };
 }
 
 function _applyFullBackupPayload(decoded, isJP){
-  // ── Guarded restore ──
-  // A malformed/older backup (e.g. a stray null profile entry, or a shape
-  // that predates a later field) used to throw partway through this
-  // function. Because nothing here was wrapped in try/catch, that exception
-  // propagated straight up out of the file-input "change" handler and died
-  // silently in the console — the person just saw the confirm dialog close
-  // with no toast, no menu change, "nothing happens". Every step below is
-  // now defensive so a partially-odd backup still restores what it can
-  // instead of aborting invisibly.
   try{
-    if(decoded.profiles && typeof decoded.profiles==='object'){ profiles=decoded.profiles; migrateWordModel(); } // backup lama: note → penjelasan
+    if(decoded.profiles && typeof decoded.profiles==='object'){ profiles=decoded.profiles; migrateWordModel(); }
     wordProgress=(decoded.wordProgress&&typeof decoded.wordProgress==='object')?decoded.wordProgress:{};
     builtinMeta=(decoded.builtinMeta&&typeof decoded.builtinMeta==='object')?decoded.builtinMeta:{};
     if(decoded.globalStats) globalStats=Object.assign({xp:0,level:0,totalCorrect:0,totalSessions:0,grindDays:0,lastDay:''},decoded.globalStats);
@@ -86,8 +79,6 @@ function _applyFullBackupPayload(decoded, isJP){
       if(typeof s.stepSize==='number') stepSize=Math.max(1,s.stepSize);
       if(typeof s.choiceCount==='number') choiceCount=Math.max(4,Math.min(8,s.choiceCount));
       if(typeof s.sessionWordLimit==='number') sessionWordLimit=Math.max(0,s.sessionWordLimit);
-      // MERGED: randomOptions absorbed the old intenseBenkyouMode toggle — an older
-      // cloud save may only have one of the two set, so OR them together on import.
       if(typeof s.randomOptions==='boolean'||typeof s.intenseBenkyouMode==='boolean') randomOptions=!!s.randomOptions||!!s.intenseBenkyouMode;
       if(typeof s.bamboozleMode==='boolean') bamboozleMode=s.bamboozleMode;
       if(typeof s.secondChance==='number') secondChance=Math.max(0,Math.min(100,s.secondChance));
@@ -110,20 +101,22 @@ function _applyFullBackupPayload(decoded, isJP){
       if(typeof s.sortTileMode==='string') sortTileMode=s.sortTileMode;
       if(typeof s.glitchBaseChance==='number') glitchBaseChance=s.glitchBaseChance;
       if(s.missionView==='tiles'||s.missionView==='simple'||s.missionView==='list') missionView=s.missionView;
+      if(typeof s.autoSaveIntervalMin==='number'){
+        autoSaveIntervalMin=Math.max(0,Math.min(60,s.autoSaveIntervalMin));
+        if(typeof restartAutoSaveTimer==='function') restartAutoSaveTimer();
+      }
+      if(s.vocabLang==='en'||s.vocabLang==='id'){
+        vocabLang=s.vocabLang;
+        if(typeof applyVocabLangToBuiltins==='function') applyVocabLangToBuiltins();
+      }
       if(typeof s._appLang==='string') appLang=s._appLang;
     }
     if(typeof decoded._appLang==='string') appLang=decoded._appLang;
-    // Drop any profile entry that isn't a real object (null/undefined/string —
-    // seen in a few hand-edited or partially-corrupted backups) instead of
-    // letting it throw and abort the whole restore.
     Object.keys(profiles).forEach(pn=>{
       if(!profiles[pn] || typeof profiles[pn]!=='object') delete profiles[pn];
     });
-    // Kosakata bawaan: bangun ulang dari bundel + progres di backup. Backup lama (< v12) berisi profil hasil
-    // impor → tawarkan migrasi; backup baru sudah dalam format bawaan → tidak perlu.
     buildBuiltinProfiles();
     if(decoded.wordProgress||(decoded._version||0)>=12) localStorage.setItem('vocabV3','1'); else localStorage.removeItem('vocabV3');
-    // Rebuild global kotoba cross-reference
     Object.values(profiles).forEach(p=>{
       if(!p || typeof p!=='object') return;
       if(!Array.isArray(p.words)) p.words=[];
@@ -145,221 +138,548 @@ function _applyFullBackupPayload(decoded, isJP){
 }
 
 /* ══════════════════════════════════════════════════════════
-   BACKUP & RESTORE — halaman Share/Backup
-   Gaya "Industrial Instrument Panel" (.mm-root + ip-parts.js + css/theme-backup.css, lihat KOTOBA-UI-GUIDE.md §14).
-   renderShare() = titik masuk (nav / morph dari tool menu / tombol kembali): selalu mulai bersih.
-   Render ulang internal (ganti bahasa, lokasi ekspor) memakai _bkRender() supaya back-stack tidak bertambah.
-     window._bkEnc / window._bkDiag   akordeon pratinjau terenkripsi / diagnostik terbuka (bertahan antar render ulang)
-   Semua id lama dipertahankan (btn-export-ktb, btn-import-json, importFileKtb, btn-reset-all, dst.).
+   ACCOUNT MANAGEMENT — halaman manajemen akun, 3 save slot,
+   Google Drive sync, statistik saat ini & offline .ktb per slot.
+   Tetap memakai entry point renderShare() & kelas .bk-root agar
+   navigation.js, transisi morph, dan tutorial tetap kompatibel.
    ══════════════════════════════════════════════════════════ */
 
-/* toast gelap bergaya panel (di body, di luar .mm-root); tone 'err' = tepi merah, long = pesan panjang */
 function _bkToast(msg,tone,long){
   let t=document.createElement('div'); t.className='kl-toast'+(long?' bk-long':''); t.textContent=msg;
   if(tone) t.setAttribute('data-tone',tone);
   document.body.appendChild(t); setTimeout(()=>t.remove(),long?4250:2050);
 }
-/* pengganti alert(): galat tampil sebagai toast merah (juga dipanggil boot.js lewat _applyFullBackupPayload) */
 function _bkNotify(msg){ _bkToast(msg,'err',true); try{ if(typeof _SFX!=='undefined'&&_SFX.wrong) _SFX.wrong(); }catch(e){} }
-/* kompatibilitas pemanggil lama: argumen ke-2 berupa warna ('var(--red)') → nada galat */
 function _showShareToast(msg,color){ _bkToast(msg,/red/.test(String(color||''))?'err':''); }
-/* sapuan cyan di atas tombol/tile setelah aksi berhasil */
 function _bkPulse(el){
   if(!el||!el.isConnected) return;
   let p=document.createElement('i'); p.className='kl-pulse'; el.appendChild(p); setTimeout(()=>p.remove(),750);
 }
 
+function _amFmtTime(ts){
+  if(!ts) return '—';
+  let d=new Date(ts);
+  if(isNaN(d.getTime())) return '—';
+  let pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function _amInitials(name){
+  let s=String(name||'P').trim();
+  if(!s) return 'P';
+  let parts=s.split(/\s+/);
+  return parts.length>1?(parts[0][0]+parts[1][0]).toUpperCase():s.slice(0,2).toUpperCase();
+}
+
 function renderShare(){
-  window._bkEnc=false; window._bkDiag=false;
+  if(typeof window._amIoSlot!=='number'||![1,2,3].includes(window._amIoSlot)){
+    window._amIoSlot=(typeof getActiveSaveSlotId==='function')?getActiveSaveSlotId():1;
+  }
   _bkRender();
+}
+window.renderAccountManagement=renderShare;
+
+function _amCollectStatsSnapshot(){
+  let unlocked=getAchievements().filter(a=>achievements[a.id]).length;
+  let achTotal=getAchievements().length;
+  let gRank=getRankTitle(globalStats.level||0);
+  let curXp=xpInCurrentLevel(globalStats.xp||0), needXp=xpForLevel((globalStats.level||0)+1);
+  let xpPct=Math.min(100,Math.floor((curXp/Math.max(1,needXp))*100));
+
+  let ownedWpns=(shopData.ownedWeapons||[]).filter(id=>typeof WEAPON_ITEMS!=='undefined'&&WEAPON_ITEMS.some(w=>w.id===id));
+  let totalWpns=(typeof WEAPON_ITEMS!=='undefined')?WEAPON_ITEMS.length:0;
+  let eqId=typeof getEquippedWeaponId==='function'?getEquippedWeaponId():shopData.equippedWeapon;
+  let eqObj=(typeof WEAPON_ITEMS!=='undefined'&&eqId)?WEAPON_ITEMS.find(w=>w.id===eqId):null;
+
+  let normFxList=(typeof EFFECT_ITEMS!=='undefined')?EFFECT_ITEMS.filter(i=>!i.special):[];
+  let specFxList=(typeof EFFECT_ITEMS!=='undefined')?EFFECT_ITEMS.filter(i=>i.special):[];
+  let ownedNormFx=(shopData.ownedEffects||[]).filter(id=>normFxList.some(i=>i.id===id)).length;
+  let ownedSpecFx=(shopData.ownedSpecialEffects||[]).filter(id=>specFxList.some(i=>i.id===id)).length;
+
+  let embList=(typeof EMBLEM_ITEMS!=='undefined')?EMBLEM_ITEMS:[];
+  let ownedEmb=(shopData.ownedEmblems||[]).filter(id=>embList.some(i=>i.id===id)).length;
+
+  let sfxList=(typeof SFX_ITEMS!=='undefined')?SFX_ITEMS:[];
+  let ownedSfx=(shopData.ownedSfx||[]).filter(id=>sfxList.some(i=>i.id===id)).length;
+
+  let badgeList=(typeof GACHA_BADGES!=='undefined')?GACHA_BADGES:[];
+  let ownedBadges=(typeof shopData.gachaOwned==='object'&&shopData.gachaOwned)
+    ?badgeList.filter(b=>(shopData.gachaOwned[b.id]||0)>0).length:0;
+
+  // Progress per built-in level (N5–N1) & custom profiles
+  let builtinRows=[], customRows=[], totalMastered=0, totalWords=0;
+  let builtinNames=(typeof BUILTIN_LEVELS!=='undefined')?BUILTIN_LEVELS.map(builtinProfileName):[];
+  builtinNames.forEach(n=>{
+    let pr=profiles[n]; if(!pr||!pr.builtin) return;
+    let ws=pr.words||[], m=ws.filter(w=>isMasteredKotoba(w)).length;
+    let lv=calcLevel(pr.xp||0), pct=ws.length?Math.round((m/ws.length)*100):0;
+    totalMastered+=m; totalWords+=ws.length;
+    builtinRows.push({name:n,lv,m,total:ws.length,pct,color:getRankTitle(lv).color});
+  });
+  Object.keys(profiles).forEach(n=>{
+    let pr=profiles[n]; if(!pr||typeof pr!=='object'||pr.builtin) return;
+    let ws=pr.words||[], m=ws.filter(w=>isMasteredKotoba(w)).length;
+    let lv=calcLevel(pr.xp||0), pct=ws.length?Math.round((m/ws.length)*100):0;
+    totalMastered+=m; totalWords+=ws.length;
+    customRows.push({name:n,lv,m,total:ws.length,pct,color:getRankTitle(lv).color,free:!!pr.freeMode});
+  });
+
+  return {
+    unlocked,achTotal,gRank,curXp,needXp,xpPct,
+    ownedWpns:ownedWpns.length,totalWpns,eqName:eqObj?eqObj.name:'',
+    ownedNormFx,totalNormFx:normFxList.length,
+    ownedSpecFx,totalSpecFx:specFxList.length,
+    ownedEmb,totalEmb:embList.length,
+    ownedSfx,totalSfx:sfxList.length,
+    ownedBadges,totalBadges:badgeList.length,
+    crownLv:shopData.crownLevel||0,
+    builtinRows,customRows,totalMastered,totalWords,
+    sessions:(sessionHistory||[]).length,
+    streak:globalStats.grindDays||0
+  };
 }
 
 function _bkRender(){
   const isJP=appLang==='jp', L=L3;
-  let profileNames=Object.keys(profiles);
-  if(!currentProfile && profileNames.length>0){ currentProfile=profileNames[0]; words=[...(profiles[currentProfile].words||[])]; }
   let hadRoot=!!document.querySelector('.bk-root');
+  let slotsState=(typeof getSaveSlotsState==='function')?getSaveSlotsState():{activeSlot:1,slots:{'1':null,'2':null,'3':null}};
+  let activeSlotId=slotsState.activeSlot||1;
+  let ioSlot=(typeof window._amIoSlot==='number'&&[1,2,3].includes(window._amIoSlot))?window._amIoSlot:activeSlotId;
+  window._amIoSlot=ioSlot;
 
-  let unlocked=getAchievements().filter(a=>achievements[a.id]).length;
-  let gRank=getRankTitle(globalStats.level);
+  let acct=(typeof getGoogleAccount==='function')?getGoogleAccount():null;
+  let signedIn=!!(acct&&acct.signedIn);
+  let hasClientId=(typeof getGoogleClientId==='function')&&!!getGoogleClientId();
+  let autoStatus=(typeof getAutoSaveStatus==='function')?getAutoSaveStatus():{intervalMin:5,lastAutoSaveAt:0,dirty:false,status:'idle'};
+  let st=_amCollectStatsSnapshot();
+  let playerName=(globalProfile&&globalProfile.name)?globalProfile.name:'Player';
 
-  // Payload backup penuh + versi terenkripsi
-  let payload=_buildFullBackupPayload();
-  let encodedReport=_encodeData(payload)||"// ENCODE ERROR //";
-  if(typeof encodedReport!=='string') encodedReport="// ENCODE ERROR //";
-  let payloadKB=Math.round(JSON.stringify(payload).length/1024);
-  let totalWords=Object.values(profiles).reduce((s,pr)=>s+((pr&&pr.words)||[]).length,0);
-  let totalSessions=(sessionHistory||[]).length;
-  let cn=(v,suf)=>`<span data-n="${v}"${suf?` data-suf="${suf}"`:''}>${fmtNum(v)}${suf||''}</span>`;
+  let head=ipHeader({
+    crumbL:'ANKI ATTACK / '+L('ACCOUNT','アカウント','AKUN'),
+    crumbR:'ACCOUNT',
+    title:ipEsc(mmT('backup')),
+    glyph:isJP?'帳':'A',
+    backId:'btn-back-share',
+    right:`<div class="mm-lang"><span>${t('langLabel')}</span><button id="btn-lang-toggle" aria-label="language">${t('langBtn')}</button></div>`
+  });
 
-  /* ── header + ringkasan ── */
-  let summary=([{v:cn(profileNames.length),l:L('PROFILES','プロフィール','PROFIL')},{v:cn(totalWords),l:L('WORDS','単語','KATA')},{v:cn(totalSessions),l:L('SESSIONS','セッション','SESI')}]);
-  let head=ipHeader({sum:summary,crumbL:'ANKI ATTACK / '+ipEsc(mmT('backup')),crumbR:'DATA',title:ipEsc(mmT('backup')),glyph:isJP?'保':'B',backId:'btn-back-share',
-    right:`<div class="mm-lang"><span>${t('langLabel')}</span><button id="btn-lang-toggle" aria-label="language">${t('langBtn')}</button></div>`});
-  let ins=`<div class="st-ins">${L(`SNAPSHOT READY · <b>${payloadKB} KB</b> · ENCRYPTED .ktb RECOMMENDED`,`スナップショット準備完了 · <b>${payloadKB} KB</b> · 暗号化 .ktb 推奨`,`SNAPSHOT SIAP · <b>${payloadKB} KB</b> · DISARANKAN .ktb TERENKRIPSI`)}</div>`;
+  /* ── 01 / ACCOUNT & SAVE SLOTS ── */
+  let avatarHtml=(signedIn&&acct.picture)
+    ? `<img src="${ipEsc(acct.picture)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : `<span>${ipEsc(_amInitials(signedIn?(acct.name||playerName):playerName))}</span>`;
 
-  /* ── 01 / EXPORT ── */
-  let exportSec=ipSec('01',L('EXPORT','エクスポート','EKSPOR'),'.ktb · .json')
-    +`<div class="mm-list two">
-      ${ipTile({id:'btn-export-ktb',idx:'A',label:'.ktb',sub:L('ENCRYPTED · RECOMMENDED','暗号化 · 推奨','TERENKRIPSI · DISARANKAN'),dark:true,wide:true,wm:'backup'})}
-      ${ipTile({id:'btn-export-json',idx:'B',label:'.json',sub:L('PLAIN TEXT · READABLE','平文 · 閲覧可','TEKS BIASA · DAPAT DIBACA'),wide:true,wm:'file'})}
-    </div>
-    <button id="btn-share-drive" class="mm-btn ghost">${ipIcon('backup')}<span>${L('BACKUP TO GOOGLE DRIVE','Googleドライブにバックアップ','BACKUP KE GOOGLE DRIVE')}</span></button>
-    <div class="mm-note2">${HAS_CAPACITOR
-        ? L('Opens the share sheet → pick Google Drive (or the Drive app) to save it there.','共有シートが開きます → Google ドライブ（またはドライブアプリ）を選んで保存してください。','Membuka menu berbagi → pilih Google Drive untuk menyimpannya.')
-        : L('Downloads the file — then drag it into drive.google.com to upload.','ファイルがダウンロードされます。drive.google.com を開いてアップロードしてください。','Mengunduh file — lalu unggah ke drive.google.com.')}
-      ${L('To restore later, tap IMPORT .json below and pick the file straight from Drive.','復元したいときは、下の「.json」を押してドライブ内のファイルを選べます。','Untuk memulihkan nanti, ketuk IMPOR .json di bawah dan pilih file dari Drive.')}</div>`;
-
-  /* ── 02 / RESTORE ── */
-  let restoreSec=ipSec('02',L('RESTORE','復元','PULIHKAN'),'.ktb · .json')
-    +`<div class="bk-warn"><b>${L('IMPORT OVERWRITES ALL CURRENT DATA','インポートすると現在のデータが上書きされます','IMPOR AKAN MENIMPA SEMUA DATA SAAT INI')}</b></div>
-    <div class="mm-list two">
-      ${ipTile({id:'btn-import-ktb',idx:'A',label:'.ktb',sub:L('IMPORT ENCRYPTED','暗号化をインポート','IMPOR TERENKRIPSI'),wide:true,wm:'file'})}
-      ${ipTile({id:'btn-import-json',idx:'B',label:'.json',sub:L('IMPORT PLAIN TEXT','平文をインポート','IMPOR TEKS BIASA'),wide:true,wm:'text'})}
-    </div>
-    <input type="file" id="importFileKtb" accept=".ktb,application/octet-stream" style="display:none;">
-    <input type="file" id="importFileJson" accept=".json,application/json,.txt" style="display:none;">`;
-
-  /* ── 03 / SNAPSHOT: isi backup ── */
-  let included=[['PROFILES','プロフィール'],['ALL WORDS','全単語'],['WORD STATS','単語統計'],['ACHIEVEMENTS','実績'],['SHOP & COSMETICS','ショップ'],['SESSION HISTORY','セッション履歴'],
-    ['ALL SETTINGS','全設定'],['GLOBAL PROGRESS','グローバル進捗'],['DAILY MISSIONS','デイリーミッション'],['SRS DATA','SRSデータ'],['STUDY LOG','学習ログ']];
-  let setChips=[
-    hardcoreMode?`<span class="mm-chip red">HARDCORE</span>`:'',
-    randomOptions?`<span class="mm-chip purple">RANDOM</span>`:'',
-    bamboozleMode?`<span class="mm-chip amber">BAMBOOZLE</span>`:'',
-    srsEnabled?`<span class="mm-chip cyan">SRS</span>`:'',
-    hardFocusMode?`<span class="mm-chip red">HARD FOCUS</span>`:'',
-    secondChance>0?`<span class="mm-chip green">2ND ${secondChance}%</span>`:''
-  ].filter(Boolean).join('');
-  let snapSec=ipSec('03',L('SNAPSHOT','スナップショット'),payloadKB+' KB')
-    +`<div class="mm-cell"><div class="bk-card">
-        <div class="kl-sl">
-          <span><b style="color:${gRank.color};">${fmtNum(globalStats.level)}</b>${L('GLOBAL LV','グローバルLV')}</span>
-          <span><b>${fmtNum(unlocked)}</b>${L('ACHIEVE','実績')}</span>
-          <span><b style="color:var(--mm-amber);">${fmtNum(shopData.coins||0)}</b>${L('COINS','コイン')}</span>
-        </div>
-        <div class="bk-h"><span>${L('DATA INCLUDED','バックアップ対象')}</span></div>
-        <div class="bk-chips">${included.map(x=>`<span class="mm-chip on">✓ ${isJP?x[1]:x[0]}</span>`).join('')}</div>
-        ${setChips?`<div class="bk-h"><span>${L('SETTINGS SNAPSHOT','設定スナップショット')}</span></div><div class="bk-chips">${setChips}</div>`:''}
-      </div></div>`;
-
-  /* ── 04 / PROFILES ── */
-  let profSec='';
-  if(profileNames.length>0){
-    let rows=profileNames.map(n=>{
-      let pr=profiles[n]; if(!pr) return '';
-      let pw=pr.words||[], pm=pw.filter(w=>isMasteredKotoba(w)).length;
-      let plv=calcLevel(pr.xp||0), prank=getRankTitle(plv), pPct=pw.length>0?Math.floor((pm/pw.length)*100):0;
-      return `<div class="bk-pr" style="--rk:${prank.color};">
-        <span class="bk-pn">${ipEsc(n)}</span><span class="bk-pv"><i>LV</i>${plv}</span>
-        <span class="bk-pm">${prank.title} · ${fmtNum(pw.length)} ${L('WORDS','語')} · ${L('MASTERED','習得')} ${fmtNum(pm)} (${pPct}%)</span>
-        <span class="mm-mini"><i style="width:${pPct}%"></i><b></b></span>
+  let acctActions=signedIn
+    ? `<div class="am-acct-acts">
+        <button id="btn-drive-sync" class="mm-btn dark">${ipIcon('spark')}<span>${L('SYNC TO ACCOUNT','アカウントに同期','SINKRON KE AKUN')}</span></button>
+        <button id="btn-drive-check" class="mm-btn ghost">${ipIcon('rollback')}<span>${L('CHECK DRIVE','ドライブ確認','CEK DRIVE')}</span></button>
+        <button id="btn-google-signout" class="mm-btn ghost">${L('SIGN OUT','ログアウト','KELUAR')}</button>
+      </div>`
+    : `<div class="am-acct-acts">
+        <button id="btn-google-signin" class="mm-btn dark">${ipIcon('user')}<span>${L('SIGN IN WITH GOOGLE','Googleでログイン','LOGIN DENGAN GOOGLE')}</span></button>
+        ${!hasClientId?`<button id="btn-drive-setup" class="mm-btn ghost">${L('SETUP GUIDE','設定ガイド','PANDUAN SETUP')}</button>`:''}
       </div>`;
-    }).join('');
-    profSec=ipSec('04',L('PROFILES','プロフィール'),fmtNum(profileNames.length))+`<div class="mm-cell"><div class="bk-pl">${rows}</div></div>`;
-  }
 
-  /* ── 05 / STORAGE: file native (Android) + lokasi ekspor + diagnostik ── */
-  let storageCard=HAS_CAPACITOR
-    ? `<div class="mm-cell"><div class="bk-card">
-          <div class="bk-h"><span>${L('NATIVE SAVE FILE','ネイティブ保存ファイル')}</span><span class="mm-chip green">${L('ACTIVE','有効')}</span></div>
-          <div class="bk-kv"><span>${L('PATH','保存先')}</span><b id="native-save-path">${L('checking…','確認中…')}</b></div>
-          <div class="mm-note2" style="margin:6px 0 0;">${L('Stored as a real file on this device — survives an app data clear as long as the file itself isn\'t deleted.','この端末にファイルとして保存されるため、アプリのデータを消してもファイルが残っていれば復元できます。')}</div>
-        </div></div>
-        <button id="btn-native-sync-now" class="mm-btn ghost">${ipIcon('spark')}<span>${L('SYNC NOW','今すぐ同期')}</span></button>
-        <div class="mm-sec" style="margin-top:6px;"><span>${L('EXPORT LOCATION','エクスポート先')}</span></div>
-        <div class="mm-seg bk-seg" role="group">
-          <button id="btn-exportloc-ask" class="${exportSaveLocation==='ask'?'on':''}">${L('ASK EACH TIME','毎回選択')}</button>
-          <button id="btn-exportloc-documents" class="${exportSaveLocation==='documents'?'on':''}">${L('DOCUMENTS FOLDER','Documentsフォルダ')}</button>
+  let acctMeta=signedIn
+    ? `<div class="am-drive-bar"><span class="mm-chip cyan">GOOGLE DRIVE</span><span>${ipEsc(GOOGLE_DRIVE_CONFIG.folderName)}</span><b>${L('LAST SYNC','最終同期','SINKRON')}: ${_amFmtTime(acct.lastSyncAt)}</b></div>`
+    : `<div class="am-drive-bar"><span class="mm-chip">${L('LOCAL GUEST','ローカルゲスト','TAMU LOKAL')}</span><span>${L('Sign in with Google to sync 3 save slots to your own Google Drive.','Googleログインで3つのセーブスロットをGoogleドライブへ同期できます。','Login Google untuk menyinkronkan 3 slot save ke Google Drive pribadimu.')}</span></div>`;
+
+  let acctCard=`<div class="mm-cell"><div class="am-acct">
+    <div class="am-acct-top">
+      <div class="am-avatar${signedIn?' g':''}">${avatarHtml}</div>
+      <div class="am-acct-info">
+        <div class="am-name-row">
+          <b class="am-name">${ipEsc(playerName)}</b>
+          <button id="btn-edit-player-name" class="am-edit-btn" aria-label="${L('Edit player name','プレイヤー名を変更','Ubah nama player')}">${ipIcon('edit')}</button>
         </div>
-        <div class="mm-note2">${exportSaveLocation==='ask'
-          ?L('Opens the native share sheet so you pick the exact app or folder.','共有シートが開き、保存先アプリ・フォルダを選べます。')
-          :L('Saves straight to the device\'s Documents folder, no prompt.','確認なしで端末のDocumentsフォルダに保存されます。')}</div>`
-    : `<div class="mm-cell"><div class="bk-card">
-          <div class="bk-h"><span>${L('NATIVE SAVE FILE','ネイティブ保存ファイル')}</span><span class="mm-chip">${L('APP ONLY','アプリ版のみ')}</span></div>
-          <div class="mm-note2" style="margin:0;">${L('Only active in the Android app build — running in a plain browser just uses localStorage as before.','この機能はAndroidアプリ版でのみ有効です（ブラウザでは通常のlocalStorageのみ使用）。')}
-            ${L('Exports use your browser\'s save dialog to pick a location, when supported.','エクスポートはブラウザの保存ダイアログで保存先を選べます（対応ブラウザのみ）。')}</div>
-        </div></div>`;
-  let cap=window.Capacitor;
-  let diagRows=[
-    ['window.Capacitor',typeof cap],
-    ['isNativePlatform()',(cap&&typeof cap.isNativePlatform==='function')?String(cap.isNativePlatform()):'n/a (function missing)'],
-    ['getPlatform()',(cap&&typeof cap.getPlatform==='function')?cap.getPlatform():'n/a'],
-    ['Plugins',(cap&&cap.Plugins)?(Object.keys(cap.Plugins).join(', ')||'(empty)'):'n/a'],
-    ['page URL',location.href]
-  ];
-  const acc=(id,key,openFlag,label,inner)=>`<div class="mm-cell"><div class="bk-acc${openFlag?' open':''}" data-bk="${key}">
-      <button class="bk-ah" id="${id}" aria-expanded="${!!openFlag}"><span>${label}</span><span class="bk-arr" ${id==='encoded-preview-toggle'?'id="enc-arr"':''}>${openFlag?'▲':'▼'}</span></button>
-      <div class="bk-aw"><div class="bk-ai"><div class="bk-ad">${inner}</div></div></div></div></div>`;
-  let storageSec=ipSec('05',L('STORAGE','保存'),HAS_CAPACITOR?'ANDROID':'BROWSER')+storageCard
-    +`<div class="mm-list" style="margin-top:8px;">`
-    +acc('diag-toggle','_bkDiag',window._bkDiag,L('DIAGNOSTICS','診断'),`<div class="bk-dg">${diagRows.map(r=>`${ipEsc(r[0])}: <b>${ipEsc(r[1])}</b>`).join('<br>')}</div>`)
-    +acc('encoded-preview-toggle','_bkEnc',window._bkEnc,L('ENCODED DATA PREVIEW','暗号化データプレビュー'),
-        `<div class="bk-code">${ipEsc(encodedReport.substring(0,300))}…</div>
-         <button id="btn-copy-encoded" class="mm-btn ghost">${ipIcon('file')}<span>${L('COPY TO CLIPBOARD','クリップボードにコピー')}</span></button>`)
-    +`</div>`;
+        <div class="am-sub-row">
+          <span class="mm-chip ${signedIn?'green':'amber'}">${signedIn?L('GOOGLE ACCOUNT','GOOGLE連携','AKUN GOOGLE'):L('GUEST MODE','ゲスト','MODE TAMU')}</span>
+          ${signedIn&&acct.email?`<span class="am-email">${ipEsc(acct.email)}</span>`:`<span class="am-email">${L('Slot 1 active for initial play','初期プレイはスロット1を使用','Slot 1 dipakai untuk awal bermain')}</span>`}
+        </div>
+      </div>
+      <div class="am-lv-badge" style="--rk:${st.gRank.color};"><i>LV</i><b>${globalStats.level||0}</b></div>
+    </div>
+    <div class="am-xp-row">
+      <span class="am-rk" style="color:${st.gRank.color};">${ipEsc(st.gRank.title)}</span>
+      <span class="mm-mini"><i style="width:${st.xpPct}%"></i><b></b></span>
+      <span class="am-xp-txt">${fmtNum(st.curXp)}/${fmtNum(st.needXp)}</span>
+    </div>
+    ${acctActions}
+    ${acctMeta}
+  </div></div>`;
 
-  /* ── danger ── */
-  let dangerSec=`<div class="bk-danger">${ipSec('06',L('DANGER ZONE','危険ゾーン'))}
-    <div class="mm-exitrow"><button id="btn-reset-all" class="mm-exit" aria-label="${L('Reset all progress data','全進捗データを削除')}"><span>${L('RESET ALL PROGRESS DATA','全進捗データを削除')}</span>${ipIcon('trash')}</button></div></div>`;
+  // 3 Save Slot Cards
+  let slotCards=[1,2,3].map(id=>{
+    let s=slotsState.slots[String(id)]||null;
+    let isActive=(id===activeSlotId);
+    let m=(s&&s.meta)||{};
+    let synced=!!(s&&s.syncedAt);
+    let badges='';
+    if(isActive) badges+=`<span class="mm-chip cyan">${L('ACTIVE','使用中','AKTIF')}</span>`;
+    if(s){
+      if(s.isGuest&&!signedIn) badges+=`<span class="mm-chip amber">${L('GUEST','ゲスト','TAMU')}</span>`;
+      if(synced) badges+=`<span class="mm-chip green">${L('DRIVE','同期済','DRIVE')}</span>`;
+      else badges+=`<span class="mm-chip">${L('LOCAL','ローカル','LOKAL')}</span>`;
+    } else {
+      badges+=`<span class="mm-chip">${L('EMPTY','空き','KOSONG')}</span>`;
+    }
+    let body=s
+      ? `<div class="am-slot-stats">
+          <span><b>LV ${fmtNum(m.level||0)}</b>${L('LEVEL','LV','LV')}</span>
+          <span><b style="color:var(--mm-amber);">${fmtNum(m.coins||0)}</b>${L('COINS','コイン','KOIN')}</span>
+          <span><b>${fmtNum(m.totalMastered||0)}</b>${L('MASTERED','習得','DIKUASAI')}</span>
+          <span><b>${fmtNum(m.sizeKB||1)} KB</b>${L('SIZE','容量','UKURAN')}</span>
+        </div>
+        <div class="am-slot-time">${L('SAVED','保存','SIMPAN')}: <b>${_amFmtTime(s.updatedAt)}</b>${synced?` · ${L('DRIVE','同期','DRIVE')}: <b>${_amFmtTime(s.syncedAt)}</b>`:''}</div>`
+      : `<div class="am-slot-empty">${L('No save data stored in this slot yet.','このスロットにはまだセーブデータがありません。','Belum ada data tersimpan di slot ini.')}</div>`;
+
+    return `<div class="mm-cell"><div class="am-slot${isActive?' active':''}${!s?' empty':''}" data-slot="${id}">
+      <div class="am-slot-h">
+        <div class="am-slot-title"><em>0${id}</em><b>${L('SLOT','スロット','SLOT')} ${id}</b><span>${ipEsc(s?s.label:_defaultSaveSlotLabel(id))}</span></div>
+        <div class="am-slot-badges">${badges}</div>
+      </div>
+      ${body}
+      <div class="am-slot-acts">
+        <button class="mm-btn ${isActive?'dark':''}" data-slot-save="${id}">${ipIcon('check')}<span>${L('SAVE','保存','SIMPAN')}</span></button>
+        <button class="mm-btn ghost" data-slot-load="${id}" ${s?'':'disabled'}>${ipIcon('play')}<span>${L('LOAD','読込','MUAT')}</span></button>
+        <button class="mm-btn ghost dng-text" data-slot-del="${id}" ${s?'':'disabled'}>${ipIcon('trash')}<span>${L('DELETE','削除','HAPUS')}</span></button>
+      </div>
+    </div></div>`;
+  }).join('');
+
+  // Auto-save interval selector
+  let autoIntervals=(typeof AUTO_SAVE_OPTIONS!=='undefined')?AUTO_SAVE_OPTIONS:[0,3,5,10,15,30];
+  let curAuto=autoStatus.intervalMin||0;
+  let autoPills=autoIntervals.map(min=>{
+    let lbl=min===0?L('OFF','OFF','MATI'):(min+'M');
+    return `<button type="button" class="mm-pill${curAuto===min?' on':''}" data-autosave-min="${min}">${lbl}</button>`;
+  }).join('');
+  let autoCard=`<div class="mm-cell"><div class="am-autosave">
+    <div class="am-as-h">
+      <span>${L('AUTO-SAVE INTERVAL','自動保存間隔','INTERVAL AUTO-SAVE')}</span>
+      <span class="mm-chip ${curAuto>0?'green':''}">${curAuto>0?L('EVERY '+curAuto+'M',curAuto+'分ごと','TIAP '+curAuto+'M'):L('OFF','OFF','MATI')}</span>
+    </div>
+    <div class="am-as-pills">${autoPills}</div>
+    <div class="am-as-note">${L('Saves to ACTIVE Slot','使用中スロットへ自動保存','Menyimpan otomatis ke Slot AKTIF')} <b>0${activeSlotId}</b>${signedIn?` + ${L('auto-syncs to Google Drive','Googleドライブにも自動同期','sinkron otomatis ke Google Drive')}`:''}. ${L('Last auto-save','最終自動保存','Auto-save terakhir')}: <b>${_amFmtTime(autoStatus.lastAutoSaveAt)}</b>${autoStatus.dirty?` · <em class="am-dirty">${L('UNSAVED CHANGES','未保存あり','ADA PERUBAHAN')}</em>`:''}</div>
+  </div></div>`;
+
+  let sec01=ipSec('01',L('ACCOUNT & SAVE SLOTS','アカウント＆セーブ','AKUN & SAVE SLOT'),`${L('ACTIVE','使用中','AKTIF')} 0${activeSlotId}`)
+    +acctCard
+    +`<div class="am-slots">${slotCards}</div>`
+    +autoCard;
+
+  /* ── 02 / CURRENT STATISTICS, COLLECTIONS & SIMPLE PROGRESS ── */
+  let coreStats=`<div class="mm-cell"><div class="bk-card">
+    <div class="kl-sl am-core-sl">
+      <span><b style="color:${st.gRank.color};">${fmtNum(globalStats.level||0)}</b>${L('LEVEL','LV','LEVEL')}</span>
+      <span><b style="color:var(--mm-amber);">${fmtNum(shopData.coins||0)}</b>${L('COINS','コイン','KOIN')}</span>
+      <span><b>${fmtNum(st.totalMastered)}</b>${L('MASTERED','習得','DIKUASAI')}</span>
+      <span><b>${fmtNum(st.unlocked)}/${fmtNum(st.achTotal)}</b>${L('ACHIEVE','実績','PENCAPAIAN')}</span>
+      <span><b>${fmtNum(st.sessions)}</b>${L('SESSIONS','セッション','SESI')}</span>
+      <span><b>${fmtNum(st.streak)}</b>${L('STREAK','連続日','STREAK')}</span>
+    </div>
+  </div></div>`;
+
+  let colItems=[
+    {l:L('WEAPONS','武器','SENJATA'),v:`${st.ownedWpns}/${st.totalWpns}`,sub:st.eqName||L('None equipped','未装備','Tidak ada')},
+    {l:L('EFFECTS','エフェクト','EFEK'),v:`${st.ownedNormFx}/${st.totalNormFx}`,sub:shopData.activeEffect||'highlight'},
+    {l:L('SPECIAL FX','特殊効果','EFEK SPESIAL'),v:`${st.ownedSpecFx}/${st.totalSpecFx}`,sub:L('Gameplay FX','ゲーム効果','Efek aktif')},
+    {l:L('EMBLEMS','エンブレム','EMBLEM'),v:`${st.ownedEmb}/${st.totalEmb}`,sub:L('Diamond shop','ダイヤ','Diamond')},
+    {l:L('CLICK SFX','効果音','SFX KLIK'),v:`${st.ownedSfx}/${st.totalSfx}`,sub:shopData.activeSfx||'sfx_default'},
+    {l:L('GACHA','ガチャ','GACHA'),v:`${st.ownedBadges}/${st.totalBadges}`,sub:`CROWN LV.${st.crownLv}`}
+  ];
+  let colGrid=`<div class="am-col-grid">${colItems.map(c=>`<div class="mm-cell"><div class="am-col-card"><span>${c.l}</span><b>${c.v}</b><i>${ipEsc(c.sub)}</i></div></div>`).join('')}</div>`;
+
+  let builtinHtml=st.builtinRows.length
+    ? `<div class="mm-cell"><div class="bk-pl am-prog-list">
+        <div class="am-prog-head"><span>${L('JLPT LEVELS','レベル進捗','PROGRES LEVEL')}</span><span>${L('MASTERED / TOTAL','習得 / 合計','DIKUASAI / TOTAL')}</span></div>
+        ${st.builtinRows.map(r=>`<div class="bk-pr am-pr" style="--rk:${r.color};">
+          <span class="bk-pn">${ipEsc(r.name)}</span>
+          <span class="bk-pv"><i>LV</i>${r.lv}</span>
+          <span class="bk-pm">${fmtNum(r.m)} / ${fmtNum(r.total)} (${r.pct}%)</span>
+          <span class="mm-mini"><i style="width:${r.pct}%"></i><b></b></span>
+        </div>`).join('')}
+      </div></div>`
+    : '';
+
+  let customHtml=st.customRows.length
+    ? `<div class="mm-cell"><div class="bk-pl am-prog-list">
+        <div class="am-prog-head"><span>${L('CUSTOM GRUB','カスタムグループ','GRUB KUSTOM')}</span><span>${fmtNum(st.customRows.length)} ${L('PROFILES','件','PROFIL')}</span></div>
+        ${st.customRows.map(r=>`<div class="bk-pr am-pr" style="--rk:${r.color};">
+          <span class="bk-pn">${ipEsc(r.name)}${r.free?' ⬡':''}</span>
+          <span class="bk-pv"><i>LV</i>${r.lv}</span>
+          <span class="bk-pm">${fmtNum(r.m)} / ${fmtNum(r.total)} (${r.pct}%)</span>
+          <span class="mm-mini"><i style="width:${r.pct}%"></i><b></b></span>
+        </div>`).join('')}
+      </div></div>`
+    : `<div class="mm-cell"><div class="bk-card am-empty-custom">${L('No custom profiles yet.','カスタムプロフィールはまだありません。','Belum ada profil kustom.')}</div></div>`;
+
+  let sec02=ipSec('02',L('CURRENT STATISTICS','現在の統計','STATISTIK SAAT INI'),`${fmtNum(st.totalMastered)}/${fmtNum(st.totalWords)}`)
+    +coreStats+colGrid+builtinHtml+customHtml;
+
+  /* ── 03 / OFFLINE IMPORT & EXPORT (.ktb ONLY, WITH SLOT PICKER) ── */
+  let ioSlotObj=slotsState.slots[String(ioSlot)]||null;
+  let ioSlotBtns=[1,2,3].map(id=>{
+    let s=slotsState.slots[String(id)];
+    let sub=s?('LV '+fmtNum((s.meta&&s.meta.level)||0)):L('EMPTY','空き','KOSONG');
+    return `<button type="button" class="am-sp-btn${ioSlot===id?' on':''}" data-io-slot="${id}"><b>SLOT 0${id}</b><i>${sub}</i></button>`;
+  }).join('');
+
+  let exportLocHtml=HAS_CAPACITOR
+    ? `<div class="mm-seg bk-seg" role="group" style="margin-top:8px;">
+        <button id="btn-exportloc-ask" class="${exportSaveLocation==='ask'?'on':''}">${L('ASK EACH TIME','毎回選択','TANYA TIAP KALI')}</button>
+        <button id="btn-exportloc-documents" class="${exportSaveLocation==='documents'?'on':''}">${L('DOCUMENTS FOLDER','Documentsフォルダ','FOLDER DOCUMENTS')}</button>
+      </div>`
+    : '';
+
+  let sec03=ipSec('03',L('OFFLINE IMPORT & EXPORT','オフライン入出力','IMPOR & EKSPOR OFFLINE'),'.ktb ONLY')
+    +`<div class="mm-cell"><div class="bk-card">
+        <div class="bk-h"><span>${L('TARGET SAVE SLOT','対象のセーブスロット','PILIH SLOT SAVEDATA')}</span><span class="mm-chip cyan">SLOT 0${ioSlot}</span></div>
+        <div class="am-slot-pick">${ioSlotBtns}</div>
+        <div class="mm-note2" style="margin:6px 0 0;">${L('Format: encrypted .ktb only. Choose which slot to export from or import into.','形式は暗号化 .ktb のみです。対象スロットを選択してください。','Format hanya .ktb terenkripsi. Pilih slot tujuan untuk ekspor atau impor.')}</div>
+      </div></div>
+      <div class="mm-list two">
+        ${ipTile({id:'btn-export-ktb',idx:'A',label:L('EXPORT .ktb','.ktb エクスポート','EKSPOR .ktb'),sub:`SLOT 0${ioSlot} · ${ioSlotObj?('LV '+fmtNum((ioSlotObj.meta&&ioSlotObj.meta.level)||0)):L('EMPTY','空き','KOSONG')}`,dark:true,wide:true,wm:'backup',locked:!ioSlotObj})}
+        ${ipTile({id:'btn-import-ktb',idx:'B',label:L('IMPORT .ktb','.ktb インポート','IMPOR .ktb'),sub:`${L('TO','保存先','KE')} SLOT 0${ioSlot}`,wide:true,wm:'file'})}
+      </div>
+      <input type="file" id="importFileKtb" accept=".ktb,application/octet-stream" style="display:none;">
+      ${exportLocHtml}`;
+
+  /* ── 04 / DANGER ZONE ── */
+  let sec04=`<div class="bk-danger">${ipSec('04',L('DANGER ZONE','危険ゾーン','ZONA BAHAYA'))}
+    <div class="mm-exitrow"><button id="btn-reset-all" class="mm-exit" aria-label="${L('Reset all progress data','全進捗データを削除','Reset semua data progres')}"><span>${L('RESET ALL PROGRESS DATA','全進捗データを削除','RESET SEMUA DATA PROGRES')}</span>${ipIcon('trash')}</button></div></div>`;
 
   app.innerHTML=`<div class="mm-root st-root bk-root${isJP?' mm-jp':''}${hadRoot?' ip-done':''}"><div class="mm-wrap">
-    ${head}${ins}${exportSec}${restoreSec}${snapSec}${profSec}${storageSec}${dangerSec}
-    ${ipFooter('BACKUP // '+payloadKB+' KB '+L('READY','準備完了'))}
+    ${head}${sec01}${sec02}${sec03}${sec04}
+    ${ipFooter('ACCOUNT // SLOT 0'+activeSlotId+(signedIn?' // DRIVE':' // LOCAL'))}
   </div></div>`;
   ipEnter();
   _stCountUp();
 
-  /* ── event (kembali = _kotobaGoBack agar animasi balik jalan) ── */
+  /* ── Navigation & Language ── */
   document.getElementById('btn-back-share').addEventListener('click',()=>{ if(typeof window._kotobaGoBack==='function') window._kotobaGoBack(); else renderMenu(); });
   document.getElementById('btn-lang-toggle').addEventListener('click',()=>{ cycleAppLang(); _bkRender(); });
 
-  /* Export .ktb */
+  /* ── Edit Player Name ── */
+  document.getElementById('btn-edit-player-name').addEventListener('click',()=>{
+    ipPrompt({
+      title:L('PLAYER NAME','プレイヤー名','NAMA PLAYER'),
+      sub:L('DISPLAY NAME','表示名','NAMA TAMPILAN'),
+      value:playerName,
+      placeholder:'Player',
+      ok:L('SAVE','保存','SIMPAN'),
+      onOk:val=>{
+        if(!globalProfile) globalProfile={name:'Player',masteredKotoba:{},seenKotoba:{}};
+        globalProfile.name=val.slice(0,32);
+        saveAllNow();
+        _bkToast('✓ '+L('NAME UPDATED','名前を更新しました','NAMA DIPERBARUI'));
+        _bkRender();
+      }
+    });
+  });
+
+  /* ── Google Sign-In / Sign-Out / Sync / Setup ── */
+  let signInBtn=document.getElementById('btn-google-signin');
+  if(signInBtn) signInBtn.addEventListener('click',async ()=>{
+    signInBtn.disabled=true;
+    let res=await driveSignIn();
+    signInBtn.disabled=false;
+    if(!res.ok){
+      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ _amShowSetupModal(); return; }
+      if(res.code==='OFFLINE'){ _bkToast('⚠ '+L('No internet connection','オフラインです','Tidak ada koneksi internet'),'err'); return; }
+      _bkNotify('⚠ '+L('Google Sign-In failed: ','Googleログイン失敗：','Login Google gagal: ')+(res.error||res.code));
+      return;
+    }
+    if(res.account&&res.account.name&&(!globalProfile.name||globalProfile.name==='Player')){
+      globalProfile.name=res.account.name.slice(0,32);
+      saveAllNow();
+    }
+    _bkToast('✓ '+L('SIGNED IN AS ','ログイン：','LOGIN SEBAGAI ')+(res.account.email||'Google'));
+    if(res.remote&&res.remote.slotsCount>0&&res.remote.newestSlot){
+      _amShowRemoteFoundModal(res.remote);
+    } else {
+      _bkRender();
+    }
+  });
+
+  let setupBtn=document.getElementById('btn-drive-setup');
+  if(setupBtn) setupBtn.addEventListener('click',_amShowSetupModal);
+
+  let signOutBtn=document.getElementById('btn-google-signout');
+  if(signOutBtn) signOutBtn.addEventListener('click',()=>{
+    ipConfirm({
+      title:L('SIGN OUT','ログアウト','KELUAR AKUN'),
+      sub:L('GOOGLE ACCOUNT','Googleアカウント','AKUN GOOGLE'),
+      warn:L('Local saves remain safe on this device.','ローカルのセーブデータは端末に残ります。','Save lokal tetap aman di perangkat ini.'),
+      ok:L('SIGN OUT','ログアウト','KELUAR'),
+      onOk:async ()=>{
+        await driveSignOut();
+        _bkToast('✓ '+L('SIGNED OUT','ログアウトしました','BERHASIL KELUAR'));
+        _bkRender();
+      }
+    });
+  });
+
+  let syncBtn=document.getElementById('btn-drive-sync');
+  if(syncBtn) syncBtn.addEventListener('click',async ()=>{
+    syncBtn.disabled=true;
+    let res=await driveSyncAllSlots({ silent:false });
+    syncBtn.disabled=false;
+    if(!res.ok){
+      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ _amShowSetupModal(); return; }
+      if(res.code==='OFFLINE'){ _bkToast('⚠ '+L('Offline — cannot sync right now','オフラインのため同期できません','Offline — tidak bisa sinkron saat ini'),'err'); return; }
+      _bkNotify('⚠ '+L('Sync failed: ','同期失敗：','Sinkron gagal: ')+(res.error||res.code));
+      return;
+    }
+    _bkPulse(syncBtn);
+    let summary=`↑${res.uploaded.length} ↓${res.downloaded.length}`;
+    _bkToast(`✓ ${L('SYNCED WITH DRIVE','ドライブ同期完了','SINKRON DRIVE SELESAI')} (${summary})`);
+    _bkRender();
+  });
+
+  let checkBtn=document.getElementById('btn-drive-check');
+  if(checkBtn) checkBtn.addEventListener('click',async ()=>{
+    checkBtn.disabled=true;
+    try{
+      await ensureDriveAccessToken(true);
+      let remote=await driveInspectRemoteSlots();
+      checkBtn.disabled=false;
+      if(!remote||remote.slotsCount===0){
+        _bkToast(L('No cloud saves found in Google Drive yet.','Googleドライブにまだセーブがありません。','Belum ada save di Google Drive.'));
+        return;
+      }
+      _amShowRemoteFoundModal(remote);
+    }catch(e){
+      checkBtn.disabled=false;
+      if(e&&e.code==='GOOGLE_CLIENT_ID_MISSING'){ _amShowSetupModal(); return; }
+      _bkNotify('⚠ '+L('Could not check Drive: ','ドライブ確認失敗：','Gagal cek Drive: ')+(e&&e.message?e.message:e));
+    }
+  });
+
+  /* ── 3 Save Slots Actions (Save / Load / Delete) ── */
+  document.querySelectorAll('[data-slot-save]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      let id=Number(btn.getAttribute('data-slot-save'));
+      let existing=getSaveSlot(id);
+      const doSave=()=>{
+        let saved=saveCurrentToSlot(id,{setActive:true});
+        if(saved){
+          _bkPulse(btn);
+          _bkToast(`✓ ${L('SAVED TO','保存先','DISIMPAN KE')} SLOT 0${id}`);
+          _bkRender();
+        } else {
+          _bkToast('⚠ '+L('SAVE FAILED','保存失敗','GAGAL SIMPAN'),'err');
+        }
+      };
+      if(existing&&id!==activeSlotId){
+        ipConfirm({
+          title:`${L('OVERWRITE','上書き','TIMPA')} SLOT 0${id}`,
+          sub:`LV ${(existing.meta&&existing.meta.level)||0}`,
+          body:`<div class="bk-rw"><span>${L('EXISTING SAVE','既存セーブ','SAVE LAMA')}</span><b>${_amFmtTime(existing.updatedAt)}</b></div>`,
+          warn:L('This slot already contains data and will be overwritten.','このスロットのデータは上書きされます。','Data lama di slot ini akan ditimpa.'),
+          ok:L('OVERWRITE','上書き','TIMPA'),
+          onOk:doSave
+        });
+      } else {
+        doSave();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-slot-load]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      let id=Number(btn.getAttribute('data-slot-load'));
+      let s=getSaveSlot(id); if(!s) return;
+      let m=s.meta||{};
+      ipConfirm({
+        title:`${L('LOAD','読込','MUAT')} SLOT 0${id}`,
+        sub:ipEsc(s.label),
+        body:`<div class="bk-rw"><span>${L('LEVEL','LV','LEVEL')}</span><b>LV ${fmtNum(m.level||0)}</b></div>
+              <div class="bk-rw"><span>${L('COINS','コイン','KOIN')}</span><b>${fmtNum(m.coins||0)}</b></div>
+              <div class="bk-rw"><span>${L('MASTERED','習得','DIKUASAI')}</span><b>${fmtNum(m.totalMastered||0)}</b></div>
+              <div class="bk-rw"><span>${L('SAVED','保存日','DISIMPAN')}</span><b>${_amFmtTime(s.updatedAt)}</b></div>`,
+        warn:L('Current unsaved live progress will be replaced by this save slot.','現在の未保存の進行状況はこのスロットのデータに置き換えられます。','Progres aktif yang belum disimpan akan digantikan oleh data dari slot ini.'),
+        ok:L('LOAD SLOT','読込','MUAT SLOT'),
+        onOk:()=>{
+          if(loadFromSlot(id)){
+            _bkToast(`✓ SLOT 0${id} ${L('LOADED','を読み込みました','DIMUAT')}`);
+            _bkRender();
+          } else {
+            _bkToast('⚠ '+L('LOAD FAILED','読込失敗','GAGAL MEMUAT'),'err');
+          }
+        }
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-slot-del]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      let id=Number(btn.getAttribute('data-slot-del'));
+      let s=getSaveSlot(id); if(!s) return;
+      let m=s.meta||{};
+      ipConfirm({
+        title:`${L('DELETE','削除','HAPUS')} SLOT 0${id}`,
+        sub:ipEsc(s.label),
+        body:`<div class="bk-rw"><span>${L('LEVEL','LV','LEVEL')}</span><b>LV ${fmtNum(m.level||0)}</b></div>
+              <div class="bk-rw"><span>${L('SAVED','保存日','DISIMPAN')}</span><b>${_amFmtTime(s.updatedAt)}</b></div>`,
+        warn:signedIn
+          ? L('Deletes this slot locally and from Google Drive.','ローカルとGoogleドライブからこのスロットを削除します。','Menghapus slot ini dari perangkat dan Google Drive.')
+          : L('Deletes this save slot from this device.','この端末からこのセーブスロットを削除します。','Menghapus save slot ini dari perangkat.'),
+        ok:L('DELETE','削除','HAPUS'),
+        danger:true,
+        onOk:async ()=>{
+          deleteSaveSlot(id);
+          if(signedIn&&typeof driveDeleteRemoteSlot==='function'){
+            await driveDeleteRemoteSlot(id).catch(()=>{});
+          }
+          _bkToast(`✓ SLOT 0${id} ${L('DELETED','を削除しました','DIHAPUS')}`);
+          _bkRender();
+        }
+      });
+    });
+  });
+
+  /* ── Auto-Save Interval Pills ── */
+  document.querySelectorAll('[data-autosave-min]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      let min=Number(btn.getAttribute('data-autosave-min'));
+      setAutoSaveInterval(min);
+      _bkToast(min>0?`✓ ${L('AUTO-SAVE','自動保存','AUTO-SAVE')}: ${min}m`:`✓ ${L('AUTO-SAVE OFF','自動保存 OFF','AUTO-SAVE MATI')}`);
+      _bkRender();
+    });
+  });
+
+  /* ── Offline Export/Import Slot Picker ── */
+  document.querySelectorAll('[data-io-slot]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      window._amIoSlot=Number(btn.getAttribute('data-io-slot'));
+      _bkRender();
+    });
+  });
+
+  /* Export .ktb (selected slot) */
   document.getElementById('btn-export-ktb').addEventListener('click',async function(){
-    let btn=this; btn.disabled=true;
+    let btn=this;
+    if(!getSaveSlot(ioSlot)){
+      _bkToast('⚠ '+L(`Slot 0${ioSlot} is empty`,`スロット0${ioSlot}は空です`,`Slot 0${ioSlot} masih kosong`),'err');
+      return;
+    }
+    btn.disabled=true;
     try{
-      let res=await exportBackupFile(`kotoba_backup_${new Date().toISOString().slice(0,10)}.ktb`, encodedReport, "application/octet-stream", isJP);
-      if(res.method!=="cancelled"){
+      let res=await exportSlotToKtb(ioSlot, isJP);
+      if(res.method==='empty'){
+        _bkToast('⚠ '+L('Selected slot is empty','選択スロットは空です','Slot terpilih kosong'),'err');
+      } else if(res.method!=='cancelled'&&res.method!=='error'){
         _bkPulse(btn);
-        _bkToast(res.path?'✓ '+L('SAVED · ','保存しました: ')+res.path:'✓ '+L('.ktb BACKUP EXPORTED','.ktb バックアップ完了'),'',!!res.path);
+        _bkToast(res.path?'✓ '+L('SAVED · ','保存しました: ','DISIMPAN · ')+res.path:`✓ SLOT 0${ioSlot} .ktb ${L('EXPORTED','出力完了','DIEKSPOR')}`,'',!!res.path);
       }
     }catch(e){
-      console.warn("[Kotoba] .ktb export failed:",e);
-      _bkToast('⚠ '+L('EXPORT FAILED','エクスポートに失敗しました'),'err');
+      console.warn('[Kotoba] .ktb export failed:',e);
+      _bkToast('⚠ '+L('EXPORT FAILED','エクスポート失敗','EKSPOR GAGAL'),'err');
     }
     btn.disabled=false;
   });
 
-  /* Export .json */
-  document.getElementById('btn-export-json').addEventListener('click',async function(){
-    let btn=this; btn.disabled=true;
-    try{
-      let res=await exportBackupFile(`kotoba_backup_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload,null,2), "application/json", isJP);
-      if(res.method!=="cancelled"){
-        _bkPulse(btn);
-        _bkToast(res.path?'✓ '+L('SAVED · ','保存しました: ')+res.path:'✓ '+L('.json BACKUP EXPORTED','.json バックアップ完了'),'',!!res.path);
-      }
-    }catch(e){
-      console.warn("[Kotoba] .json export failed:",e);
-      _bkToast('⚠ '+L('EXPORT FAILED','エクスポートに失敗しました'),'err');
-    }
-    btn.disabled=false;
-  });
-
-  /* Backup ke Google Drive: Android → share sheet OS (tanpa OAuth); browser → unduhan biasa */
-  document.getElementById('btn-share-drive').addEventListener('click',async function(){
-    let btn=this; btn.disabled=true;
-    try{
-      await shareBackupToDrive(payload, isJP);
-      _bkToast('✓ '+L('SHARE DIALOG OPENED','共有ダイアログを開きました'));
-    }catch(e){
-      console.warn("[Kotoba] Drive share failed:",e);
-      _bkToast('⚠ '+L('SHARE FAILED','共有に失敗しました'),'err');
-    }
-    btn.disabled=false;
-  });
-
-  /* Import .ktb */
+  /* Import .ktb (choose target slot in dialog) */
   document.getElementById('btn-import-ktb').addEventListener('click',()=>{
     let f=document.getElementById('importFileKtb'); f.value=''; f.click();
   });
@@ -370,93 +690,32 @@ function _bkRender(){
       try{
         let decoded=_decodeData((e.target.result||'').trim());
         if(!decoded||typeof decoded!=='object'){
-          _bkNotify('⚠ '+L('Invalid .ktb file — not an ANKI ATTACK backup.','無効な .ktb ファイルです。'));
+          _bkNotify('⚠ '+L('Invalid .ktb file — not an ANKI ATTACK backup.','無効な .ktb ファイルです。','File .ktb tidak valid — bukan backup ANKI ATTACK.'));
           return;
         }
-        _confirmAndApplyImport(decoded, isJP);
+        _confirmAndApplyImport(decoded, isJP, ioSlot);
       }catch(err){
-        console.error("[Kotoba] .ktb import failed:",err);
-        _bkNotify('⚠ '+L('Error while reading the .ktb file: ','.ktbファイルの読込中にエラーが発生しました：')+(err&&err.message?err.message:err));
+        console.error('[Kotoba] .ktb import failed:',err);
+        _bkNotify('⚠ '+L('Error while reading .ktb file: ','.ktb読込エラー：','Gagal membaca file .ktb: ')+(err&&err.message?err.message:err));
       }
     };
-    r.onerror=()=>_bkNotify('⚠ '+L('Could not read that file — please try again.','ファイルを読み込めませんでした。もう一度お試しください。'));
+    r.onerror=()=>_bkNotify('⚠ '+L('Could not read that file — please try again.','ファイルを読み込めませんでした。','Tidak dapat membaca file.'));
     r.readAsBinaryString(file);
   });
 
-  /* Import .json */
-  document.getElementById('btn-import-json').addEventListener('click',()=>{
-    let f=document.getElementById('importFileJson'); f.value=''; f.click();
-  });
-  document.getElementById('importFileJson').addEventListener('change',function(){
-    let file=this.files[0]; if(!file) return;
-    let r=new FileReader();
-    r.onload=e=>{
-      let decoded=null;
-      try{
-        // Buang BOM UTF-8 (umum bila .json disimpan ulang dari Notepad Windows) sebelum parse.
-        decoded=JSON.parse((e.target.result||'').replace(/^\uFEFF/,''));
-      }catch(parseErr){
-        console.error("[Kotoba] .json parse failed:",parseErr);
-        decoded=null;
-      }
-      if(!decoded||typeof decoded!=='object'){
-        _bkNotify('⚠ '+L('Invalid .json — not an ANKI ATTACK backup, or the file is corrupted.','無効な .json ファイルです。ファイルが壊れているか、Kotoba Trainerのバックアップではない可能性があります。'));
-        return;
-      }
-      try{
-        _confirmAndApplyImport(decoded, isJP);
-      }catch(err){
-        console.error("[Kotoba] .json import failed:",err);
-        _bkNotify('⚠ '+L('An error occurred while restoring: ','復元中にエラーが発生しました：')+(err&&err.message?err.message:err));
-      }
-    };
-    r.onerror=()=>_bkNotify('⚠ '+L('Could not read that file — please try again.','ファイルを読み込めませんでした。もう一度お試しください。'));
-    r.readAsText(file,'utf-8');
-  });
-
-  /* akordeon: header menggelap + isi membuka; keadaan disimpan di window._bk* */
-  document.querySelectorAll('.bk-ah').forEach(b=>b.addEventListener('click',()=>{
-    let box=b.closest('.bk-acc'), open=!box.classList.contains('open');
-    box.classList.toggle('open',open); b.setAttribute('aria-expanded',String(open));
-    window[box.getAttribute('data-bk')]=open;
-    let arr=b.querySelector('.bk-arr'); if(arr) arr.textContent=open?'▲':'▼';
-    if(open) setTimeout(()=>{ let r=box.getBoundingClientRect(); if(r.bottom>window.innerHeight-12) window.scrollBy({top:r.bottom-window.innerHeight+16,behavior:'smooth'}); },320);
-  }));
-
-  /* salin teks terenkripsi */
-  document.getElementById('btn-copy-encoded').addEventListener('click',()=>{
-    const ok=()=>_bkToast('✓ '+L('COPIED TO CLIPBOARD','クリップボードにコピーしました'));
-    const legacy=()=>{ let ta=document.createElement('textarea'); ta.value=encodedReport; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){ _bkToast('⚠ '+L('COPY FAILED','コピーに失敗しました'),'err'); } ta.remove(); };
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(encodedReport).then(ok,legacy); else legacy();
-  });
+  if(HAS_CAPACITOR){
+    let askBtn=document.getElementById('btn-exportloc-ask'), docBtn=document.getElementById('btn-exportloc-documents');
+    if(askBtn) askBtn.addEventListener('click',()=>{ exportSaveLocation='ask'; saveAll(); _bkRender(); });
+    if(docBtn) docBtn.addEventListener('click',()=>{ exportSaveLocation='documents'; saveAll(); _bkRender(); });
+  }
 
   document.getElementById('btn-reset-all').addEventListener('click',resetAllProgress);
-
-  /* Android: tampilkan path file native + sinkron manual + pilihan lokasi ekspor */
-  if(HAS_CAPACITOR){
-    initNativeSaveDir().then(dir=>{
-      let pathEl=document.getElementById('native-save-path'); if(!pathEl) return;
-      pathEl.textContent=dir==="DOCUMENTS"
-        ? "Documents/"+NATIVE_SAVE_SUBDIR+"/"+NATIVE_SAVE_FILE
-        : L('App-private folder (not visible to other apps)','アプリ専用フォルダ（他アプリからは非表示）');
-    });
-    let syncBtn=document.getElementById('btn-native-sync-now');
-    if(syncBtn) syncBtn.addEventListener('click',async ()=>{
-      syncBtn.disabled=true;
-      let ok=await writeNativeSave(_buildFullBackupPayload());
-      syncBtn.disabled=false;
-      if(ok) _bkPulse(syncBtn);
-      _bkToast(ok?'✓ '+L('SYNCED','同期しました'):'⚠ '+L('SYNC FAILED','同期に失敗しました'),ok?'':'err');
-    });
-    let askBtn=document.getElementById('btn-exportloc-ask'), docBtn=document.getElementById('btn-exportloc-documents');
-    if(askBtn) askBtn.addEventListener('click',()=>{ exportSaveLocation="ask"; saveAll(); _bkRender(); });
-    if(docBtn) docBtn.addEventListener('click',()=>{ exportSaveLocation="documents"; saveAll(); _bkRender(); });
-  }
 }
 
-/* dialog restore bertema terang (di body, membawa .mm-root sendiri; tombol back HP menutup dialog lewat _ktModalAttach) */
-function _confirmAndApplyImport(decoded, isJP){
-  const L=(en,jp)=>isJP?jp:en;
+/* ── Dialog: Import .ktb with target Slot picker + optional instant load ── */
+function _confirmAndApplyImport(decoded, isJP, defaultSlot){
+  const L=L3;
+  let targetSlot=(typeof defaultSlot==='number'&&[1,2,3].includes(defaultSlot))?defaultSlot:(window._amIoSlot||1);
   let bkProfiles=decoded.profiles&&typeof decoded.profiles==='object'?Object.keys(decoded.profiles).length:0;
   let bkWords=decoded.profiles&&typeof decoded.profiles==='object'?Object.values(decoded.profiles).reduce((s,p)=>s+((p&&p.words)||[]).length,0):0;
   let bkProg=decoded.wordProgress&&typeof decoded.wordProgress==='object'?Object.keys(decoded.wordProgress).length:0;
@@ -464,33 +723,131 @@ function _confirmAndApplyImport(decoded, isJP){
   let bkSessions=Array.isArray(decoded.sessionHistory)?decoded.sessionHistory.length:0;
   let bkDate='—'; if(decoded._exportedAt){ let d=new Date(decoded._exportedAt); if(!isNaN(d.getTime())) bkDate=d.toLocaleDateString(); }
   let bkVer=decoded._version?'v'+decoded._version:'legacy';
-  let legacy=!decoded.wordProgress&&(decoded._version||0)<12;   // < v12 → dialog migrasi muncul setelah restore
-  let rows=[[L('DATE','バックアップ日'),bkDate],[L('VERSION','バージョン'),bkVer],[L('PROFILES','プロフィール'),fmtNum(bkProfiles)],[L('WORDS','総単語数'),fmtNum(bkWords)]];
-  if(!legacy) rows.push([L('WORD PROGRESS','単語の進捗'),fmtNum(bkProg)]);
-  rows.push([L('GLOBAL LV','グローバルLV'),fmtNum(bkLevel)],[L('SESSIONS','セッション履歴'),fmtNum(bkSessions)]);
+  let legacy=!decoded.wordProgress&&(decoded._version||0)<12;
+
+  let rows=[
+    [L('DATE','バックアップ日','TANGGAL'),bkDate],
+    [L('VERSION','バージョン','VERSI'),bkVer],
+    [L('GLOBAL LV','グローバルLV','LEVEL GLOBAL'),fmtNum(bkLevel)],
+    [L('PROFILES','プロフィール','PROFIL'),fmtNum(bkProfiles)],
+    [L('WORDS','総単語数','JUMLAH KATA'),fmtNum(bkWords)]
+  ];
+  if(!legacy) rows.push([L('WORD PROGRESS','単語進捗','PROGRES KATA'),fmtNum(bkProg)]);
+  rows.push([L('SESSIONS','セッション履歴','RIWAYAT SESI'),fmtNum(bkSessions)]);
+
+  let st=getSaveSlotsState();
+  let slotBtns=[1,2,3].map(id=>{
+    let s=st.slots[String(id)];
+    return `<button type="button" class="am-sp-btn${targetSlot===id?' on':''}" data-imp-slot="${id}"><b>SLOT 0${id}</b><i>${s?('LV '+fmtNum((s.meta&&s.meta.level)||0)):L('EMPTY','空き','KOSONG')}</i></button>`;
+  }).join('');
 
   let ov=document.createElement('div'); ov.className='mm-root kl-ov'+(isJP?' mm-jp':'');
-  ov.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true" aria-label="${L('Restore backup','バックアップを復元')}">
-    <div class="kl-box-h"><span class="kl-box-t">${L('RESTORE','復元')}</span><span class="kl-box-s">${L('BACKUP INFO','バックアップ情報')}</span></div>
+  ov.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true" aria-label="${L('Import .ktb','.ktb をインポート','Impor .ktb')}">
+    <div class="kl-box-h"><span class="kl-box-t">${L('IMPORT .ktb','.ktb インポート','IMPOR .ktb')}</span><span class="kl-box-s">${L('CHOOSE SLOT','スロット選択','PILIH SLOT')}</span></div>
     <div class="bk-rows">${rows.map(r=>`<div class="bk-rw"><span>${r[0]}</span><b>${ipEsc(r[1])}</b></div>`).join('')}</div>
-    ${legacy?`<div class="st-ins">${L('LEGACY BACKUP · <b>MIGRATION DIALOG</b> FOLLOWS','旧形式バックアップ · 続けて<b>移行ダイアログ</b>が表示されます')}</div>`:''}
-    <div class="bk-warn"><b>${L('ALL CURRENT DATA WILL BE OVERWRITTEN','現在のデータはすべて上書きされます')}</b></div>
+    <div class="am-imp-pick-lbl">${L('SAVE TO SLOT','保存先スロット','SIMPAN KE SLOT')}</div>
+    <div class="am-slot-pick">${slotBtns}</div>
+    <label class="am-imp-chk"><input type="checkbox" id="bk-load-now" checked><span>${L('Load this slot immediately after import','インポート後にすぐ読み込む','Langsung muat slot ini setelah impor')}</span></label>
+    ${legacy?`<div class="st-ins">${L('LEGACY BACKUP · <b>MIGRATION DIALOG</b> FOLLOWS','旧形式バックアップ · 続けて<b>移行ダイアログ</b>が表示されます','BACKUP LAMA · <b>DIALOG MIGRASI</b> AKAN MUNCUL')}</div>`:''}
+    <div class="bk-warn"><b>${L('THE SELECTED SLOT WILL BE OVERWRITTEN','選択したスロットのデータが上書きされます','DATA PADA SLOT TERPILIH AKAN DITIMPA')}</b></div>
     <div class="kl-acts">
-      <button class="mm-btn dark" id="bk-do">${ipIcon('check')} ${L('RESTORE','復元')}</button>
-      <button class="mm-btn ghost" id="bk-no">${L('CANCEL','キャンセル')}</button>
+      <button class="mm-btn dark" id="bk-do">${ipIcon('check')} ${L('IMPORT','インポート','IMPOR')}</button>
+      <button class="mm-btn ghost" id="bk-no">${L('CANCEL','キャンセル','BATAL')}</button>
     </div>
   </div>`;
+
   let close=_ktModalAttach(ov,'bkimport');
-  let no=document.getElementById('bk-no');
+  ov.querySelectorAll('[data-imp-slot]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      targetSlot=Number(b.getAttribute('data-imp-slot'));
+      ov.querySelectorAll('[data-imp-slot]').forEach(x=>x.classList.toggle('on',Number(x.getAttribute('data-imp-slot'))===targetSlot));
+    });
+  });
+  let no=ov.querySelector('#bk-no');
   setTimeout(()=>{ if(no) no.focus(); },60);
   no.addEventListener('click',close);
   ov.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
-  document.getElementById('bk-do').addEventListener('click',()=>{
+  ov.querySelector('#bk-do').addEventListener('click',()=>{
+    let loadNow=!!(ov.querySelector('#bk-load-now')&&ov.querySelector('#bk-load-now').checked);
     close();
-    // _applyFullBackupPayload mengembalikan false (dan menampilkan toast galat) alih-alih melempar error
-    let ok=_applyFullBackupPayload(decoded, isJP);
-    if(!ok) return;
-    _bkToast('✓ '+L('IMPORT COMPLETE','インポート完了'));
-    setTimeout(()=>renderMenu(),800);
+    let slot=importDecodedToSlot(targetSlot, decoded, { loadNow });
+    if(!slot){ _bkToast('⚠ '+L('IMPORT FAILED','インポート失敗','IMPOR GAGAL'),'err'); return; }
+    window._amIoSlot=targetSlot;
+    _bkToast(`✓ ${L('IMPORTED TO','インポート完了 →','DIIMPOR KE')} SLOT 0${targetSlot}`);
+    _bkRender();
+  });
+}
+
+/* ── Dialog: Remote Google Drive saves detected ── */
+function _amShowRemoteFoundModal(remote){
+  const L=L3, isJP=appLang==='jp';
+  let idx=remote&&remote.index;
+  let rSlots=(idx&&idx.slots)||{};
+  let rows=[1,2,3].map(id=>{
+    let r=rSlots[String(id)];
+    if(!r) return `<div class="bk-rw"><span>SLOT 0${id}</span><b>${L('EMPTY','空き','KOSONG')}</b></div>`;
+    let m=r.meta||{};
+    return `<div class="bk-rw am-rem-row"><span><b>SLOT 0${id}</b> · LV ${fmtNum(m.level||0)} · ${_amFmtTime(r.updatedAt)}</span><button class="mm-btn dark am-mini-btn" data-pull-slot="${id}">${L('LOAD','読込','MUAT')}</button></div>`;
+  }).join('');
+
+  let ov=document.createElement('div'); ov.className='mm-root kl-ov'+(isJP?' mm-jp':'');
+  ov.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true" aria-label="${L('Google Drive Saves','Googleドライブのセーブ','Save Google Drive')}">
+    <div class="kl-box-h"><span class="kl-box-t">${L('DRIVE SAVES FOUND','ドライブデータ発見','SAVE DITEMUKAN')}</span><span class="kl-box-s">GOOGLE DRIVE</span></div>
+    <div class="mm-note2" style="margin:0 0 8px;">${L('Folder:','フォルダ:','Folder:')} <b>${ipEsc(GOOGLE_DRIVE_CONFIG.folderName)}</b></div>
+    <div class="bk-rows">${rows}</div>
+    <div class="kl-acts">
+      <button class="mm-btn dark" id="am-rem-sync">${ipIcon('spark')} ${L('SYNC ALL','すべて同期','SINKRON SEMUA')}</button>
+      <button class="mm-btn ghost" id="am-rem-close">${L('LATER','あとで','NANTI')}</button>
+    </div>
+  </div>`;
+
+  let close=_ktModalAttach(ov,'amremote');
+  ov.querySelector('#am-rem-close').addEventListener('click',()=>{ close(); _bkRender(); });
+  ov.querySelector('#am-rem-sync').addEventListener('click',async ()=>{
+    close();
+    let res=await driveSyncAllSlots({ silent:false });
+    if(res.ok) _bkToast(`✓ ${L('SYNCED','同期完了','SINKRON')} (↑${res.uploaded.length} ↓${res.downloaded.length})`);
+    else _bkNotify('⚠ '+(res.error||res.code));
+    _bkRender();
+  });
+  ov.querySelectorAll('[data-pull-slot]').forEach(btn=>{
+    btn.addEventListener('click',async ()=>{
+      let id=Number(btn.getAttribute('data-pull-slot'));
+      btn.disabled=true;
+      let res=await drivePullSlot(id, { loadNow:true });
+      close();
+      if(res.ok) _bkToast(`✓ SLOT 0${id} ${L('LOADED FROM DRIVE','ドライブから読込完了','DIMUAT DARI DRIVE')}`);
+      else _bkNotify('⚠ '+(res.error||res.code));
+      _bkRender();
+    });
+  });
+}
+
+/* ── Dialog: Google Client ID setup helper ── */
+function _amShowSetupModal(){
+  const L=L3, isJP=appLang==='jp';
+  let cur=getGoogleClientId();
+  let ov=document.createElement('div'); ov.className='mm-root kl-ov'+(isJP?' mm-jp':'');
+  ov.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true" aria-label="Google Drive Setup">
+    <div class="kl-box-h"><span class="kl-box-t">${L('GOOGLE SETUP','Google設定','SETUP GOOGLE')}</span><span class="kl-box-s">OAUTH 2.0</span></div>
+    <div class="mm-note2" style="margin:0 0 8px;">${L(
+      'Paste your Google Cloud Web OAuth Client ID (ends with .apps.googleusercontent.com). See docs/GOOGLE_DRIVE_SETUP.md for full steps.',
+      'Google Cloud の Web OAuth クライアントID（.apps.googleusercontent.com）を入力してください。手順は docs/GOOGLE_DRIVE_SETUP.md を参照。',
+      'Tempel Web OAuth Client ID dari Google Cloud (.apps.googleusercontent.com). Panduan lengkap ada di docs/GOOGLE_DRIVE_SETUP.md.'
+    )}</div>
+    <input id="am-cid-in" type="text" value="${ipEsc(cur)}" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off">
+    <div class="kl-acts">
+      <button class="mm-btn dark" id="am-cid-save">${ipIcon('check')} ${L('SAVE','保存','SIMPAN')}</button>
+      <button class="mm-btn ghost" id="am-cid-close">${L('CLOSE','閉じる','TUTUP')}</button>
+    </div>
+  </div>`;
+  let close=_ktModalAttach(ov,'amsetup');
+  ov.querySelector('#am-cid-close').addEventListener('click',close);
+  ov.querySelector('#am-cid-save').addEventListener('click',()=>{
+    let val=(ov.querySelector('#am-cid-in').value||'').trim();
+    setGoogleClientIdOverride(val);
+    close();
+    _bkToast(val?'✓ '+L('CLIENT ID SAVED','クライアントID保存完了','CLIENT ID DISIMPAN'):L('CLIENT ID CLEARED','クリアしました','CLIENT ID DIHAPUS'));
+    _bkRender();
   });
 }

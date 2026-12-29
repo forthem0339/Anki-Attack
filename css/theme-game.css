@@ -363,32 +363,47 @@ body.ascend-active .mm-root .gm-card{box-shadow:inset 0 0 0 1.5px #9b6bd0;}
 .mm-root .gm-opt.dn-out::after,
 .mm-root .gm-opt.dn-out.wrong::after{content:'✗ NOT ANSWER'!important;display:block!important;position:absolute;right:10px;bottom:6px;font:700 10px/1 'Share Tech Mono',monospace;letter-spacing:1.2px;color:#ff5060;}
 
-/* ══════════ IN-GAME v3 — 2-kotak Soal+Atribut/Note (HP atas-bawah, Tablet 2×1) + Kolom Jawaban ══════════ */
-.mm-root .gm-board.gm-v3{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:0;max-height:none;margin:0 0 8px;}
-.mm-root .gm-board.gm-v3 .gm-stage{display:flex;flex-direction:column;gap:8px;flex:1.15 1 0;min-height:0;min-width:0;}
-.mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{flex:1 1 0;display:flex;flex-direction:column;margin:0;min-width:0;min-height:120px;}
-.mm-root .gm-board.gm-v3 .gm-card{flex:1 1 auto;height:100%;min-height:0;padding:16px 18px 14px 20px;}
-.mm-root .gm-board.gm-v3 .gm-q{flex:1 1 0;min-height:54px;padding:8px 0;}
-.mm-root .gm-board.gm-v3 .gm-fg,.mm-root .gm-board.gm-v3 .gm-auto-meaning{max-height:56px;overflow-y:auto;overscroll-behavior:contain;}
+/* ══════════ IN-GAME v3.1 — HP 35% Soal / 25% Info+Mark+Note / 40% Jawaban · Mark terkunci rapi di kanan atas ══════════ */
+.mm-root.gm-live{height:100dvh;max-height:100dvh;overflow:hidden;box-sizing:border-box;}
+.mm-root.gm-live .mm-wrap{flex:1 1 0;min-height:0;height:100%;display:flex;flex-direction:column;width:100%;padding-bottom:2px;}
+.mm-root.gm-live .gm-hud{flex:none;margin-bottom:5px;}
+.mm-root.gm-live .gm-segs,.mm-root.gm-live .gm-prog{flex:none;margin-bottom:6px;}
+.mm-root.gm-live .gm-lives,.mm-root.gm-live .gm-asc{flex:none;margin-bottom:5px;}
 
-/* Kotak 2: atribut + tombol + ruang note yang dapat digeser di dalam kotak */
-.mm-root .gm-meta-panel{flex:none;display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:3px solid var(--mm-ink);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);}
-.mm-root .gm-meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0;}
-.mm-root .gm-meta-row .wi-bar.wi-strip{display:contents;margin:0;}
-.mm-root .gm-meta-row .wi-chips{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;}
-.mm-root .gm-meta-row .wi-actions{display:inline-flex;align-items:center;gap:5px;margin:0;}
-.mm-root .gm-meta-row .wi-chip.wi-lvl{padding:0;background:transparent!important;color:var(--mm-ink)!important;border:1px solid var(--mm-ink);font-size:10px;}
-.mm-root .gm-meta-row .wi-lvl b{padding:2px 6px;background:var(--mm-ink);color:#fff;font-size:10px;letter-spacing:1px;}
-.mm-root .gm-meta-row .wi-lvl b+b{background:transparent;color:var(--mm-ink);border-left:1px solid var(--mm-ink);}
-.mm-root .gm-meta-row .wi-btn,.mm-root .gm-meta-row .gm-sm{flex:0 0 auto;min-height:28px;padding:4px 8px!important;margin:0;border:1px solid var(--mm-ink)!important;background:var(--mm-panel)!important;color:var(--mm-ink)!important;font-family:'Share Tech Mono',monospace!important;font-size:10px!important;line-height:1;letter-spacing:1px!important;text-transform:uppercase;white-space:nowrap;}
-.mm-root .gm-meta-row .wi-btn:active,.mm-root .gm-meta-row .gm-sm:active,.mm-root .gm-meta-row .gm-sm.on{background:var(--mm-ink)!important;color:#fff!important;}
-.mm-root .gm-meta-row .wi-btn-sim{border-color:var(--purple)!important;color:var(--purple)!important;}
-.mm-root .gm-meta-row .wi-count{background:var(--purple);color:#fff;}
-.mm-root .gm-meta-row .gm-mk-wrap{margin-left:auto;order:9;}
-.mm-root .gm-meta-row button.gm-mark{min-height:28px;height:28px;min-width:34px;border:1px solid var(--mm-ink);background:var(--mm-panel);color:var(--mm-ink);}
-.mm-root .gm-meta-row button.gm-mark.is-marked{background:var(--mm-ink);color:#ffd040;}
+.mm-root .gm-board.gm-v3{flex:1 1 0;display:flex;flex-direction:column;gap:7px;min-height:0;max-height:none;margin:0 0 2px;}
+.mm-root .gm-board.gm-v3 .gm-stage{display:flex;flex-direction:column;gap:7px;flex:60 1 0;min-height:0;min-width:0;}
+/* 35% kolom soal */
+.mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{flex:35 1 0;display:flex;flex-direction:column;margin:0;min-width:0;min-height:0;}
+.mm-root .gm-board.gm-v3 .gm-card{flex:1 1 auto;height:100%;min-height:0;padding:12px 14px 10px 18px;}
+.mm-root .gm-board.gm-v3 .gm-q{flex:1 1 0;min-height:0;padding:4px 0;}
+.mm-root .gm-board.gm-v3 .gm-fg,.mm-root .gm-board.gm-v3 .gm-auto-meaning{max-height:50px;overflow-y:auto;overscroll-behavior:contain;}
 
-.mm-root .gm-note-box{position:relative;height:clamp(58px,9.5dvh,84px);padding:6px 9px;background:var(--mm-sunk);border:1px dashed var(--mm-line);border-left:3px solid var(--mm-dim);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:pointer;--scrollbar-thumb:#6b7173;--scrollbar-track:#d5d7d5;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track);user-select:text;-webkit-user-select:text;}
+/* 25% kolom informasi (level, jenis, mirip, edit, meaning, mark, catatan) */
+.mm-root .gm-board.gm-v3 .gm-stage>.gm-meta-panel{flex:25 1 0;min-height:0;overflow:visible;position:relative;z-index:20;}
+.mm-root .gm-meta-panel{display:flex;flex-direction:column;gap:5px;min-width:0;padding:7px 9px;background:var(--mm-card);border:1px solid var(--mm-line);border-left:3px solid var(--mm-ink);clip-path:none;}
+
+/* Baris 1: Level & POS chips di kiri, Mark ★ terkunci rapi di kanan (tidak pernah turun baris!) */
+.mm-root .gm-meta-top{flex:none;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px;min-width:0;}
+.mm-root .gm-meta-top .wi-chips{flex:1 1 0;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin:0;overflow-x:auto;scrollbar-width:none;}
+.mm-root .gm-meta-top .wi-chips::-webkit-scrollbar{display:none;}
+.mm-root .gm-meta-top .wi-chip{flex:none;white-space:nowrap;}
+.mm-root .gm-meta-top .wi-chip.wi-lvl{padding:0;background:transparent!important;color:var(--mm-ink)!important;border:1px solid var(--mm-ink);font-size:10px;}
+.mm-root .gm-meta-top .wi-lvl b{padding:2px 6px;background:var(--mm-ink);color:#fff;font-size:10px;letter-spacing:1px;}
+.mm-root .gm-meta-top .wi-lvl b+b{background:transparent;color:var(--mm-ink);border-left:1px solid var(--mm-ink);}
+.mm-root .gm-meta-top .gm-mk-wrap{flex:none;margin-left:0;order:2;position:relative;z-index:30;}
+.mm-root .gm-meta-top button.gm-mark{min-height:26px;height:26px;min-width:34px;border:1px solid var(--mm-ink);background:var(--mm-panel);color:var(--mm-ink);}
+.mm-root .gm-meta-top button.gm-mark.is-marked{background:var(--mm-ink);color:#ffd040;}
+
+/* Baris 2: tombol ≈ Mirip (bila ada), EDIT/ADD, MEANING/HIRAGANA rata 1 baris */
+.mm-root .gm-meta-acts{flex:none;display:flex;flex-wrap:nowrap;align-items:stretch;gap:5px;min-width:0;}
+.mm-root .gm-meta-acts .wi-btn,.mm-root .gm-meta-acts .gm-sm{flex:1 1 0;min-width:0;min-height:26px;padding:4px 6px!important;margin:0;display:inline-flex!important;align-items:center;justify-content:center!important;
+  border:1px solid var(--mm-ink)!important;background:var(--mm-panel)!important;color:var(--mm-ink)!important;font-family:'Share Tech Mono',monospace!important;font-size:10px!important;line-height:1;letter-spacing:.9px!important;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mm-root .gm-meta-acts .wi-btn-sim{flex:0 0 auto;min-width:44px;padding:4px 8px!important;border-color:var(--purple)!important;color:var(--purple)!important;}
+.mm-root .gm-meta-acts .wi-count{background:var(--purple);color:#fff;margin-left:4px;padding:1px 4px;font-size:9px;}
+.mm-root .gm-meta-acts .wi-btn:active,.mm-root .gm-meta-acts .gm-sm:active,.mm-root .gm-meta-acts .gm-sm.on{background:var(--mm-ink)!important;color:#fff!important;}
+
+/* Baris 3: ruang catatan mengisi sisa tinggi kotak 25% */
+.mm-root .gm-note-box{flex:1 1 0;min-height:32px;height:auto;position:relative;padding:5px 8px;background:var(--mm-sunk);border:1px dashed var(--mm-line);border-left:3px solid var(--mm-dim);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;cursor:pointer;--scrollbar-thumb:#6b7173;--scrollbar-track:#d5d7d5;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track);user-select:text;-webkit-user-select:text;}
 @supports not (scrollbar-color:auto){
   .mm-root .gm-note-box{scrollbar-width:auto;}
   .mm-root .gm-note-box::-webkit-scrollbar{width:6px;}
@@ -397,15 +412,26 @@ body.ascend-active .mm-root .gm-card{box-shadow:inset 0 0 0 1.5px #9b6bd0;}
 }
 .mm-root .gm-note-box.no-note{cursor:default;opacity:.75;}
 .mm-root .gm-note-box:not(.is-open){display:flex;align-items:center;justify-content:center;overflow-y:hidden;}
-.mm-root .gm-note-ph{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--mm-dim);text-transform:uppercase;text-align:center;user-select:none;}
+.mm-root .gm-note-ph{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.3px;color:var(--mm-dim);text-transform:uppercase;text-align:center;user-select:none;}
 .mm-root .gm-note-box.has-note:not(.is-open) .gm-note-ph{color:#8f4a00;font-weight:700;}
 .mm-root .gm-note-body{display:none;width:100%;}
 .mm-root .gm-note-box.is-open{background:#fbf1de;border-style:solid;border-color:#e0c38a;border-left:3px solid #b86a00;}
 .mm-root .gm-note-box.is-open .gm-note-ph{display:none;}
 .mm-root .gm-note-box.is-open .gm-note-body{display:block;}
-.mm-root .gm-note-text{font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.55;color:#3a2600;white-space:pre-wrap;word-break:break-word;}
+.mm-root .gm-note-text{font-family:'Share Tech Mono',monospace;font-size:11.5px;line-height:1.5;color:#3a2600;white-space:pre-wrap;word-break:break-word;}
 
-.mm-root .gm-board.gm-v3>.gm-ans{flex:1 1 0;min-height:180px;display:flex;flex-direction:column;gap:8px;}
+/* 40% kolom jawaban */
+.mm-root .gm-board.gm-v3>.gm-ans{flex:40 1 0;min-height:0;display:flex;flex-direction:column;gap:5px;}
+.mm-root .gm-board.gm-v3>.gm-ans .gm-opts{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);gap:6px;}
+.mm-root .gm-board.gm-v3>.gm-ans .gm-opt{min-height:0;height:100%;padding:4px 14px 4px 12px;}
+.mm-root .gm-board.gm-v3>.gm-ans .gm-skip{flex:none;padding:7px 8px;font-size:10px;}
+
+@media (max-height:500px){
+  /* saat keyboard virtual HP terbuka di mode tulis, izinkan scroll agar tombol tetap terjangkau */
+  .mm-root.gm-live{height:auto;max-height:none;overflow-y:auto;}
+  .mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{min-height:110px;}
+  .mm-root .gm-board.gm-v3 .gm-stage>.gm-meta-panel{min-height:100px;}
+}
 @media (min-width:600px){
   .mm-root .gm-board.gm-v3 .gm-q{font-size:clamp(46px,6vw,72px);}
 }

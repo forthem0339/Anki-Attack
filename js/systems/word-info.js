@@ -123,18 +123,25 @@ function openExplEditor(word,opts){
 }
 
 /* ══ INFO BAR di dalam game ══ */
-/* Strip ringkas untuk kotak atribut (.gm-meta-panel): chip level + POS + tombol ≈ mirip + EDIT (tanpa kotak #wi-expl) */
-function _wordAttrStripHtml(word){
-  let m=getWordFull(word); if(!m) return '';
+/* Helper terpisah untuk layout 2-baris in-game v3 (chips atas + mark kanan, tombol aksi sejajar) */
+function _wordAttrParts(word){
+  let m=getWordFull(word); if(!m) return {chipsHtml:'',simBtnHtml:'',editBtnHtml:''};
   let hasExpl=!!(m.expl&&m.expl.trim());
   let simCount=m.sim?Math.max(0,getSimilarGroup(m).length-1):0;
   let chips=_wiLvlChip(m)+_wiPosChips(m);
+  return {
+    chipsHtml: chips?`<div class="wi-chips">${chips}</div>`:'',
+    simBtnHtml: simCount?`<button type="button" id="wi-sim-btn" class="wi-btn wi-btn-sim wi-ico" title="${L3('SIMILAR','似た語','MIRIP')} ${_wiEsc(m.sim)}" aria-label="${L3('Similar words','似た語','Kata mirip')} ${_wiEsc(m.sim)} (${simCount})">≈<span class="wi-count">${simCount}</span></button>`:'',
+    editBtnHtml: `<button type="button" id="wi-edit-btn" class="wi-btn wi-btn-edit" aria-label="${L3('Edit note','解説を編集','Edit catatan')}">✎ ${hasExpl?L3('EDIT','編集','EDIT'):L3('ADD','追加','TAMBAH')}</button>`
+  };
+}
+/* Strip ringkas untuk kotak atribut (.gm-meta-panel): chip level + POS + tombol ≈ mirip + EDIT (tanpa kotak #wi-expl) */
+function _wordAttrStripHtml(word){
+  let p=_wordAttrParts(word);
+  if(!p.chipsHtml&&!p.simBtnHtml&&!p.editBtnHtml) return '';
   return `<div class="wi-bar wi-strip" id="wi-bar">
-    ${chips?`<div class="wi-chips">${chips}</div>`:''}
-    <div class="wi-actions">
-      ${simCount?`<button type="button" id="wi-sim-btn" class="wi-btn wi-btn-sim wi-ico" title="${L3('SIMILAR','似た語','MIRIP')} ${_wiEsc(m.sim)}" aria-label="${L3('Similar words','似た語','Kata mirip')} ${_wiEsc(m.sim)} (${simCount})">≈<span class="wi-count">${simCount}</span></button>`:''}
-      <button type="button" id="wi-edit-btn" class="wi-btn wi-btn-edit" aria-label="${L3('Edit note','解説を編集','Edit catatan')}">✎ ${hasExpl?L3('EDIT','編集','EDIT'):L3('ADD','追加','TAMBAH')}</button>
-    </div>
+    ${p.chipsHtml}
+    <div class="wi-actions">${p.simBtnHtml}${p.editBtnHtml}</div>
   </div>`;
 }
 function _wordInfoBarHtml(word){

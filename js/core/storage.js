@@ -41,7 +41,9 @@ function _flushSave(now){
     _lsSet("dailyReviewSelectedSize",dailyReviewSelectedSize);
     _lsSet("sessionHistory",sessionHistory);
     _lsSet("appLang",appLang);
+    _lsSet("vocabLang",vocabLang);
     _lsSet("exportSaveLocation",exportSaveLocation);
+    _lsSet("autoSaveIntervalMin",autoSaveIntervalMin);
     _lsSet("sfxVolume",sfxVolume);
     _lsSet("uiScale",uiScale);
     _lsSet("fontScale",fontScale);
@@ -75,6 +77,7 @@ function _flushSave(now){
     _lsSet("extVocabStatus",extVocabStatus);
     if(typeof _learnedLvlFilter!=='undefined') _lsSet("learnedLvlFilter",_learnedLvlFilter);
   }catch(e){console.warn("saveAll failed:",e);}
+  if(typeof markSaveSlotDirty==='function') markSaveSlotDirty();
   queueNativeSaveSync(!!now); // mirror full save to a real file on device when running as an Android app (no-op in plain browser)
 }
 /* Flush before page unload so data is never lost */
@@ -291,161 +294,4 @@ function _decodeData(encoded){
     }catch(_){}
     return null;
   }catch(e){return null;}
-}
-
-/* ══════════════════════════════════════════════════════════════
-   SAVE ROLLBACK ENGINE (PRE-ADMIN + MANUAL + AUTO CHECKPOINTS)
-   Menyimpan hingga 8 snapshot terenkripsi di localStorage (plus mirror Android),
-   sehingga pemain bisa kembali ke save sebelum mode Admin / pembelian tidak sengaja.
-   ══════════════════════════════════════════════════════════════ */
-const ROLLBACK_KEY='kotobaRollbackSlots';
-const ROLLBACK_MAX=8;
-const NATIVE_ROLLBACK_FILE='kotoba_rollbacks.json';
-
-function getRollbackSlots(){
-  try{
-    let raw=localStorage.getItem(ROLLBACK_KEY);
-    if(!raw) return [];
-    let arr=JSON.parse(raw);
-    if(!Array.isArray(arr)) return [];
-    return arr.filter(s=>s&&typeof s==='object'&&s.id&&s.encoded).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  }catch(e){ return []; }
-}
-function _writeRollbackSlots(slots){
-  let list=(Array.isArray(slots)?slots:[]).slice(0,ROLLBACK_MAX);
-  for(let attempt=0;attempt<4;attempt++){
-    try{
-      localStorage.setItem(ROLLBACK_KEY,JSON.stringify(list));
-      if(HAS_CAPACITOR){
-        let FS=_fsPlugin();
-        if(FS) initNativeSaveDir().then(dir=>{
-          let p=dir==='DOCUMENTS'?(NATIVE_SAVE_SUBDIR+'/'+NATIVE_ROLLBACK_FILE):NATIVE_ROLLBACK_FILE;
-          FS.writeFile({path:p,directory:dir,data:JSON.stringify(list),encoding:'utf8',recursive:true}).catch(()=>{});
-        }).catch(()=>{});
-      }
-      return true;
-    }catch(e){
-      // QuotaExceeded: buang slot terlama yang tidak di-pin terlebih dahulu
-      let idx=-1;
-      for(let i=list.length-1;i>=0;i--){ if(!list[i].pinned){ idx=i; break; } }
-      if(idx>=0) list.splice(idx,1);
-      else if(list.length>1) list.pop();
-      else return false;
-    }
-  }
-  return false;
-}
-async function restoreNativeRollbacksIfMissing(){
-  if(!HAS_CAPACITOR) return;
-  try{
-    if(getRollbackSlots().length>0) return;
-    let FS=_fsPlugin(); if(!FS) return;
-    let dir=await initNativeSaveDir();
-    let p=dir==='DOCUMENTS'?(NATIVE_SAVE_SUBDIR+'/'+NATIVE_ROLLBACK_FILE):NATIVE_ROLLBACK_FILE;
-    let res=await FS.readFile({path:p,directory:dir,encoding:'utf8'});
-    let arr=JSON.parse(res.data);
-    if(Array.isArray(arr)&&arr.length) _writeRollbackSlots(arr);
-  }catch(e){}
-}
-function createRollbackSnapshot(reason, opts){
-  opts=opts||{};
-  reason=reason||'manual';
-  try{
-    if(typeof _buildFullBackupPayload!=='function') return null;
-    let slots=getRollbackSlots();
-    let now=Date.now();
-    if(opts.minGapMs>0){
-      let prev=slots.find(s=>s.reason===reason);
-      if(prev&&(now-(prev.ts||0))<opts.minGapMs) return null;
-    }
-    let payload=_buildFullBackupPayload();
-    let encoded=_encodeData(payload);
-    if(!encoded) return null;
-    let ownedItems=(shopData.ownedWeapons||[]).length+(shopData.ownedEffects||[]).length+(shopData.ownedEmblems||[]).length+(shopData.ownedSfx||[]).length+(shopData.ownedSpecialEffects||[]).length;
-    let slot={
-      id:'rb_'+now+'_'+Math.random().toString(36).slice(2,6),
-      ts:now,
-      reason:reason,
-      pinned:!!opts.pinned||(reason==='pre_admin'),
-      label:opts.label||'',
-      meta:{
-        level:globalStats.level||0,
-        xp:globalStats.xp||0,
-        coins:shopData.coins||0,
-        totalCorrect:globalStats.totalCorrect||0,
-        ownedItems:ownedItems,
-        crownLevel:shopData.crownLevel||0
-      },
-      encoded:encoded
-    };
-    slots.unshift(slot);
-    // Pastikan maksimal ROLLBACK_MAX slot; pertahankan minimal 1 slot pre_admin terbaru
-    while(slots.length>ROLLBACK_MAX){
-      let dropIdx=-1;
-      for(let i=slots.length-1;i>=0;i--){ if(!slots[i].pinned){ dropIdx=i; break; } }
-      if(dropIdx>=0) slots.splice(dropIdx,1);
-      else slots.pop();
-    }
-    if(!_writeRollbackSlots(slots)) return null;
-    return slot;
-  }catch(e){ console.warn('[Kotoba] createRollbackSnapshot failed:',e); return null; }
-}
-function restoreRollbackSnapshot(slotId){
-  try{
-    let slots=getRollbackSlots();
-    let target=slots.find(s=>s.id===slotId);
-    if(!target) return false;
-    let decoded=_decodeData(target.encoded);
-    if(!decoded||typeof decoded!=='object') return false;
-    // Simpan kondisi saat ini sebagai safety checkpoint sebelum rollback
-    createRollbackSnapshot('pre_rollback',{minGapMs:15000});
-    let ok=(typeof _applyFullBackupPayload==='function')?_applyFullBackupPayload(decoded, appLang==='jp'):false;
-    return !!ok;
-  }catch(e){ console.warn('[Kotoba] restoreRollbackSnapshot failed:',e); return false; }
-}
-function deleteRollbackSnapshot(slotId){
-  let slots=getRollbackSlots().filter(s=>s.id!==slotId);
-  return _writeRollbackSlots(slots);
-}
-function getCleanAdminRestoreCoins(){
-  return Math.min(50000, Math.round((globalStats.totalCorrect||0)*2.5));
-}
-function cleanAdminShopReset(){
-  try{
-    // Backup kondisi sekarang dulu supaya tidak ada data yang hilang permanen
-    createRollbackSnapshot('pre_rollback',{});
-    let fairCoins=getCleanAdminRestoreCoins();
-    shopData={
-      coins:fairCoins,
-      ownedEffects:["highlight"],
-      activeEffect:"highlight",
-      ownedSpecialEffects:[],
-      specialEffectOn:false,
-      activeSpecialEffect:"ascend",
-      specialEffectsOn:{},
-      ownedSfx:["sfx_default"],
-      activeSfx:"sfx_default",
-      diamondUnlocked:false,
-      ownedEmblems:[],
-      activeEmblems:{},
-      crownLevel:0,
-      crownKotobaBank:0,
-      upgrades:{coin:0,xp:0,crit:0,critDmg:0},
-      ownedWeapons:[],
-      equippedWeapon:null,
-      weaponLevels:{},
-      weaponEvolved:{},
-      crystalSlots:[],
-      weaponFxOpacity:1.0,
-      weaponFxSize:1.0,
-      weaponFxEnabled:{},
-      gachaOwned:{},
-      gachaHistory:[],
-      gachaTotalPulls:0,
-      gachaT4Pity:0,
-      handgunAmmo:0
-    };
-    if(typeof saveAllNow==='function') saveAllNow();
-    return fairCoins;
-  }catch(e){ console.warn('[Kotoba] cleanAdminShopReset failed:',e); return -1; }
 }

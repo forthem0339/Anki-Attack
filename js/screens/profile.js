@@ -129,12 +129,14 @@ function renderProfile(){
       <input id="pname" placeholder="${isJP?'プロフィール名':'PROFILE NAME'}" type="text">
       <input type="file" id="csvfile" accept=".csv,.txt" style="display:none;">
       <button id="btn-choose-csv" class="mm-btn">${ipIcon('file')} ${isJP?'CSVファイルを選択':'CHOOSE CSV FILE'}</button>
+      <button type="button" class="fg-btn" data-open-format-guide>? ${L3('FORMAT GUIDE (CSV / TEXT)','形式ガイド (CSV / テキスト)','PANDUAN FORMAT (CSV / TEKS)')}</button>
       <div id="csvFilename" class="mm-note2" style="margin:0 0 8px;">${isJP?'// ファイル未選択 //':'// NO FILE SELECTED //'}</div>
       <button id="btn-import-csv" class="mm-btn dark">${ipIcon('plus')} ${isJP?'CSVからインポート':'IMPORT FROM CSV'}</button>
       <button id="opt-back" class="mm-btn ghost">◄ ${isJP?'戻る':'BACK'}</button></div>`;
   } else if(_newOperatorStep==='text'){
     newOperatorHtml=ipSec('03',isJP?'テキストから作成':'TEXT')+`<div class="mm-panel">
       <input id="pname" placeholder="${isJP?'プロフィール名':'PROFILE NAME'}" type="text">
+      <button type="button" class="fg-btn" data-open-format-guide>? ${L3('FORMAT GUIDE (COLUMNS & POS)','形式ガイド（列・品詞）','PANDUAN FORMAT (KOLOM & JENIS)')}</button>
       <textarea id="txtImport" placeholder="Kanji,Furigana,Arti[,Penjelasan,Grub Kanji,Jenis,Kode Mirip] — satu kata per baris" style="height:110px;"></textarea>
       <button id="btn-import-text" class="mm-btn dark">${ipIcon('plus')} ${isJP?'テキストからインポート':'IMPORT FROM TEXT'}</button>
       <button id="opt-back" class="mm-btn ghost">◄ ${isJP?'戻る':'BACK'}</button></div>`;

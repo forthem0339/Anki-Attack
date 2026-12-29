@@ -68,3 +68,23 @@ Status: [x] selesai · [ ] belum. Dikerjakan satu per satu.
 - [x] Kanvas efek senjata memakai DPR maks 1,5 (sebelumnya 2).
 - Diuji (jsdom): build ter-bundel boot sampai menu tanpa error, dan alur jawaban (pointerdown → kunci → ekor setelah frame → soal berikut) jalan tanpa error / tanpa pemrosesan ganda.
 
+## Update 36 (v1.1.0 — Account Management, Google Drive Sync, EN Vocab & Mobile UI)
+- [x] **Account Management (menggantikan Backup & Restore):**
+  - Login Google opsional di **Web** (Google Identity Services) dan **Android APK** (`@capgo/capacitor-social-login@^8.7.13`, `MainActivity.java` implements `ModifiedMainActivityForSocialLoginPlugin`).
+  - Sinkronisasi cloud langsung ke **Google Drive pribadi masing-masing pemain** (`drive.file`, tanpa biaya server developer) dengan folder & nama file jelas: `ANKI ATTACK - Save Data/` berisi `ANKI_ATTACK_SlotsIndex.json`, `ANKI_ATTACK_Slot1.ktb`, `ANKI_ATTACK_Slot2.ktb`, dan `ANKI_ATTACK_Slot3.ktb` (`js/core/drive-sync.js`).
+  - Sistem **3 Save Slot** (Slot 1 otomatis terisi untuk Guest awal / migrasi save lama) dengan aksi **Save / Load / Delete**, penyimpanan ganda di `localStorage` + mirror Android (`Documents/KotobaTrainer/kotoba_saveslots.json`), serta tombol **Sync to Account** dan **Check Drive** (`js/core/save-slots.js`).
+  - Pengaturan **Auto-Save Interval** (`OFF / 3M / 5M / 10M / 15M / 30M`) berbasis dirty-flag (hanya menyimpan & sync bila ada perubahan progres, ditunda saat sesi kuis aktif).
+  - Kolom **Statistik Saat Ini** (Level, Coins, Mastered, Achievements, Sessions, Streak), ringkasan **Koleksi** (Weapons, Effects, Special FX, Emblems, Click SFX, Gacha Badges, Crown), dan progres ringkas per level **N5–N1** + **Custom Grub**.
+  - **Import & Export Offline khusus `.ktb`** dengan pemilih target **Slot 1 / 2 / 3** dan opsi langsung muat setelah impor. Format `.json`, share Drive manual, **Diagnostics**, dan **Encoded Data Preview** dihapus.
+- [x] **Save Rollback dihapus** (digantikan Account Management + 3 Save Slot + Google Drive), termasuk pembersihan key lama `kotobaRollbackSlots` saat boot.
+- [x] **Terjemahan Inggris 100% Kosakata Utama N5–N1 + Setting `vocabLang` terpisah:**
+  - `tools/build_vocab_en.py` + `data/vocab_en_overrides.json` menghasilkan `data/vocab_en.json` & `js/data/vocab-en.js` dengan cakupan **9.021 / 9.021 kata unik (100%)** (`8.662` JMdict + `359` override manual).
+  - Setting **`04 / BAHASA KOSAKATA UTAMA`** (`INDONESIA (ID)` | `ENGLISH (EN)`) di **Settings**, independen dari bahasa antarmuka (`appLang`). Pencarian kosakata mendukung arti ID maupun EN sekaligus.
+- [x] **Perbaikan Layout In-Game HP:**
+  - Bug kotak **Mark `☆`** turun baris di HP diperbaiki (dikunci rapi di kanan atas `.gm-meta-top`).
+  - Proporsi vertikal layar HP dikunci rapi **35% Soal / 25% Informasi & Catatan / 40% Jawaban** (`css/theme-game.css`, `js/game/game-screen.js`, `js/systems/word-info.js`).
+- [x] **Format Guide Popup:** Tombol `? FORMAT GUIDE` lengkap (format singkat 3 kolom & lengkap 7 kolom, penjelasan fungsi tiap kolom, kode POS `kk/kb/ks/kket/ksb/ung/hit`, cara pakai, & salin contoh) di **Manage New Group** dan **Profile Import** (`openFormatGuideModal()`).
+- [x] **Legal & Verifikasi Google/Play Store:** Menambahkan halaman dwibahasa `privacy.html` dan `terms.html` (EN/ID, kepatuhan Google API Limited Use & atribusi JMdict CC BY-SA 4.0) beserta tautan di footer menu utama & `index.html`.
+- [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.0** (`versionCode 10100`), versi in-app **V3.8**, `BOOT_VER='u36'`.
+
+

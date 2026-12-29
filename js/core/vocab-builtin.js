@@ -15,7 +15,7 @@
    ══════════════════════════════════════════════════════════ */
 
 const BUILTIN_LEVELS=['n5','n4','n3','n2','n1'];                    // urutan dari paling mudah
-const BUILTIN_STATIC_KEYS=['kanji','hira','arti','expl','lvl','pos','sim','_lv2'];   // dari bundel, tidak disimpan di save
+const BUILTIN_STATIC_KEYS=['kanji','hira','arti','artiId','artiEn','expl','lvl','pos','sim','_lv2'];   // dari bundel, tidak disimpan di save
 const BUILTIN_META_SKIP=['words','groups','builtin','level'];       // field profil yang diturunkan, tidak disimpan
 const REMOVED_WORD_KEYS=['quiz','example','note'];   // fitur sudah dihapus — jangan dibawa/disimpan lagi
 
@@ -57,9 +57,14 @@ function buildBuiltinProfiles(){
       if(claimed.has(id)){ summary.skippedDup++; let w0=claimedMap.get(id); if(w0&&w0.lvl!==lv&&!(w0._lv2||[]).includes(lv)) (w0._lv2=w0._lv2||[]).push(lv); return false; }   // catat level lain (chip JLPT bisa 2 level)   // kata yang sama di level lain: pakai yang paling mudah
       claimed.add(id); claimedMap.set(id,w); return true;
     });
+    let enDict=(typeof window!=='undefined'&&window.BUILTIN_VOCAB_EN)||{};
     list.forEach(w=>{
       if(!w.lvl) w.lvl=lv;
-      let prog=wordProgress[builtinWordId(w)];
+      let wid=builtinWordId(w);
+      w.artiId=w.arti||'';
+      w.artiEn=enDict[wid]||'';
+      w.arti=(typeof vocabLang!=='undefined'&&vocabLang==='en'&&w.artiEn)?w.artiEn:w.artiId;
+      let prog=wordProgress[wid];
       if(prog) Object.keys(prog).forEach(k=>{ if(!BUILTIN_STATIC_KEYS.includes(k)&&!REMOVED_WORD_KEYS.includes(k)) w[k]=prog[k]; });
       // penjelasan yang diedit pemain menimpa penjelasan bawaan (string kosong = sengaja dihapus)
       if(typeof w.explUser==='string'){ if(w.explUser) w.expl=w.explUser; else delete w.expl; }
@@ -96,4 +101,33 @@ function collectBuiltinState(){
   Object.keys(wordProgress||{}).forEach(id=>{ if(!live.has(id)) prog[id]=wordProgress[id]; });
   Object.keys(builtinMeta||{}).forEach(n=>{ if(!meta[n]) meta[n]=builtinMeta[n]; });
   return {wordProgress:prog,builtinMeta:meta};
+}
+
+/* Bahasa arti kosakata utama (terpisah dari bahasa UI `appLang`): 'id' | 'en' */
+function getArti(w){
+  if(!w) return '';
+  if(typeof vocabLang!=='undefined'&&vocabLang==='en'&&w.artiEn) return w.artiEn;
+  return (w.artiId!==undefined&&w.artiId!=='')?w.artiId:(w.arti||'');
+}
+function applyVocabLangToBuiltins(){
+  let enDict=(typeof window!=='undefined'&&window.BUILTIN_VOCAB_EN)||{};
+  let useEn=(typeof vocabLang!=='undefined'&&vocabLang==='en');
+  Object.keys(profiles||{}).forEach(n=>{
+    let p=profiles[n]; if(!p||!p.builtin) return;
+    (p.words||[]).forEach(w=>{
+      if(!w) return;
+      if(w.artiId===undefined) w.artiId=w.arti||'';
+      if(w.artiEn===undefined||!w.artiEn) w.artiEn=enDict[builtinWordId(w)]||'';
+      w.arti=(useEn&&w.artiEn)?w.artiEn:w.artiId;
+    });
+  });
+  if(typeof currentProfile!=='undefined'&&currentProfile&&profiles[currentProfile]&&profiles[currentProfile].builtin){
+    if(typeof words!=='undefined') words=[...(profiles[currentProfile].words||[])];
+  }
+}
+function setVocabLang(lang){
+  vocabLang=(lang==='en')?'en':'id';
+  applyVocabLangToBuiltins();
+  if(typeof saveAllNow==='function') saveAllNow();
+  return vocabLang;
 }

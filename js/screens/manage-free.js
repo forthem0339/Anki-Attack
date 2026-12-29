@@ -68,6 +68,7 @@ function _mgfRender(){
     summary:([{v:cn(groups.length),l:L('GRUBS','グループ')},{v:cn(totalWords),l:L('TOTAL','総単語数')}]),
     body:ipSec('01',L('ACTIONS','操作'))
       +`<div class="mm-list">${ipTile({id:'btn-add-free-grub',idx:'A',label:L('NEW GRUB','新グループ'),sub:L('PASTE KOTOBA · NO SIZE LIMIT','単語を貼り付け · 上限なし'),dark:true,wide:true,free:true,wm:'free'})}</div>`
+      +`<button type="button" class="fg-btn" data-open-format-guide>? ${L3('FORMAT GUIDE (CSV / TEXT)','形式ガイド (CSV / テキスト)','PANDUAN FORMAT (CSV / TEKS)')}</button>`
       +ipSec('02',L('GRUB LIST','グループ一覧'),ipEsc(currentProfile))+cards,
     ticker:'FREE MODE // '+groups.length+' GRUBS',
     onClick:function(e){
@@ -120,7 +121,7 @@ function renderAddFreeGrub(keep){
     body:ipSec('01',L('GRUB TITLE','グループ名'))
       +`<div class="mm-panel mg-form"><input id="inp-grub-title" type="text" value="${ipEsc(keep.title)}" placeholder="${L('e.g. Lesson 1 - Greetings','例：第1課 - 挨拶')}" aria-label="${L('Grub title','グループ名')}" autocomplete="off"></div>`
       +ipSec('02',L('PASTE KOTOBA','単語を貼り付け'),L('NO LIMIT','上限なし'))
-      +`<div class="st-ins">${L('One entry per line: <b>Kanji,Hiragana,Meaning</b>','1行に1語：<b>漢字,ひらがな,意味</b>')}</div>`
+      +`<div class="mg-sec-row"><div class="st-ins">${L3('One entry per line: <b>Kanji,Furigana,Meaning</b> (+4 optional cols)','1行に1語：<b>漢字,ひらがな,意味</b>（任意4列追加可）','1 baris 1 kata: <b>Kanji,Furigana,Arti</b> (+4 kolom opsional)')}</div><button type="button" class="fg-btn inline" data-open-format-guide>? ${L3('FORMAT','形式','FORMAT')}</button></div>`
       +`<div class="mm-panel mg-form"><textarea id="inp-grub-text" placeholder="日本語,にほんご,Japanese language" aria-label="${L('Kotoba text','単語テキスト')}">${ipEsc(keep.text)}</textarea></div>`
       +`<div id="grub-count-preview" class="st-ins mg-cnt">${cnt(n0)}</div>`
       +`<button id="btn-submit-free-grub" class="mm-btn dark">${ipIcon('plus')} ${L('CREATE GRUB','グループを作成')}</button>`,

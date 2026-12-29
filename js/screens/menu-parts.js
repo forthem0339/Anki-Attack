@@ -13,7 +13,7 @@ const MM_STR={
       stat:'STATISTIC',statSub:'Game Records',shop:'SHOP',coins:'COINS',ach:'ACHIEVEMENT',daily:'DAILY MISSION',
       settings:'SETTINGS',settingsSub:'+ Tutorial',exit:'EXIT',tools:'TOOLS',
       analyst:'BENKYOU ANALYST',analystSub:'Study data',vocab:'VOCAB DATABASE',vocabSub:'All kotoba',
-      history:'SESSION HISTORY',historySub:'Past runs',backup:'BACKUP & RESTORE',backupSub:'Save data',
+      history:'SESSION HISTORY',historySub:'Past runs',backup:'ACCOUNT MANAGEMENT',backupSub:'Account & Saves',
       bonus:'BONUS OVERVIEW',xpb:'Total XP Bonus',coinb:'Total Coin Bonus',crit:'Total CRIT',correct:'Total Correct Answers',
       simple:'SIMPLE',adv:'ADVANCED',simpleTitle:'SIMPLE MODE',simpleDesc:'Effects · Buffs · Weapon FX · CRIT · Ascend all disabled',
       unlocked:'unlocked'},
@@ -22,7 +22,7 @@ const MM_STR={
       stat:'統計',statSub:'ゲーム記録',shop:'ショップ',coins:'コイン',ach:'実績',daily:'デイリーミッション',
       settings:'設定',settingsSub:'＋ チュートリアル',exit:'終了',tools:'ツール',
       analyst:'勉強アナリスト',analystSub:'学習データ分析',vocab:'単語データベース',vocabSub:'すべての単語',
-      history:'セッション履歴',historySub:'過去の記録',backup:'バックアップ＆復元',backupSub:'セーブデータ',
+      history:'セッション履歴',historySub:'過去の記録',backup:'アカウント管理',backupSub:'アカウント＆セーブ',
       bonus:'ボーナス一覧',xpb:'XPボーナス合計',coinb:'コインボーナス合計',crit:'CRIT合計',correct:'総正解数',
       simple:'シンプル',adv:'アドバンスド',simpleTitle:'シンプルモード',simpleDesc:'エフェクト · バフ · 武器効果 · CRIT · アセンド 全て無効',
       unlocked:'解除'},
@@ -31,7 +31,7 @@ const MM_STR={
       stat:'STATISTIK',statSub:'Catatan Game',shop:'TOKO',coins:'KOIN',ach:'PENCAPAIAN',daily:'MISI HARIAN',
       settings:'PENGATURAN',settingsSub:'+ Tutorial',exit:'KELUAR',tools:'ALAT',
       analyst:'ANALIS BELAJAR',analystSub:'Data belajar',vocab:'DATABASE KATA',vocabSub:'Semua kotoba',
-      history:'RIWAYAT SESI',historySub:'Sesi lalu',backup:'CADANGKAN & PULIHKAN',backupSub:'Simpan data',
+      history:'RIWAYAT SESI',historySub:'Sesi lalu',backup:'MANAJEMEN AKUN',backupSub:'Akun & Save',
       bonus:'RINGKASAN BONUS',xpb:'Total Bonus XP',coinb:'Total Bonus Koin',crit:'Total CRIT',correct:'Total Jawaban Benar',
       simple:'SEDERHANA',adv:'LANJUTAN',simpleTitle:'MODE SEDERHANA',simpleDesc:'Efek · Buff · FX Senjata · CRIT · Ascend semua nonaktif',
       unlocked:'terbuka'}
@@ -52,6 +52,7 @@ function mmIcon(name){
     book:'<path d="M6 12c9-4 17-3 26 3 9-6 17-7 26-3v40c-9-4-17-3-26 3-9-6-17-7-26-3z"/><path d="M32 15v40"/>',
     clock:'<circle cx="32" cy="32" r="25"/><path d="M32 16v16l11 7"/>',
     backup:'<path d="M20 24l12-12 12 12M32 12v32"/><path d="M10 44v12h44V44"/>',
+    account:'<circle cx="32" cy="21" r="10"/><path d="M12 56c2-13 10-19 20-19s18 6 20 19"/><path d="M46 16l6 6 10-10"/>',
     analyst:'<path d="M6 48l14-16 10 8 14-22 12 10"/><path d="M6 58h52"/><circle cx="20" cy="32" r="2.5"/><circle cx="44" cy="18" r="2.5"/>'
   };
   return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]||''}</svg>`;

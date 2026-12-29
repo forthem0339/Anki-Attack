@@ -4,7 +4,7 @@ const T={
     menu:"メインメニュー",deployOp:"⬡ &nbsp;ゲームスタート",combatRec:"▣ &nbsp;ゲーム記録",
     achiev:"🏆 &nbsp;実績ギャラリー",dailyMiss:"◈ &nbsp;デイリーミッション",
     vocabDB:"📖 &nbsp;単語データベース",sessHist:"📋 &nbsp;セッション履歴",
-    transmit:"💾 &nbsp;バックアップ ＆ 復元",langBtn:"JP",langLabel:"言語",
+    transmit:"👤 &nbsp;アカウント管理",langBtn:"JP",langLabel:"言語",
     howToPlay:"❓ &nbsp;遊び方",
     // header/nav
     back:"戻る",profile:"プロフィール",selectProfile:"プロフィール選択",
@@ -77,7 +77,7 @@ const T={
     menu:"MAIN MENU",deployOp:"⬡ &nbsp;Start Game",combatRec:"▣ &nbsp;Game Records",
     achiev:"🏆 &nbsp;Achievement Gallery",dailyMiss:"◈ &nbsp;Daily Missions",
     vocabDB:"📖 &nbsp;Vocabulary Database",sessHist:"📋 &nbsp;Session History",
-    transmit:"💾 &nbsp;Backup &amp; Restore",langBtn:"EN",langLabel:"Language",
+    transmit:"👤 &nbsp;Account Management",langBtn:"EN",langLabel:"Language",
     howToPlay:"❓ &nbsp;How to Play",
     // header/nav
     back:"BACK",profile:"PROFILE",selectProfile:"SELECT PROFILE",
@@ -148,7 +148,7 @@ const T={
     menu:"MENU UTAMA",deployOp:"⬡ &nbsp;Mulai Game",combatRec:"▣ &nbsp;Catatan Game",
     achiev:"🏆 &nbsp;Galeri Pencapaian",dailyMiss:"◈ &nbsp;Misi Harian",
     vocabDB:"📖 &nbsp;Database Kosakata",sessHist:"📋 &nbsp;Riwayat Sesi",
-    transmit:"💾 &nbsp;Cadangkan &amp; Pulihkan",langBtn:"ID",langLabel:"Bahasa",
+    transmit:"👤 &nbsp;Manajemen Akun",langBtn:"ID",langLabel:"Bahasa",
     howToPlay:"❓ &nbsp;Cara Bermain",
     // header/nav
     back:"KEMBALI",profile:"PROFIL",selectProfile:"PILIH PROFIL",

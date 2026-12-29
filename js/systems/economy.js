@@ -177,11 +177,10 @@ function submitAdminPassword(){
   let val=document.getElementById("admin-pw-input")?.value||"";
   if(val==="becomeeverythingforthem"){
     document.getElementById("admin-overlay")?.remove();
-    if(typeof createRollbackSnapshot==='function') createRollbackSnapshot('pre_admin',{pinned:true});
     shopData.coins=999999999;
     shopData._adminUsedAt=Date.now();
     saveAllNow();
-    showShopToast("✓ UNLIMITED FUNDS GRANTED (PRE-ADMIN SAVE BACKED UP)","#9c55d0");
+    showShopToast("✓ UNLIMITED FUNDS GRANTED","#9c55d0");
     renderShop(window._spTab||"effect");
   } else {
     let err=document.getElementById("admin-pw-error");

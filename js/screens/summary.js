@@ -81,7 +81,6 @@ function renderSummary(){
   // ── DAILY PROGRESS LOG (Today's Progress section in Game Records) ──
   logDailySession(sessionXpGain, Math.max(0,(shopData.coins||0)-sessionCoinsStart));
   globalStats.level=calcLevel(globalStats.xp);saveAllNow();
-  if(typeof createRollbackSnapshot==='function') createRollbackSnapshot('auto',{minGapMs:10*60*1000});
   updateDailyProgress("sessions",1);
   // ── statistik achievement (u29): hanya sesi "sah" yang dihitung, supaya sesi 1 kata tidak bisa di-farm ──
   let flags={_combo:sessionComboMax,_sessCorrect:sessionCorrect};

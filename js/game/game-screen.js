@@ -312,9 +312,10 @@ function renderGame(){
   let notePh=hasExpl
     ?L3('NOTE · TAP TO REVEAL','解説 · タップして表示','CATATAN · KETUK UNTUK BUKA')
     :L3('NO NOTE','解説なし','BELUM ADA CATATAN');
-  let attrStrip=(typeof _wordAttrStripHtml==='function')?_wordAttrStripHtml(currentWord):_wordInfoBarHtml(currentWord);
-  let metaPanelHtml=`<div class="gm-meta-panel">
-    <div class="gm-meta-row">${attrStrip}${revealHtml}${_gmMarkHtml('in-game-mark-btn',_markExists)}</div>
+  let attrParts=(typeof _wordAttrParts==='function')?_wordAttrParts(currentWord):{chipsHtml:'',simBtnHtml:'',editBtnHtml:''};
+  let metaPanelHtml=`<div class="gm-meta-panel" id="wi-bar">
+    <div class="gm-meta-top">${attrParts.chipsHtml||'<div class="wi-chips"></div>'}${_gmMarkHtml('in-game-mark-btn',_markExists)}</div>
+    <div class="gm-meta-acts">${attrParts.simBtnHtml}${attrParts.editBtnHtml}${revealHtml}</div>
     <div id="gm-note-box" class="gm-note-box${hasExpl?' has-note':' no-note'}" data-has-note="${hasExpl?'1':'0'}" role="button" tabindex="0" aria-expanded="false">
       <div class="gm-note-ph">${notePh}</div>
       <div class="gm-note-body"><div id="gm-note-text" class="gm-note-text">${ipEsc(explText)}</div></div>

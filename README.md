@@ -16,8 +16,8 @@
   <img src="https://img.shields.io/badge/PLAY_WEB_NOW-Direct_Play-14A8D8?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Play Web Now" />
 </a>
 &nbsp;
-<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.0.5/Anki-Attack-v1.0.5.apk">
-  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.0.5_(5.6_MB)-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.0.5" />
+<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.0/Anki-Attack-v1.1.0.apk">
+  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.1.0-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.1.0" />
 </a>
 &nbsp;
 <a href="https://github.com/forthem0339/Anki-Attack/releases">
@@ -27,7 +27,7 @@
 <br /><br />
 
 <!-- Metadata Badges -->
-<img src="https://img.shields.io/badge/Version-1.0.5-121416?style=flat-square" alt="Version 1.0.5" />
+<img src="https://img.shields.io/badge/Version-1.1.0-121416?style=flat-square" alt="Version 1.1.0" />
 <img src="https://img.shields.io/badge/JLPT_Vocab-9%2C021_Unique_(N5–N1)-095F7D?style=flat-square" alt="JLPT Vocabulary" />
 <img src="https://img.shields.io/badge/Platforms-Web_%26_Android-14A8D8?style=flat-square" alt="Web and Android" />
 <img src="https://img.shields.io/badge/Offline-Ready-1F7A45?style=flat-square" alt="Offline Ready" />
@@ -35,7 +35,7 @@
 
 <br />
 
-**[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)**
+**[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)** · **[Privacy](https://forthem0339.github.io/Anki-Attack/privacy.html)** · **[Terms](https://forthem0339.github.io/Anki-Attack/terms.html)**
 
 </div>
 

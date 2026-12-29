@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Policy — Anki Attack</title>
+<meta name="theme-color" content="#dcdedc">
+<style>
+  :root{--bg:#dcdedc;--card:#f4f5f4;--panel:#e8eae8;--ink:#121416;--dim:#4d5250;--line:#c1c4c1;--cyan:#095f7d;--accent:#14a8d8;--red:#c93838;}
+  *{box-sizing:border-box;}
+  body{margin:0;padding:20px 16px 40px;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;}
+  .wrap{max-width:760px;margin:0 auto;}
+  .crumb{display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;letter-spacing:2px;color:var(--dim);margin-bottom:8px;text-transform:uppercase;}
+  h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1;letter-spacing:1px;text-transform:uppercase;}
+  h1 em{font-style:normal;color:var(--cyan);}
+  .rule{height:3px;background:var(--ink);margin:12px 0 14px;}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;}
+  .meta{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:var(--dim);}
+  .lang-btn{display:inline-flex;border:1px solid var(--ink);overflow:hidden;}
+  .lang-btn button{padding:6px 12px;border:0;background:var(--card);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;font-weight:700;cursor:pointer;}
+  .lang-btn button.on{background:var(--ink);color:#fff;}
+  .card{background:var(--card);border-left:4px solid var(--ink);padding:18px 20px;margin-bottom:14px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);}
+  .card.hi{border-left-color:var(--accent);}
+  h2{margin:0 0 8px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);}
+  p,li{margin:0 0 8px;font-size:14px;color:var(--ink);}
+  ul{margin:6px 0 4px;padding-left:20px;}
+  code{background:var(--panel);padding:1px 5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;border:1px solid var(--line);}
+  a{color:var(--cyan);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor;}
+  .nav-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;}
+  .nav-links a{padding:7px 12px;background:var(--card);border:1px solid var(--ink);color:var(--ink);text-transform:uppercase;}
+  .nav-links a:hover{background:var(--ink);color:#fff;}
+  .hide{display:none!important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb"><span>ANKI ATTACK / LEGAL</span><span>PRIVACY POLICY</span></div>
+  <h1>Privacy <em>Policy</em></h1>
+  <div class="rule"></div>
+  <div class="bar">
+    <div class="meta">Effective Date: December 30, 2026 &nbsp;|&nbsp; App ID: <code>com.ankiattack.app</code></div>
+    <div class="lang-btn" role="group" aria-label="Language">
+      <button type="button" id="btn-en" class="on">EN</button>
+      <button type="button" id="btn-id">ID</button>
+    </div>
+  </div>
+
+  <!-- ENGLISH -->
+  <main id="sec-en">
+    <div class="card hi">
+      <h2>Summary</h2>
+      <p><strong>Anki Attack</strong> is a Japanese vocabulary learning app that works <strong>offline-first</strong>. We do <strong>not</strong> operate a central server or database for user accounts, we do <strong>not</strong> sell your personal data, and we do <strong>not</strong> display third-party ads or trackers.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Data Stored Locally on Your Device</h2>
+      <p>All learning progress, custom vocabulary groups, statistics, coins, shop unlocks, achievements, settings, and your 3 save slots are stored locally in your browser (<code>localStorage</code>) or on your Android device (<code>Documents/KotobaTrainer/</code>). Local data never leaves your device unless you manually export a <code>.ktb</code> file or enable Google Drive sync.</p>
+    </div>
+
+    <div class="card">
+      <h2>2. Google Sign-In &amp; Google Drive Permissions</h2>
+      <p>Signing in with Google is <strong>100% optional</strong>. If you choose to sign in via Account Management, Anki Attack requests only the following non-sensitive OAuth scopes:</p>
+      <ul>
+        <li><code>openid</code>, <code>.../auth/userinfo.email</code>, <code>.../auth/userinfo.profile</code> — Used solely to display your Google account name, email address, and profile avatar inside the Account Management screen.</li>
+        <li><code>https://www.googleapis.com/auth/drive.file</code> — Used solely to create, read, update, and delete Anki Attack save files inside your <strong>own</strong> Google Drive folder named <code>ANKI ATTACK - Save Data/</code> (<code>ANKI_ATTACK_SlotsIndex.json</code>, <code>ANKI_ATTACK_Slot1.ktb</code>, <code>ANKI_ATTACK_Slot2.ktb</code>, and <code>ANKI_ATTACK_Slot3.ktb</code>).</li>
+      </ul>
+      <p>Anki Attack <strong>cannot</strong> view, read, modify, or delete any other personal files in your Google Drive.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. Google API Limited Use Compliance</h2>
+      <p>Anki Attack's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the <strong>Limited Use</strong> requirements.</p>
+      <ul>
+        <li>We do <strong>not</strong> transfer or sell Google user data to third parties or data brokers.</li>
+        <li>We do <strong>not</strong> use Google user data for advertising, profiling, or training AI/ML models.</li>
+        <li>We do <strong>not</strong> store your Google OAuth access tokens or save files on any developer-owned server.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>4. How to Delete Your Data or Revoke Access</h2>
+      <ul>
+        <li><strong>Inside the app:</strong> Go to <em>Account Management</em> to sign out, delete individual save slots (locally and in Google Drive), or press <em>Reset All Progress Data</em>.</li>
+        <li><strong>In Google Drive:</strong> Delete the folder <code>ANKI ATTACK - Save Data</code> directly from your Google Drive at any time.</li>
+        <li><strong>Revoke Google permission:</strong> Visit <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google Account Permissions</a> and remove access for <em>Anki Attack</em>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>5. Children's Privacy</h2>
+      <p>Anki Attack is an educational tool and does not knowingly collect personal information from children under 13 years of age.</p>
+    </div>
+
+    <div class="card">
+      <h2>6. Changes &amp; Contact</h2>
+      <p>We may update this Privacy Policy as features evolve. If you have questions about privacy or data handling, contact us at <a href="mailto:forthem0339@gmail.com">forthem0339@gmail.com</a>.</p>
+    </div>
+  </main>
+
+  <!-- BAHASA INDONESIA -->
+  <main id="sec-id" class="hide">
+    <div class="card hi">
+      <h2>Ringkasan</h2>
+      <p><strong>Anki Attack</strong> adalah aplikasi belajar kosakata bahasa Jepang berbasis <strong>offline-first</strong>. Kami <strong>tidak</strong> mengoperasikan server/database pusat untuk akun pengguna, <strong>tidak</strong> menjual data pribadi Anda, dan <strong>tidak</strong> menampilkan iklan atau pelacak pihak ketiga.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Data yang Disimpan Lokal di Perangkat Anda</h2>
+      <p>Seluruh progres belajar, grup kosakata kustom, statistik, koin, item toko, pencapaian, pengaturan, dan 3 slot save disimpan secara lokal di browser (<code>localStorage</code>) atau perangkat Android Anda (<code>Documents/KotobaTrainer/</code>). Data lokal tidak pernah dikirim keluar kecuali Anda mengekspor file <code>.ktb</code> secara manual atau mengaktifkan sinkronisasi Google Drive.</p>
+    </div>
+
+    <div class="card">
+      <h2>2. Login Google &amp; Izin Google Drive</h2>
+      <p>Login dengan Google bersifat <strong>100% opsional</strong>. Jika Anda memilih login melalui halaman <em>Manajemen Akun</em>, Anki Attack hanya meminta izin (scope) non-sensitif berikut:</p>
+      <ul>
+        <li><code>openid</code>, <code>.../auth/userinfo.email</code>, <code>.../auth/userinfo.profile</code> — Hanya dipakai untuk menampilkan nama, email, dan foto profil akun Google Anda di dalam halaman Manajemen Akun.</li>
+        <li><code>https://www.googleapis.com/auth/drive.file</code> — Hanya dipakai untuk membuat, membaca, memperbarui, dan menghapus file save milik Anki Attack di dalam folder Google Drive pribadi Anda sendiri bernama <code>ANKI ATTACK - Save Data/</code> (<code>ANKI_ATTACK_SlotsIndex.json</code>, <code>ANKI_ATTACK_Slot1.ktb</code>, <code>ANKI_ATTACK_Slot2.ktb</code>, dan <code>ANKI_ATTACK_Slot3.ktb</code>).</li>
+      </ul>
+      <p>Anki Attack <strong>tidak dapat</strong> melihat, membaca, mengubah, atau menghapus file pribadi lain di Google Drive Anda.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. Kepatuhan Kebijakan Google API (Limited Use)</h2>
+      <p>Penggunaan dan pemrosesan informasi yang diterima dari Google API oleh Anki Attack mematuhi <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, termasuk persyaratan <strong>Limited Use</strong>.</p>
+      <ul>
+        <li>Kami <strong>tidak</strong> menjual atau membagikan data pengguna Google kepada pihak ketiga.</li>
+        <li>Kami <strong>tidak</strong> menggunakan data pengguna Google untuk iklan maupun pelatihan model AI/ML.</li>
+        <li>Kami <strong>tidak</strong> menyimpan token akses Google atau file save Anda di server milik pengembang.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>4. Cara Menghapus Data &amp; Mencabut Izin</h2>
+      <ul>
+        <li><strong>Dari dalam aplikasi:</strong> Buka <em>Manajemen Akun</em> untuk keluar akun, menghapus slot save (lokal &amp; Google Drive), atau menekan <em>Reset Semua Data Progres</em>.</li>
+        <li><strong>Dari Google Drive:</strong> Hapus folder <code>ANKI ATTACK - Save Data</code> langsung di Google Drive Anda kapan saja.</li>
+        <li><strong>Cabut izin Google:</strong> Buka <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Izin Akun Google</a> dan hapus akses untuk <em>Anki Attack</em>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>5. Privasi Anak</h2>
+      <p>Anki Attack adalah aplikasi edukasi dan tidak secara sengaja mengumpulkan informasi pribadi dari anak di bawah usia 13 tahun.</p>
+    </div>
+
+    <div class="card">
+      <h2>6. Perubahan &amp; Kontak</h2>
+      <p>Kebijakan Privasi ini dapat diperbarui seiring perkembangan aplikasi. Pertanyaan terkait privasi dapat dikirim ke <a href="mailto:forthem0339@gmail.com">forthem0339@gmail.com</a>.</p>
+    </div>
+  </main>
+
+  <div class="nav-links">
+    <a href="index.html">← Open Anki Attack</a>
+    <a href="terms.html">Terms of Service</a>
+  </div>
+</div>
+<script>
+  const bEn=document.getElementById('btn-en'), bId=document.getElementById('btn-id');
+  const sEn=document.getElementById('sec-en'), sId=document.getElementById('sec-id');
+  function setLang(l){
+    const isId = l==='id';
+    sEn.classList.toggle('hide', isId);
+    sId.classList.toggle('hide', !isId);
+    bEn.classList.toggle('on', !isId);
+    bId.classList.toggle('on', isId);
+    document.documentElement.lang = isId ? 'id' : 'en';
+  }
+  bEn.addEventListener('click',()=>setLang('en'));
+  bId.addEventListener('click',()=>setLang('id'));
+</script>
+</body>
+</html>

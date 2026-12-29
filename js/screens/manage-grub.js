@@ -116,6 +116,7 @@ function _mgGrubRender(){
     +`<div class="mm-pills mg-size"><button id="btn-mgr-size25" class="mm-pill${groupSize===25?' on':''}" aria-pressed="${groupSize===25}">⬡ SIZE 25</button><button id="btn-mgr-size50" class="mm-pill${groupSize===50?' on':''}" aria-pressed="${groupSize===50}">⬡ SIZE 50</button></div>`
     +ipSec('02',L('ACTIONS','操作'))
     +`<div class="mm-list">${ipTile({id:'btn-add-grub',idx:'A',label:L('ADD NEW GROUP','新グループを追加'),sub:L('+25 SLOTS · THEN ADD KOTOBA','25枠 · 続けて単語を追加'),dark:true,wide:true,wm:'plus'})}</div>`
+    +`<button type="button" class="fg-btn" data-open-format-guide>? ${L3('FORMAT GUIDE (CSV / TEXT)','形式ガイド (CSV / テキスト)','PANDUAN FORMAT (CSV / TEKS)')}</button>`
     +ipSec('03',L('GROUP LIST','グループ一覧'),`${ipEsc(currentProfile)}`)
     +cards;
   _mgShell({crumbL:'ANKI ATTACK / MANAGE',title:L('MANAGE','管理'),em:L('GROUPS','グループ'),glyph:isJP?'管':'M',backId:'btn-back-mgr',
@@ -230,7 +231,7 @@ function _mgKotobaRender(groupIdx){
   let range=(groupIdx*MG_SUB+1)+'\u2013'+(groupIdx*MG_SUB+MG_SUB);
   let mast=g.filter(w=>isMasteredKotoba(w)).length;
   let body=ipSec('01',L('CAPACITY','容量'),`${MG_SUB} ${L('UNITS','枠')}`)+_mgCapHtml(g,MG_SUB)
-    +(full?'':ipSec('02',L('ADD KOTOBA','単語を追加'))+_mgAddForm('','add'))
+    +(full?'':ipSec('02',L('ADD KOTOBA','単語を追加'))+`<button type="button" class="fg-btn" data-open-format-guide>? ${L3('FORMAT GUIDE (COLUMNS & POS)','形式ガイド（列・品詞）','PANDUAN FORMAT (KOLOM & JENIS)')}</button>`+_mgAddForm('','add'))
     +ipSec(full?'02':'03',L('KOTOBA LIST','単語一覧'),`${count}/${MG_SUB}`)
     +_mgListHtml(g,groupIdx*MG_SUB,groupIdx);
   _mgShell({crumbL:'ANKI ATTACK / MANAGE / '+range,title:L('KOTOBA','単語'),em:range,glyph:isJP?'語':'K',backId:'btn-back-mkotoba',

@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Anki Attack">
 <meta name="theme-color" content="#0a0c10">
 <title>ANKI ATTACK</title>
+<link rel="privacy-policy" href="privacy.html">
 <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/share-tech-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
@@ -84,7 +85,7 @@
 (function(){
   var el=document.getElementById('ak-boot'); if(!el) return;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var t0=performance.now(), shown=0, BOOT_VER='u31', seen=false; try{seen=localStorage.getItem('akBootSeen')===BOOT_VER;}catch(e){}
+  var t0=performance.now(), shown=0, BOOT_VER='u36', seen=false; try{seen=localStorage.getItem('akBootSeen')===BOOT_VER;}catch(e){}
   var MIN=rm?250:(seen?400:1900);   // animasi penuh hanya saat buka pertama / setelah update
   var fill=document.getElementById('ab-fill'), pc=document.getElementById('ab-pc'), st=document.getElementById('ab-st'), log=document.getElementById('ab-log');
   var GL='ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@/<>+*=';
@@ -124,6 +125,8 @@
 <script src="js/core/vocab-builtin.js"></script>
 <script src="js/core/i18n.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/save-slots.js"></script>
+<script src="js/core/drive-sync.js"></script>
 <script src="js/core/progression.js"></script>
 
 <!-- systems -->
@@ -131,6 +134,7 @@
 
 <!-- data -->
 <script src="js/data/vocab-bundle.js"></script>
+<script src="js/data/vocab-en.js"></script>
 
 <!-- shop -->
 <script src="js/shop/shop.js"></script>

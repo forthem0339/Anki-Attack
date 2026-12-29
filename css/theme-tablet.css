@@ -284,7 +284,7 @@
   html.ak-tablet .mm-root .gm-board.gm-v3 .gm-stage>.mm-cell.gm-cellq{height:100%;min-height:0;}
   html.ak-tablet .mm-root .gm-board.gm-v3 .gm-card{height:100%;min-height:0;padding:18px 18px 16px 22px;}
   html.ak-tablet .mm-root .gm-board.gm-v3 .gm-q{font-size:clamp(40px,6vw,74px);}
-  html.ak-tablet .mm-root .gm-board.gm-v3 .gm-meta-panel{height:100%;min-height:0;overflow:hidden;padding:10px 12px;}
+  html.ak-tablet .mm-root .gm-board.gm-v3 .gm-meta-panel{height:100%;min-height:0;overflow:visible;position:relative;z-index:20;padding:10px 12px;}
   html.ak-tablet .mm-root .gm-board.gm-v3 .gm-note-box{flex:1 1 0;height:auto;min-height:64px;overflow-y:auto;}
   html.ak-tablet .mm-root .gm-board.gm-v3>.gm-ans{height:100%;min-height:0;}
   html.ak-tablet .mm-root .gm-board.gm-v3 .gm-ans .gm-opt{font-size:clamp(16px,2vw,24px);}

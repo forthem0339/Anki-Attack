@@ -245,11 +245,11 @@
        'Benkyou Analyst mengurutkan grup dengan tingkat error tertinggi. Ketuk grup lemah mana saja untuk langsung berlatih blok tersebut!'],
       ANALYST),
 
-    S(['#btn-share-drive','.bk-root'],
-      ['History Log & Backup / Restore','履歴＆データ保存・復元','Riwayat & Backup / Restore'],
-      ['Inspect past runs in Session History, and export/import .ktb or .json backups (or sync to device storage) so your progress is always safe.',
-       '「履歴」で過去の対戦記録を振り返り、「バックアップ」から全データを .ktb / .json ファイルとして安全に保存・復元できます。',
-       'Cek log sesi di Session History dan ekspor/impor file backup .ktb / .json kapan saja agar progres akun selalu aman.'],
+    S(['#btn-google-signin','#btn-drive-sync','.bk-root'],
+      ['History Log & Account Management','履歴＆アカウント管理','Riwayat & Manajemen Akun'],
+      ['Inspect past runs in Session History, and manage your Google account, 3 save slots, auto-save interval, Drive sync, and offline .ktb backups.',
+       '「履歴」で過去の記録を振り返り、「アカウント管理」でGoogleログイン・3つのセーブスロット・自動保存・ドライブ同期・.ktb入出力ができます。',
+       'Cek log sesi di Session History dan kelola akun Google, 3 save slot, auto-save, sinkron Google Drive, serta impor/ekspor .ktb offline di Manajemen Akun.'],
       SHARE),
 
     S('#sfx-range',
@@ -259,11 +259,11 @@
        'Atur volume SFX, UI Scale (80–140%), ukuran font dengan pratinjau langsung, Reset Default, atau buka tab Panduan kapan saja.'],
       HOWTO,{act:ensureSettingsTab}),
 
-    S('#rollback-panel',
-      ['Save Rollback & Undo Admin','セーブ復元＆Admin誤操作解除','Rollback Save & Batal Admin'],
-      ['Restore an earlier snapshot (PRE-ADMIN checkpoints are saved automatically before Admin funds apply), create manual Save Points, or use Clean Shop / Undo Admin to keep 100% of your vocab progress while resetting accidental shop purchases.',
-       '「03 / セーブ復元」から以前のスナップショット（Admin有効化直前の自動保存 PRE-ADMIN を含む）へ復元、手動セーブポイント作成、または学習進捗を保ったままショップ／Admin状態だけの初期化が可能です。',
-       'Lewat panel 03 / ROLLBACK SAVE kamu bisa memulihkan snapshot lama (termasuk checkpoint otomatis PRE-ADMIN sebelum mengaktifkan kode Admin), membuat titik save manual, atau membersihkan item Shop & koin Admin tanpa menghapus progres belajarmu!'],
+    S('#btn-vlang-en',
+      ['Main Vocabulary Language (ID / EN)','メイン単語言語 (ID / EN)','Bahasa Kosakata Utama (ID / EN)'],
+      ['Switch built-in N5–N1 vocabulary meanings between Indonesian (ID) and English (EN) independently of the UI interface language.',
+       'UI表示言語とは独立して、組み込み単語（N5〜N1）の意味をインドネシア語（ID）と英語（EN）で切り替えられます。',
+       'Ubah bahasa arti kosakata bawaan N5–N1 antara Indonesia (ID) dan Inggris (EN), terpisah dari bahasa antarmuka (UI).'],
       HOWTO,{act:ensureSettingsTab})
   ],needProfile);
 

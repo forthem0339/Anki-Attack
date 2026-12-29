@@ -196,9 +196,11 @@ function wordMatchesQuery(w, q){
   let wk=(w.kanji||'').toLowerCase();
   let wh=(w.hira||'').toLowerCase();
   let wa=(w.arti||'').toLowerCase();
+  let waId=(w.artiId||'').toLowerCase();
+  let waEn=(w.artiEn||'').toLowerCase();
   let we=(w.expl||'').toLowerCase();
 
-  if(wk.includes(q) || wh.includes(q) || wa.includes(q) || we.includes(q)) return true;
+  if(wk.includes(q) || wh.includes(q) || wa.includes(q) || waId.includes(q) || waEn.includes(q) || we.includes(q)) return true;
   if(qHira!==q && (wk.includes(qHira) || wh.includes(qHira))) return true;
 
   if(/[a-z]/.test(q)){

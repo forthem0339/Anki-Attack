@@ -44,15 +44,7 @@ function _htTopics(isJP){
     {id:'custom',label:'カスタム単語',sub:'グループの作り方',wm:'list',blocks:[
       {t:'steps',items:['「単語リスト確認 (Word List)」を開き、「カスタム」タブへ移動','「＋ 新規作成」でグループ名を付け、含めたい単語にチェックを入れて保存','使いたいグループのスイッチをONにする（複数同時にONも可）','「ゲーム設定」で「カスタム単語」モディファイアをONにすると、有効化したグループの単語だけが出題される']}]},
     {id:'ach',label:'実績・ミッション',sub:'進捗の確認',wm:'target',blocks:[
-      {t:'text',text:'メインメニューの <b>「デイリーミッション」</b> から実績一覧とデイリーミッションをまとめて確認できる。プレイするたびに自動で進捗が記録され、条件を達成すると通知が表示される。'}]},
-    {id:'rollback',label:'セーブ復元',sub:'ロールバック / Admin解除',wm:'rollback',blocks:[
-      {t:'text',text:'誤ってAdminコードを入力したり意図しないショップ購入をした場合でも、<b>設定（SETTINGS）→ 03 / セーブ復元（SAVE ROLLBACK）</b> から安全にやり直せます。'},
-      {t:'steps',items:[
-        'Adminモード起動時は自動で <b>PRE-ADMIN</b> スナップショットがピン留め保存されます',
-        '起動時（BOOT）・セッション終了時（AUTO）・手動ボタン（＋セーブポイント）で最大8件まで履歴を保持',
-        'Admin使用後にスナップショットが無かった場合は <b>ショップリセット / ADMIN解除</b> を押すと、学習データ・XP・記録を100%残したままショップ状態とコインだけを正常値に戻せます'
-      ]},
-      {t:'note',text:'※ ロールバック実行直前にも自動で PRE-ROLLBACK チェックポイントが作られるため、やり直しも可能です。'}]}
+      {t:'text',text:'メインメニューの <b>「デイリーミッション」</b> から実績一覧とデイリーミッションをまとめて確認できる。プレイするたびに自動で進捗が記録され、条件を達成すると通知が表示される。'}]}
   ]:appLang==='id'?[
     {id:'profile',label:'PROFIL',sub:'Cara membuatnya',wm:'user',blocks:[
       {t:'steps',items:['Dari menu utama ketuk <b>"Mulai Game"</b>','Ketik nama di kolom <b>"Profile Designation"</b>','Impor kosakata lewat file CSV atau tempel teks di kotak bawah','Tekan <b>"Import"</b> — profil langsung siap!']}]},
@@ -81,15 +73,7 @@ function _htTopics(isJP){
     {id:'custom',label:'GRUP KUSTOM',sub:'Buat set sendiri',wm:'list',blocks:[
       {t:'steps',items:['Buka "Word List" lalu pindah ke tab "CUSTOM"','Ketuk "+ New" untuk menamai grup & centang kata yang diinginkan','Nyalakan sakelar grup yang ingin dimainkan','Aktifkan modifier "Custom Kotoba" di Game Settings']}]},
     {id:'ach',label:'PROGRES',sub:'Misi & pencapaian',wm:'target',blocks:[
-      {t:'text',text:'Ketuk <b>"Daily Mission"</b> di menu utama untuk memantau Achievement & Misi Harian. Semua pencapaian memberi hadiah XP <b>dan</b> Koin.'}]},
-    {id:'rollback',label:'ROLLBACK SAVE',sub:'Batal Admin & Pembelian',wm:'rollback',blocks:[
-      {t:'text',text:'Tidak sengaja menyalakan mode <b>Admin</b> atau membeli item yang tidak diinginkan? Buka <b>Pengaturan → 03 / ROLLBACK SAVE</b> untuk memulihkan kondisi sebelumnya.'},
-      {t:'steps',items:[
-        'Setiap kode Admin dimasukkan, sistem otomatis mengunci snapshot <b>PRE-ADMIN</b> terlebih dahulu',
-        'Snapshot otomatis juga dibuat saat buka app (BOOT), selesai sesi (AUTO), atau lewat tombol <b>+ TITIK SAVE</b> (maks. 8 slot)',
-        'Jika terlanjur memakai Admin sebelum fitur ini ada, pakai tombol <b>BERSIHKAN SHOP / BATAL ADMIN</b>: progres kosakata, XP, level, histori & Study Plan tetap 100% utuh, hanya Shop & koin yang dibersihkan!'
-      ]},
-      {t:'note',text:'※ Sebelum rollback dijalankan, sistem juga membuat snapshot PRE-ROLLBACK agar bisa dibatalkan lagi.'}]}
+      {t:'text',text:'Ketuk <b>"Daily Mission"</b> di menu utama untuk memantau Achievement & Misi Harian. Semua pencapaian memberi hadiah XP <b>dan</b> Koin.'}]}
   ]:[
     {id:'profile',label:'PROFILE',sub:'How to create one',wm:'user',blocks:[
       {t:'steps',items:['From the main menu tap <b>"Start Game"</b>','Type a name in the <b>"Profile Designation"</b> field','Import vocabulary via CSV file or paste text in the box below','Hit <b>"Import"</b> — your profile is ready!']}]},
@@ -119,15 +103,7 @@ function _htTopics(isJP){
     {id:'custom',label:'CUSTOM GROUP',sub:'Build your own set',wm:'list',blocks:[
       {t:'steps',items:['Open "Word List" (Word List) and switch to the "CUSTOM" tab','Tap "+ New" to name a group and check off the words you want, then save','Switch ON any group(s) you want active (multiple can be active at once)','Enable the "Custom Kotoba" modifier in Game Settings so only those words get played']}]},
     {id:'ach',label:'PROGRESS',sub:'Missions & achievements',wm:'target',blocks:[
-      {t:'text',text:'Tap <b>"Daily Mission"</b> from the main menu to see the full achievement list and your daily missions in one place. Progress is tracked automatically as you play, and you get a toast the moment you unlock something. Every achievement needs at least 10 hours of real play time, and each one pays XP <b>and</b> coins. Bars with a ⏱ mark mean the goal is done but the play-time floor is not reached yet.'}]},
-    {id:'rollback',label:'SAVE ROLLBACK',sub:'Undo Admin & Purchases',wm:'rollback',blocks:[
-      {t:'text',text:'Accidentally unlocked <b>Admin</b> funds or bought items by mistake? Open <b>Settings → 03 / SAVE ROLLBACK</b> to jump back cleanly without losing your learning data.'},
-      {t:'steps',items:[
-        'Enabling Admin mode automatically pins a <b>PRE-ADMIN</b> snapshot right before funds are added',
-        'Up to 8 encrypted checkpoints (BOOT, AUTO after sessions, or manual <b>+ SAVE POINT</b>) are stored safely',
-        'If Admin was used before snapshots existed, use <b>CLEAN SHOP / UNDO ADMIN</b>: keeps 100% of your vocab progress, XP, level, history & Study Plans while resetting only Shop items & Admin coins'
-      ]},
-      {t:'note',text:'※ Every rollback also saves a PRE-ROLLBACK snapshot first so even a restore can be undone.'}]}
+      {t:'text',text:'Tap <b>"Daily Mission"</b> from the main menu to see the full achievement list and your daily missions in one place. Progress is tracked automatically as you play, and you get a toast the moment you unlock something. Every achievement needs at least 10 hours of real play time, and each one pays XP <b>and</b> coins. Bars with a ⏱ mark mean the goal is done but the play-time floor is not reached yet.'}]}
   ];
 }
 
@@ -154,37 +130,6 @@ function _htRender(){
       <div class="mm-ctl-f"><span>${lo}</span><span>${hi}</span></div>${extra||''}
     </div>`;
 
-  let rbSlots=(typeof getRollbackSlots==='function')?getRollbackSlots():[];
-  const rbReasonMeta=(r)=>{
-    if(r==='pre_admin')    return {cls:'adm',  txt:'PRE-ADMIN'};
-    if(r==='manual')       return {cls:'man',  txt:L3('MANUAL','手動','MANUAL')};
-    if(r==='pre_rollback') return {cls:'prev', txt:L3('BEFORE ROLLBACK','復元前','SEBELUM ROLLBACK')};
-    if(r==='auto')         return {cls:'auto', txt:L3('AUTO SESSION','自動・対戦後','OTOMATIS')};
-    return {cls:'boot', txt:'BOOT'};
-  };
-  const rbFmtTs=(ts)=>{
-    try{
-      let d=new Date(ts||0);
-      if(isNaN(d.getTime())) return '—';
-      let p=n=>String(n).padStart(2,'0');
-      return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-    }catch(e){ return '—'; }
-  };
-  let rbRowsHtml=rbSlots.length?rbSlots.map(sl=>{
-    let m=sl.meta||{}, rm=rbReasonMeta(sl.reason);
-    let coinsTxt=(m.coins>=99999999)?'999M+ (ADM)':fmtNum(m.coins||0);
-    return `<div class="rb-row">
-      <div class="rb-info">
-        <div class="rb-top"><span class="rb-tag ${rm.cls}">${rm.txt}</span><span class="rb-ts">${rbFmtTs(sl.ts)}</span></div>
-        <div class="rb-meta">LV.${m.level||0} · ${coinsTxt} 🪙 · ${m.ownedItems||0} ${L3('ITEMS','個','ITEM')}</div>
-      </div>
-      <div class="rb-btns">
-        <button type="button" class="rb-act" data-rb-restore="${sl.id}">${L3('RESTORE','復元','PULIHKAN')}</button>
-        <button type="button" class="rb-del" data-rb-del="${sl.id}" aria-label="${L3('Delete snapshot','削除','Hapus')}">✕</button>
-      </div>
-    </div>`;
-  }).join(''):`<div class="mm-empty" style="padding:10px 0;">${L3('No snapshots yet. Tap + SAVE POINT above to record one.','スナップショットはまだありません。上のボタンで作成できます。','Belum ada titik save. Ketuk + TITIK SAVE di atas untuk membuat cadangan.')}</div>`;
-
   let wdCount=(typeof widgetDailyCount==='number')?widgetDailyCount:20;
   let widgetHtml=ipSec('03',L3('DAILY WIDGET (2×2)','デイリーウィジェット (2×2)','WIDGET HARIAN (2×2)'),wdCount+' '+L3('KOTOBA','語','KOTOBA'))
     +`<div class="mm-panel mm-ctl">
@@ -194,15 +139,18 @@ function _htRender(){
       <div class="mm-note2" style="margin:6px 0 0;">${L3('2×2 Android home widget plays mastered Kanji → Hiragana words daily & silently syncs XP + Coins into the app.','2×2 ホーム画面ウィジェットで習得済み漢字→ひらがなを出題し、XPとコインを静かに同期します。','Widget layar utama 2×2 memutar kotoba Mastered (Kanji → Hiragana) setiap hari & otomatis menyinkronkan XP + Koin ke dalam game.')}</div>
     </div>`;
 
-  let rollbackHtml=ipSec('04',L3('SAVE ROLLBACK','セーブ復元','ROLLBACK SAVE'),`${rbSlots.length}/8`)
-    +`<div id="rollback-panel" class="mm-panel rb-panel">
-      <div class="mm-note2" style="margin:0 0 8px;">${L3('Restore an earlier checkpoint (including automatic PRE-ADMIN snapshots) or cleanly undo Admin shop funds/items without erasing vocab progress.','以前の状態（Admin起動直前の自動バックアップ含む）へ復元、または学習進捗を残したままショップ・Admin状態だけ初期化できます。','Kembalikan save ke titik sebelumnya (termasuk backup otomatis PRE-ADMIN), atau bersihkan status Admin/Shop tanpa menghapus progres belajar.')}</div>
-      <div class="rb-actions">
-        <button type="button" id="btn-rb-save" class="mm-btn dark st-sm">+ ${L3('SAVE POINT','セーブポイント作成','TITIK SAVE')}</button>
-        <button type="button" id="btn-rb-clean-admin" class="mm-btn ghost st-sm">↺ ${L3('CLEAN SHOP / UNDO ADMIN','ショップ初期化 / ADMIN解除','BERSIHKAN SHOP / BATAL ADMIN')}</button>
-        <button type="button" id="btn-rb-backup" class="mm-btn ghost st-sm">↗ ${L3('BACKUP FILE','バックアップファイル','FILE BACKUP')}</button>
+  let vLang=(typeof vocabLang==='string'&&vocabLang==='en')?'en':'id';
+  let vocabLangHtml=ipSec('04',L3('MAIN VOCABULARY LANGUAGE','メイン単語の言語','BAHASA KOSAKATA UTAMA'),vLang.toUpperCase())
+    +`<div class="mm-panel">
+      <div class="mm-seg" role="group" style="width:100%;display:flex;margin-bottom:8px;">
+        <button type="button" id="btn-vlang-id" class="${vLang==='id'?'on':''}" style="flex:1;">INDONESIA (ID)</button>
+        <button type="button" id="btn-vlang-en" class="${vLang==='en'?'on':''}" style="flex:1;">ENGLISH (EN)</button>
       </div>
-      <div class="rb-list">${rbRowsHtml}</div>
+      <div class="mm-note2" style="margin:0;">${L3(
+        'Sets the meaning language for built-in N5–N1 vocabulary during gameplay & word lists. Separate from the UI interface language.',
+        '組み込み単語（N5〜N1）の意味・出題言語を切り替えます。UI表示言語とは独立して設定できます。',
+        'Mengatur bahasa arti kosakata bawaan N5–N1 saat bermain & di daftar kata. Terpisah dari bahasa antarmuka (UI).'
+      )}</div>
     </div>`;
 
   let settingsHtml=ipSec('01',L3('SOUND','サウンド','SUARA'))
@@ -213,7 +161,7 @@ function _htRender(){
         `<div id="font-preview" class="mm-fprev" style="font-size:${Math.round(fontScale*16)}px;">ANKI ATTACK — ${L3('Preview','プレビュー','Pratinjau')}</div>`)
     +`<button id="btn-settings-reset" class="mm-btn ghost" style="margin-top:6px;">↺ ${L3('RESET TO DEFAULT','デフォルトに戻す','KEMBALIKAN KE DEFAULT')}</button>`
     +widgetHtml
-    +rollbackHtml;
+    +vocabLangHtml;
 
   /* ══════════ GUIDE ══════════ */
   let topics=_htTopics(isJP);
@@ -286,61 +234,15 @@ function _htRender(){
       if(typeof syncAndroidWidgetPool==='function') syncAndroidWidgetPool();
       _htRender();
     });
-    let rbSave=document.getElementById('btn-rb-save');
-    if(rbSave) rbSave.addEventListener('click',()=>{
-      if(typeof createRollbackSnapshot==='function'){
-        let sl=createRollbackSnapshot('manual',{});
-        if(typeof _bkToast==='function') _bkToast(sl?('✓ '+L3('SAVE POINT CREATED','セーブポイント作成完了','TITIK SAVE DIBUAT')):'⚠ '+L3('FAILED TO SAVE','作成に失敗しました','GAGAL MEMBUAT SAVE'),sl?'':'err');
+    const bindVLang=(id,lang)=>{
+      let b=document.getElementById(id); if(!b) return;
+      b.addEventListener('click',()=>{
+        if(typeof setVocabLang==='function') setVocabLang(lang);
+        if(typeof _bkToast==='function') _bkToast('✓ '+L3('MAIN VOCAB: ','単語言語: ','KOSAKATA UTAMA: ')+(lang==='en'?'ENGLISH (EN)':'INDONESIA (ID)'));
         _htRender();
-      }
-    });
-    let rbClean=document.getElementById('btn-rb-clean-admin');
-    if(rbClean) rbClean.addEventListener('click',()=>{
-      let estCoins=(typeof getCleanAdminRestoreCoins==='function')?getCleanAdminRestoreCoins():0;
-      ipConfirm({
-        title:L3('CLEAN SHOP / UNDO ADMIN','ショップ初期化 / ADMIN解除','BERSIHKAN SHOP / BATAL ADMIN'),
-        sub:L3('KEEP STUDY PROGRESS','学習進捗は維持','PROGRES BELAJAR TETAP AMAN'),
-        body:`<div class="bk-rw"><span>${L3('KEPT 100%','完全保持','TETAP UTUH')}</span><b>${L3('Vocab, XP, LV, Streaks & Plans','単語・XP・LV・記録・プラン','Kosakata, XP, LV, Histori & Plan')}</b></div>`
-          +`<div class="bk-rw"><span>${L3('RESET','初期化','DIRESET')}</span><b>${L3('Weapons, Effects, Upgrades & Gacha','武器・効果・強化・ガチャ','Senjata, Efek, Upgrade & Gacha')}</b></div>`
-          +`<div class="bk-rw"><span>${L3('ESTIMATED COINS','再計算コイン','KOIN NORMAL')}</span><b>${fmtNum(estCoins)} 🪙</b></div>`,
-        warn:L3('A safety PRE-ROLLBACK snapshot will be created before cleaning.','実行前に復元用チェックポイント(PRE-ROLLBACK)を自動作成します。','Snapshot pengaman PRE-ROLLBACK otomatis dibuat sebelum dibersihkan.'),
-        ok:L3('CLEAN NOW','初期化する','BERSIHKAN'),
-        danger:true,
-        onOk:()=>{
-          if(typeof cleanAdminShopReset==='function'){
-            let res=cleanAdminShopReset();
-            if(res>=0&&typeof _bkToast==='function') _bkToast('✓ '+L3('SHOP CLEANED · ','初期化完了 · ')+fmtNum(res)+' 🪙');
-            _htRender();
-          }
-        }
       });
-    });
-    let rbBackup=document.getElementById('btn-rb-backup');
-    if(rbBackup) rbBackup.addEventListener('click',()=>{ if(typeof renderShare==='function') renderShare(); });
-    document.querySelectorAll('[data-rb-restore]').forEach(btn=>btn.addEventListener('click',()=>{
-      let id=btn.getAttribute('data-rb-restore');
-      let sl=rbSlots.find(x=>x.id===id); if(!sl) return;
-      let m=sl.meta||{}, rm=rbReasonMeta(sl.reason);
-      ipConfirm({
-        title:L3('RESTORE SNAPSHOT','スナップショット復元','PULIHKAN SAVE'),
-        sub:rm.txt+' · '+rbFmtTs(sl.ts),
-        body:`<div class="bk-rw"><span>${L3('CURRENT','現在','SAAT INI')}</span><b>LV.${globalStats.level||0} · ${fmtNum(shopData.coins||0)} 🪙</b></div>`
-          +`<div class="bk-rw"><span>${L3('TARGET SAVE','復元先','TARGET SAVE')}</span><b>LV.${m.level||0} · ${fmtNum(m.coins||0)} 🪙 · ${m.ownedItems||0} ${L3('ITEMS','個','ITEM')}</b></div>`,
-        warn:L3('Current state is backed up as PRE-ROLLBACK before restoring.','復元直前に現在の状態も PRE-ROLLBACK として自動保存されます。','Kondisi saat ini otomatis dicadangkan sebagai PRE-ROLLBACK sebelum dipulihkan.'),
-        ok:L3('RESTORE','復元する','PULIHKAN'),
-        onOk:()=>{
-          if(typeof restoreRollbackSnapshot==='function'&&restoreRollbackSnapshot(id)){
-            if(typeof _bkToast==='function') _bkToast('✓ '+L3('ROLLBACK COMPLETE','ロールバック完了','ROLLBACK SELESAI'));
-            _htRender();
-          } else if(typeof _bkToast==='function'){
-            _bkToast('⚠ '+L3('ROLLBACK FAILED','復元に失敗しました','ROLLBACK GAGAL'),'err');
-          }
-        }
-      });
-    }));
-    document.querySelectorAll('[data-rb-del]').forEach(btn=>btn.addEventListener('click',()=>{
-      let id=btn.getAttribute('data-rb-del');
-      if(typeof deleteRollbackSnapshot==='function'){ deleteRollbackSnapshot(id); _htRender(); }
-    }));
+    };
+    bindVLang('btn-vlang-id','id');
+    bindVLang('btn-vlang-en','en');
   }
 }

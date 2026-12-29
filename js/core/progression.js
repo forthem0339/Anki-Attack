@@ -38,7 +38,9 @@ function _doResetAllProgress(){
   resetCount=0;currentProfile=null;words=[];
   wordProgress={};builtinMeta={};buildBuiltinProfiles();localStorage.setItem('vocabV3','1'); // reset = mulai dari kosakata bawaan yang bersih
   shopData={coins:0,ownedEffects:["highlight"],activeEffect:"highlight",ownedSpecialEffects:[],specialEffectOn:false,activeSpecialEffect:"ascend",specialEffectsOn:{}};
-  saveAll();
+  if(typeof saveAllNow==='function') saveAllNow(); else saveAll();
+  if(typeof resetAllSaveSlots==='function'){ resetAllSaveSlots(); }
+  else if(typeof initSaveSlots==='function'){ initSaveSlots(); }
   if(typeof _bkToast==='function') _bkToast('✓ '+(appLang==='jp'?'データをリセットしました。':'ALL PROGRESS DATA RESET'));
   renderMenu();
 }

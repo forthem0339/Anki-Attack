@@ -84,15 +84,15 @@ const TT_TOPICS=[
       pts:['Wizard Study Plan: Atur target profil, kuota harian & jadwal Ujian Mingguan/Akhir di kalender','Trofi Kelulusan: Tuntaskan Ujian Akhir untuk mengoleksi pencapaian permanen','Misi Harian & Daily Review Priority: Raih Koin & Diamond sambil melatih kata terlemah (SRS)','Pangkat (Lv 1–500 Apex), Achievements & Prestige reset untuk bonus pengali permanen']}},
 
   {id:'tools',wm:'book',
-    en:{t:'VOCAB DB, ANALYST, BACKUP & ROLLBACK',where:'TOOLS ▸ DATABASE · ANALYST · BACKUP · SETTINGS',
-      d:'Search and annotate every word, diagnose weak groups in Benkyou Analyst, back up save data, tune settings, and rollback accidental Admin/shop purchases.',
-      pts:['Vocab Database & Benkyou Analyst: Search/edit notes, tag ★ marks, rank weakest groups & train them','Session History & Backup: Review battle logs and export/import .ktb / .json backups anytime','Settings (Audio & Scale): Fine-tune SFX volume, UI Scale (80–140%) & Font Size preview','Save Rollback & Undo Admin: Restore PRE-ADMIN / Manual checkpoints or clean Shop without losing study progress']},
-    jp:{t:'単語DB・分析・保存・ロールバック',where:'ツール ▸ DB · 分析 · バックアップ · 設定',
-      d:'単語の検索とメモ編集、弱点分析、データ保存／復元、音量や表示スケール調整、Admin誤操作のロールバックまで解説します。',
-      pts:['単語DB＆勉強アナリスト：検索・解説メモ編集・マーク付与＆弱点グループの自動分析','履歴＆バックアップ：過去の戦闘記録と .ktb / .json ファイルによる完全バックアップ／復元','設定（音量＆拡大率）：効果音ボリューム、UIスケール(80〜140%)、フォントサイズ調整','セーブ復元＆Admin解除：PRE-ADMIN自動保存への復元や、学習データを残したショップ初期化が可能']},
-    indo:{t:'VOCAB DB, ANALYST, BACKUP & ROLLBACK',where:'ALAT ▸ DATABASE · ANALYST · BACKUP · PENGATURAN',
-      d:'Cari & catat kosakata, analisis grup terlemah, amankan backup, atur audio/UI, hingga rollback save atau batalkan pembelian Admin.',
-      pts:['Vocab Database & Benkyou Analyst: Edit catatan/mark ★ serta ranking grup dengan error tertinggi','Session History & Backup: Pantau log tempur dan ekspor/impor file .ktb / .json kapan saja','Settings (Audio & Skala): Atur volume SFX, UI Scale (80–140%) & pratinjau Ukuran Font','Save Rollback & Batal Admin: Pulihkan checkpoint PRE-ADMIN/Manual atau bersihkan Shop tanpa menghapus progres belajar']}}
+    en:{t:'VOCAB DB, ANALYST, ACCOUNT & SETTINGS',where:'TOOLS ▸ DATABASE · ANALYST · ACCOUNT · SETTINGS',
+      d:'Search and annotate every word, diagnose weak groups in Benkyou Analyst, manage your Google account & 3 save slots, and tune audio, display & vocab language.',
+      pts:['Vocab Database & Benkyou Analyst: Search/edit notes, tag ★ marks, rank weakest groups & train them','Session History & Account Management: Google Drive sync, 3 save slots, auto-save timer & offline .ktb import/export per slot','Settings (Audio & Scale): Fine-tune SFX volume, UI Scale (80–140%) & Font Size preview','Main Vocabulary Language: Switch N5–N1 meanings between Indonesian (ID) and English (EN) independently of the UI language']},
+    jp:{t:'単語DB・分析・アカウント管理・設定',where:'ツール ▸ DB · 分析 · アカウント管理 · 設定',
+      d:'単語の検索とメモ編集、弱点分析、Google連携＆3つのセーブスロット管理、音量・表示スケール・単語言語の調整を解説します。',
+      pts:['単語DB＆勉強アナリスト：検索・解説メモ編集・マーク付与＆弱点グループの自動分析','履歴＆アカウント管理：Googleドライブ同期・3セーブスロット・自動保存・スロット別 .ktb 入出力','設定（音量＆拡大率）：効果音ボリューム、UIスケール(80〜140%)、フォントサイズ調整','メイン単語言語：UI言語とは独立して、N5〜N1の意味をインドネシア語(ID)／英語(EN)で切替可能']},
+    indo:{t:'VOCAB DB, ANALYST, AKUN & PENGATURAN',where:'ALAT ▸ DATABASE · ANALYST · AKUN · PENGATURAN',
+      d:'Cari & catat kosakata, analisis grup terlemah, kelola akun Google & 3 save slot, serta atur audio, tampilan & bahasa kosakata utama.',
+      pts:['Vocab Database & Benkyou Analyst: Edit catatan/mark ★ serta ranking grup dengan error tertinggi','Session History & Manajemen Akun: Sinkron Google Drive, 3 save slot, auto-save & impor/ekspor .ktb per slot','Settings (Audio & Skala): Atur volume SFX, UI Scale (80–140%) & pratinjau Ukuran Font','Bahasa Kosakata Utama: Ubah arti kosakata N5–N1 antara Indonesia (ID) & Inggris (EN) terpisah dari bahasa antarmuka']}}
 ];
 
 function ttOpenBtnHtml(id,hero){

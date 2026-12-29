@@ -220,7 +220,9 @@ let _customAmt=10;
 let dailyProgress={correct:0,sessions:0,combo:0,noerror:0};
 let sessionHistory=lsGet("sessionHistory", []);
 let appLang=lsGet("appLang","jp");
+let vocabLang=lsGet("vocabLang","id"); if(vocabLang!=="en"&&vocabLang!=="id") vocabLang="id"; // bahasa arti kosakata bawaan (terpisah dari bahasa UI)
 let exportSaveLocation=lsGet("exportSaveLocation","ask"); // 'ask' = open native share/save picker each time, 'documents' = always save straight to the Documents folder
+let autoSaveIntervalMin=Math.max(0,Math.min(60,lsGet("autoSaveIntervalMin",5))); // 0 = OFF, else minutes (3, 5, 10, 15, 30)
 let sfxVolume=Math.max(0,Math.min(1,lsGet("sfxVolume",0.8)));   // 0.0 – 1.0
 let uiScale=Math.max(0.8,Math.min(1.4,lsGet("uiScale",1.0)));   // 0.8 – 1.4
 let fontScale=Math.max(0.8,Math.min(1.4,lsGet("fontScale",1.0))); // 0.8 – 1.4

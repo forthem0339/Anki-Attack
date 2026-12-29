@@ -43,7 +43,7 @@ function renderMenu(){
     mmToolTile({id:'btn-benkyou-analyst',icon:'analyst',label:mmT('analyst'),sub:mmT('analystSub')}),
     mmToolTile({action:'renderKotoba',icon:'book',label:mmT('vocab'),sub:mmT('vocabSub')}),
     isAdv?mmToolTile({action:'renderHistory',icon:'clock',label:mmT('history'),sub:mmT('historySub')}):'',
-    mmToolTile({action:'renderShare',icon:'backup',label:mmT('backup'),sub:mmT('backupSub')})
+    mmToolTile({action:'renderShare',icon:'account',label:mmT('backup'),sub:mmT('backupSub')})
   ].join('');
 
   let exitHtml=HAS_CAPACITOR?`<div class="mm-exitrow"><button id="btn-exit-app" class="mm-exit" aria-label="${mmT('exit')}"><span>${mmT('exit')}</span>${mmIcon('exit')}</button></div>`:'';
@@ -87,7 +87,7 @@ function renderMenu(){
     </div>
     <div class="mm-home-foot">
       ${exitHtml}
-      <div class="mm-foot"><span>ANKI ATTACK</span><span>VERSION 3.7</span><span>+</span></div>
+      <div class="mm-foot"><span>ANKI ATTACK</span><span><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">PRIVACY</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">TERMS</a></span><span>V3.8</span></div>
       <div class="mm-ticker">// ANKI ATTACK // TRAINING ACTIVE // ${globalStats.grindDays} DAY STREAK //</div>
     </div>
   </div></div>`;

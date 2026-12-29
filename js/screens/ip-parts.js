@@ -75,7 +75,7 @@ function ipHeader(o){
 
 /* Footer protokol + ticker, sama seperti menu */
 function ipFooter(tickerText){
-  return `<div class="mm-foot"><span>ANKI ATTACK</span><span>VERSION 3.7</span><span>+</span></div>
+  return `<div class="mm-foot"><span>ANKI ATTACK</span><span>VERSION 3.8</span><span>+</span></div>
     <div class="mm-ticker">// ${tickerText||'TRAINING PROTOCOL ACTIVE'} //</div>`;
 }
 
@@ -516,4 +516,136 @@ function ipSearchModal(o){
   ov.querySelector('#ip-sm-close').addEventListener('click',close);
   ov.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
   setTimeout(()=>{ inp.focus(); },80);
+}
+
+/* ══ POPUP PANDUAN FORMAT IMPOR KOTOBA (dipakai Manage New Group, Manage Kotoba & Profile Import) ══ */
+function openFormatGuideModal(){
+  if(document.getElementById('format-guide-overlay')) return;
+  const isJP=appLang==='jp', L=L3;
+  const sampleFull=[
+    'kanji,furigana,arti,penjelasan,grub_kanji,jenis,kode_mirip',
+    '先生,せんせい,"guru, dosen",Dipakai memanggil guru/dokter; bukan untuk profesi sendiri,n5,kb,SP090',
+    '教師,きょうし,"guru, pengajar",Menyebut profesi guru di sekolah,n5,kb,SP090',
+    '食べる,たべる,makan,Kata kerja golongan 2 (ichidan),n5,kk,',
+    '早い,はやい,cepat,Menunjukkan waktu atau kecepatan awal,n5,ks,SP012'
+  ].join('\n');
+  const sampleShort=[
+    '日本語,にほんご,bahasa Jepang',
+    '学校,がっこう,sekolah',
+    '友達,ともだち,teman'
+  ].join('\n');
+
+  const cols=[
+    {n:'1',k:'kanji',req:true,t:L('KANJI / WORD','漢字 / 単語','KANJI / KATA'),
+      d:L('Main question text shown during gameplay. Required on every row.',
+          '出題時に大きく表示される語句。すべての行で必須です。',
+          'Teks utama yang muncul sebagai soal di dalam game. Wajib di setiap baris.')},
+    {n:'2',k:'furigana',req:true,t:L('FURIGANA / READING','ひらがな / 読み','FURIGANA / BACAAN'),
+      d:L('Hiragana reading used for Kanji→Reading quiz and search (romaji search also works).',
+          '読みクイズ・検索に使うひらがな。ローマ字検索にも対応します。',
+          'Bacaan hiragana untuk kuis Kanji→Bacaan & pencarian (pencarian romaji ikut didukung).')},
+    {n:'3',k:'arti',req:true,t:L('MEANING','意味','ARTI'),
+      d:L('Translation shown/asked in Meaning quiz. If it contains commas, wrap it in quotes: "teacher, lecturer".',
+          '意味クイズで出題・表示。カンマを含む場合は "teacher, lecturer" のように引用符で囲みます。',
+          'Arti kata untuk kuis & petunjuk. Jika mengandung koma, bungkus tanda kutip: "guru, dosen".')},
+    {n:'4',k:'penjelasan',req:false,t:L('EXPLANATION / NOTE','解説 / メモ','PENJELASAN / CATATAN'),
+      d:L('Hidden note box inside gameplay (tap to reveal). Also editable anytime with the EDIT button in-game.',
+          'プレイ画面の折りたたみ解説欄に表示（タップで開く）。ゲーム内の EDIT からいつでも編集できます。',
+          'Isi kotak catatan di dalam game (ketuk untuk membuka). Bisa diedit kapan saja lewat tombol EDIT.')},
+    {n:'5',k:'grub_kanji',req:false,t:L('LEVEL / GROUP TAG','レベル / グループ','LEVEL / GRUB'),
+      d:L('Shown as the dark badge chip (e.g. n5, n4, bab1, custom). Great for tagging source chapter or JLPT level.',
+          'バッジ表示されるレベル／分類タグ（例：n5, n4, 第1課）。出典やレベル管理に便利です。',
+          'Tampil sebagai lencana kotak gelap (cth: n5, n4, bab1). Cocok untuk menandai bab atau level JLPT.')},
+    {n:'6',k:'jenis',req:false,t:L('WORD TYPE (POS)','品詞 (POS)','JENIS KATA (POS)'),
+      d:L('Colored chip & filter tag. Combine multiple types using + (e.g. kb+kk).',
+          '色付きチップ＆絞り込みタグ。+ で複数指定可能（例：kb+kk）。',
+          'Chip berwarna & filter di daftar kata. Bisa digabung dengan + (cth: kb+kk).')},
+    {n:'7',k:'kode_mirip',req:false,t:L('SIMILAR CODE','似た語コード','KODE MIRIP'),
+      d:L('Words sharing the exact same code (e.g. SP090) unlock the purple ≈ button in-game to compare them side by side.',
+          '同じコード（例：SP090）を持つ単語同士が紐づき、ゲーム中に紫色の ≈ 比較ボタンが表示されます。',
+          'Kata dengan kode sama (cth: SP090) akan terhubung dan memunculkan tombol ungu ≈ di game untuk perbandingan.')}
+  ];
+
+  const posList=[
+    ['kk',L('Verb','動詞','Kata Kerja'),'#e8a838'],
+    ['kb',L('Noun','名詞','Kata Benda'),'#3a9ad0'],
+    ['ks',L('Adjective','形容詞','Kata Sifat'),'#3a9a5c'],
+    ['kket',L('Adverb','副詞','Kata Keterangan'),'#9c55d0'],
+    ['ksb',L('Conjunction','接続詞','Kata Sambung'),'#d06a9c'],
+    ['ung',L('Expression','表現','Ungkapan'),'#c98a3a'],
+    ['hit',L('Counter','助数詞','Hitungan'),'#4ab8b0']
+  ];
+
+  const tips=[
+    L('Auto delimiter detection: comma (,), semicolon (;) from Excel ID/EU, or Tab copy-paste from Excel / Google Sheets.',
+      '区切り文字は自動判定：カンマ (,)、セミコロン (;)、Excel/スプレッドシートからのタブ区切りに対応。',
+      'Pemisah otomatis terdeteksi: koma (,), titik koma (;) dari Excel, atau Tab hasil salin langsung dari Excel / Google Sheets.'),
+    L('Header row is optional — if you include it, column order can even be customized automatically.',
+      '1行目のヘッダーは任意です。ヘッダーを入れると列順も自動で認識します。',
+      'Baris header bersifat opsional — jika ditulis, urutan kolom akan otomatis dikenali oleh sistem.'),
+    L('Duplicate kanji + reading inside the same import are merged cleanly (POS tags & notes combined).',
+      '同一インポート内の重複（同じ漢字＋読み）は自動マージされ、品詞や解説も統合されます。',
+      'Kata dengan kanji + bacaan sama dalam satu impor otomatis digabung (jenis & catatan disatukan).')
+  ];
+
+  let ov=document.createElement('div');
+  ov.id='format-guide-overlay';
+  ov.className='mm-root kl-ov'+(isJP?' mm-jp':'');
+  ov.innerHTML=`<div class="kl-box fg-box" role="dialog" aria-modal="true" aria-label="${L('Format Guide','形式ガイド','Panduan Format')}">
+    <div class="kl-box-h">
+      <span class="kl-box-t">${L('IMPORT FORMAT','インポート形式','FORMAT IMPOR')}</span>
+      <span class="kl-box-s">CSV / TEXT</span>
+    </div>
+    <div class="fg-scroll">
+      <div class="fg-sec">${L('01 / SHORT FORMAT (MINIMUM 3 COLUMNS)','01 / 基本形式（最低3列）','01 / FORMAT SINGKAT (MINIMAL 3 KOLOM)')}</div>
+      <pre class="fg-code">${ipEsc(sampleShort)}</pre>
+
+      <div class="fg-sec">${L('02 / FULL FORMAT (ALL 7 COLUMNS)','02 / 完全形式（全7列）','02 / FORMAT LENGKAP (7 KOLOM)')}</div>
+      <pre class="fg-code fg-code-full">${ipEsc(sampleFull)}</pre>
+
+      <div class="fg-sec">${L('03 / COLUMN FUNCTIONS','03 / 各列の機能','03 / FUNGSI SETIAP KOLOM')}</div>
+      <div class="fg-cols">
+        ${cols.map(c=>`<div class="fg-col${c.req?' req':''}">
+          <div class="fg-col-h">
+            <em>${c.n}</em><b>${ipEsc(c.k)}</b><span>${ipEsc(c.t)}</span>
+            <i class="mm-chip ${c.req?'cyan':''}">${c.req?L('REQUIRED','必須','WAJIB'):L('OPTIONAL','任意','OPSIONAL')}</i>
+          </div>
+          <p>${ipEsc(c.d)}</p>
+        </div>`).join('')}
+      </div>
+
+      <div class="fg-sec">${L('04 / WORD TYPE CODES (JENIS)','04 / 品詞コード一覧 (jenis)','04 / KODE JENIS KATA (JENIS)')}</div>
+      <div class="fg-pos">
+        ${posList.map(p=>`<span class="fg-pos-it" style="--pc:${p[2]};"><b>${p[0]}</b><i>${ipEsc(p[1])}</i></span>`).join('')}
+      </div>
+
+      <div class="fg-sec">${L('05 / HOW TO USE','05 / 使い方のポイント','05 / CARA PEMAKAIAN')}</div>
+      <ul class="fg-tips">${tips.map(x=>`<li>${ipEsc(x)}</li>`).join('')}</ul>
+    </div>
+    <div class="kl-acts">
+      <button type="button" class="mm-btn dark" id="fg-copy">${ipIcon('file')} ${L('COPY 7-COL EXAMPLE','7列サンプルをコピー','SALIN CONTOH 7 KOLOM')}</button>
+      <button type="button" class="mm-btn ghost" id="fg-close">${L('CLOSE','閉じる','TUTUP')}</button>
+    </div>
+  </div>`;
+
+  let close=_ktModalAttach(ov,'fmtguide');
+  ov.querySelector('#fg-close').addEventListener('click',close);
+  ov.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  ov.querySelector('#fg-copy').addEventListener('click',()=>{
+    const ok=()=>typeof _bkToast==='function'&&_bkToast('✓ '+L('EXAMPLE COPIED','サンプルをコピーしました','CONTOH DISALIN'));
+    const fallback=()=>{ let ta=document.createElement('textarea'); ta.value=sampleFull; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){} ta.remove(); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(sampleFull).then(ok,fallback);
+    else fallback();
+  });
+}
+
+// Global delegation so any screen can place a [data-open-format-guide] button
+if(!window._fgDelegated){
+  window._fgDelegated=true;
+  document.addEventListener('click',function(e){
+    const b=e.target&&e.target.closest&&e.target.closest('[data-open-format-guide]');
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    openFormatGuideModal();
+  });
 }
