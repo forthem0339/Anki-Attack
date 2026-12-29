@@ -173,6 +173,17 @@ function getActiveSaveSlotId() {
   return _normalizeSaveSlotId(getSaveSlotsState().activeSlot);
 }
 
+function findEmptySaveSlotId(excludeId) {
+  const ex = Number(excludeId) || 0;
+  const st = getSaveSlotsState();
+  for (const id of SAVE_SLOT_IDS) {
+    if (id === ex) continue;
+    const s = st.slots[String(id)];
+    if (!s || !s.encoded) return id;
+  }
+  return null;
+}
+
 function setActiveSaveSlotId(slotId) {
   const id = _normalizeSaveSlotId(slotId);
   const st = getSaveSlotsState();
@@ -221,10 +232,24 @@ function saveCurrentToSlot(slotId, opts) {
   if (typeof _buildFullBackupPayload !== 'function' || typeof _encodeData !== 'function') return null;
   try {
     const payload = _buildFullBackupPayload();
-    const encoded = _encodeData(payload);
-    if (!encoded) return null;
     const st = getSaveSlotsState();
     const prev = st.slots[String(id)] || null;
+    if (opts.onlyIfChanged && prev && prev.encoded && typeof _decodeData === 'function'
+      && typeof splitPayloadIntoModules === 'function' && typeof _moduleHashesFromMap === 'function' && typeof _hashesEqual === 'function') {
+      try {
+        const prevDecoded = _decodeData(prev.encoded.trim());
+        if (prevDecoded && typeof prevDecoded === 'object') {
+          const prevHashes = _moduleHashesFromMap(splitPayloadIntoModules(prevDecoded));
+          const nextHashes = _moduleHashesFromMap(splitPayloadIntoModules(payload));
+          if (_hashesEqual(prevHashes, nextHashes)) {
+            _saveSlotDirty = false;
+            return prev;
+          }
+        }
+      } catch (e) {}
+    }
+    const encoded = _encodeData(payload);
+    if (!encoded) return null;
     const isSigned = (typeof isGoogleSignedIn === 'function') ? isGoogleSignedIn() : false;
     const slot = {
       id,

@@ -245,8 +245,10 @@ function _amIsOnScreen(rootEl){
 function _amFmtDelta(res, L){
   let upM=Number(res&&res.uploadedModules)||0, dlM=Number(res&&res.downloadedModules)||0;
   let upB=Number(res&&res.uploadedBytes)||0, dlB=Number(res&&res.downloadedBytes)||0;
+  let mergedCount=(res&&Array.isArray(res.merged))?res.merged.length:0;
   if(upM===0 && dlM===0) return L('0 KB · in sync','0 KB · 同期済','0 KB · sudah sinkron');
   let parts=[];
+  if(mergedCount>0) parts.push(L('AUTO-MERGED','自動統合','AUTO-MERGE'));
   if(upM>0) parts.push(`↑${upM} mod (${Math.max(1,Math.round(upB/1024))} KB)`);
   if(dlM>0) parts.push(`↓${dlM} mod (${Math.max(1,Math.round(dlB/1024))} KB)`);
   return parts.join(' ');
@@ -551,6 +553,11 @@ function _bkRender(){
       _bkNotify('⚠ '+L('Sync failed: ','同期失敗：','Sinkron gagal: ')+(res.error||res.code));
       return;
     }
+    if(res.conflicts&&res.conflicts.length>0){
+      if(_amIsOnScreen(rootEl)) _amShowConflictModal(res.conflicts, rootEl);
+      else _bkToast('⚠ '+L('Drive sync conflict — open Account Management to choose','同期競合があります。アカウント管理で選択してください','Konflik sync Drive — buka Account Management untuk memilih'),'err',true);
+      return;
+    }
     _bkToast(`✓ ${L('SYNCED WITH DRIVE','ドライブ同期完了','SINKRON DRIVE SELESAI')} (${_amFmtDelta(res,L)})`);
     if(!_amIsOnScreen(rootEl)) return;
     _bkPulse(syncBtn);
@@ -828,8 +835,13 @@ function _amShowRemoteFoundModal(remote){
   ov.querySelector('#am-rem-sync').addEventListener('click',async ()=>{
     close();
     let res=await driveSyncAllSlots({ silent:false });
-    if(res.ok) _bkToast(`✓ ${L('SYNCED','同期完了','SINKRON')} (${_amFmtDelta(res,L)})`);
-    else _bkNotify('⚠ '+(res.error||res.code));
+    if(!res.ok){ _bkNotify('⚠ '+(res.error||res.code)); return; }
+    if(res.conflicts&&res.conflicts.length>0){
+      if(_amIsOnScreen(modalRoot)) _amShowConflictModal(res.conflicts, modalRoot);
+      else _bkToast('⚠ '+L('Drive sync conflict — open Account Management to choose','同期競合があります。アカウント管理で選択してください','Konflik sync Drive — buka Account Management untuk memilih'),'err',true);
+      return;
+    }
+    _bkToast(`✓ ${L('SYNCED','同期完了','SINKRON')} (${_amFmtDelta(res,L)})`);
     if(_amIsOnScreen(modalRoot)) _bkRender();
   });
   ov.querySelectorAll('[data-pull-slot]').forEach(btn=>{
@@ -843,6 +855,67 @@ function _amShowRemoteFoundModal(remote){
       if(_amIsOnScreen(modalRoot)) _bkRender();
     });
   });
+}
+
+/* ── Dialog: 3-Way Sync Conflict Resolution ── */
+function _amShowConflictModal(conflicts, rootEl){
+  if(!Array.isArray(conflicts)||!conflicts.length) return;
+  const L=L3, isJP=appLang==='jp';
+  const c=conflicts[0], rest=conflicts.slice(1);
+  const lm=c.localMeta||{}, rm=c.remoteMeta||{};
+  const modChips=(c.conflictKeys||[]).map(k=>`<span class="mm-chip amber">${ipEsc(k)}</span>`).join('');
+  const keepBothBtn=c.backupSlotId
+    ? `<button class="mm-btn ghost" id="am-cf-both">${ipIcon('backup')} <span>${L(`KEEP BOTH (BACKUP → SLOT 0${c.backupSlotId})`,`両方保持（ローカル→スロット0${c.backupSlotId}）`,`SIMPAN KEDUANYA (BACKUP → SLOT 0${c.backupSlotId})`)}</span></button>`
+    : '';
+
+  let ov=document.createElement('div'); ov.className='mm-root kl-ov'+(isJP?' mm-jp':'');
+  ov.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true" aria-label="${L('Sync Conflict','同期競合','Konflik Sync')}">
+    <div class="kl-box-h"><span class="kl-box-t">${L('SYNC CONFLICT','同期の競合','KONFLIK SYNC')}</span><span class="kl-box-s">SLOT 0${c.slotId}</span></div>
+    <div class="mm-note2" style="margin:0 0 8px;">${L(
+      'Both this device and Google Drive changed the same data since the last sync. Choose which copy to keep:',
+      '前回同期後に端末とGoogleドライブの両方で同じデータが更新されました。どちらを残しますか？',
+      'Perangkat ini dan Google Drive sama-sama mengubah data yang sama sejak sinkron terakhir. Pilih data yang akan dipakai:'
+    )}</div>
+    ${modChips?`<div class="am-conf-mods">${modChips}</div>`:''}
+    <div class="am-conf-grid">
+      <div class="am-conf-col">
+        <em>${L('THIS DEVICE','この端末','PERANGKAT INI')}</em>
+        <b>LV ${fmtNum(lm.level||0)}</b>
+        <span>${fmtNum(lm.coins||0)} ${L('COINS','コイン','KOIN')}</span>
+        <span>${fmtNum(lm.totalMastered||0)} ${L('MASTERED','習得','DIKUASAI')}</span>
+        <i>${_amFmtTime(c.localUpdatedAt)}</i>
+      </div>
+      <div class="am-conf-col drv">
+        <em>GOOGLE DRIVE</em>
+        <b>LV ${fmtNum(rm.level||0)}</b>
+        <span>${fmtNum(rm.coins||0)} ${L('COINS','コイン','KOIN')}</span>
+        <span>${fmtNum(rm.totalMastered||0)} ${L('MASTERED','習得','DIKUASAI')}</span>
+        <i>${_amFmtTime(c.remoteUpdatedAt)}</i>
+      </div>
+    </div>
+    <div class="am-conf-acts">
+      <button class="mm-btn dark" id="am-cf-remote">${ipIcon('spark')} <span>${L('USE GOOGLE DRIVE (IMPORT)','Googleドライブを使う（読込）','PAKAI GOOGLE DRIVE (IMPOR)')}</span></button>
+      <button class="mm-btn ghost" id="am-cf-local">${ipIcon('check')} <span>${L('USE THIS DEVICE (EXPORT)','この端末を使う（上書き）','PAKAI PERANGKAT INI (EKSPOR)')}</span></button>
+      ${keepBothBtn}
+      <button class="mm-btn ghost" id="am-cf-close">${L('LATER','あとで','NANTI')}</button>
+    </div>
+  </div>`;
+
+  let close=_ktModalAttach(ov,'amconflict');
+  const resolveWith=async choice=>{
+    close();
+    let res=await driveSyncAllSlots({ silent:false, skipLocalSave:true, resolutions:{ [c.slotId]: choice } });
+    if(!res.ok){ _bkNotify('⚠ '+(res.error||res.code)); return; }
+    _bkToast(`✓ ${L('CONFLICT RESOLVED','競合を解決しました','KONFLIK SELESAI')} (${_amFmtDelta(res,L)})`);
+    if(!_amIsOnScreen(rootEl)) return;
+    if(rest.length>0) _amShowConflictModal(rest, rootEl);
+    else _bkRender();
+  };
+  ov.querySelector('#am-cf-remote').addEventListener('click',()=>resolveWith('remote'));
+  ov.querySelector('#am-cf-local').addEventListener('click',()=>resolveWith('local'));
+  let bothBtn=ov.querySelector('#am-cf-both');
+  if(bothBtn) bothBtn.addEventListener('click',()=>resolveWith('keep_both'));
+  ov.querySelector('#am-cf-close').addEventListener('click',close);
 }
 
 /* ── Dialog: Google Client ID setup helper ── */

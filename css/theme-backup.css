@@ -122,6 +122,16 @@
 .kl-ov .bk-rw b{font-weight:400;font-size:13px;letter-spacing:0;color:var(--mm-ink);text-align:right;}
 .kl-ov .am-rem-row{align-items:center;}
 .kl-ov .am-mini-btn{flex:none;margin:0;padding:6px 10px;font-size:11px;width:auto;}
+.kl-ov .am-conf-mods{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;}
+.kl-ov .am-conf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px;}
+.kl-ov .am-conf-col{padding:8px 10px;background:var(--mm-panel);border-left:3px solid var(--mm-ink);font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.5;color:var(--mm-dim);}
+.kl-ov .am-conf-col.drv{border-left-color:var(--mm-cyan);}
+.kl-ov .am-conf-col em{display:block;font-style:normal;font-size:9px;letter-spacing:1.2px;color:var(--mm-dim);text-transform:uppercase;margin-bottom:3px;}
+.kl-ov .am-conf-col b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;line-height:1.1;color:var(--mm-ink);}
+.kl-ov .am-conf-col span{display:block;color:var(--mm-ink);font-size:10px;}
+.kl-ov .am-conf-col i{display:block;font-style:normal;margin-top:3px;font-size:9px;color:var(--mm-dim);}
+.kl-ov .am-conf-acts{display:flex;flex-direction:column;gap:6px;}
+.kl-ov .am-conf-acts .mm-btn{margin:0;}
 .kl-ov .am-imp-pick-lbl{margin:4px 0 5px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.5px;color:var(--mm-dim);text-transform:uppercase;}
 .kl-ov .am-slot-pick{margin-bottom:8px;}
 .kl-ov .am-imp-chk{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--mm-ink);cursor:pointer;}

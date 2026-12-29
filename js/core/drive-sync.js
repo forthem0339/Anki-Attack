@@ -741,6 +741,93 @@ function _hashesEqual(a, b) {
   return true;
 }
 
+function _isEmptyStarterSlotMeta(slot) {
+  const m = (slot && slot.meta) || {};
+  return (m.xp || 0) === 0
+    && (m.totalCorrect || 0) === 0
+    && (m.sessions || 0) === 0
+    && (m.totalMastered || 0) === 0
+    && (m.customProfiles || 0) === 0
+    && (m.coins || 0) === 0;
+}
+
+function _remoteModuleHashes(remoteSlot) {
+  const out = {};
+  if (!remoteSlot || !remoteSlot.modules || typeof remoteSlot.modules !== 'object') return out;
+  Object.keys(remoteSlot.modules).forEach(k => {
+    const m = remoteSlot.modules[k];
+    if (m && m.hash) out[k] = m.hash;
+  });
+  return out;
+}
+
+function classifySlotThreeWay(slotId, localSlot, remoteSlot, localModules) {
+  if (!localSlot && !remoteSlot) return { action: 'empty', slotId };
+  if (localSlot && !remoteSlot) return { action: 'upload', slotId };
+  if (!localSlot && remoteSlot) return { action: 'download', slotId };
+
+  const remoteIsModular = !!(remoteSlot.format === 'modular-v2' && remoteSlot.modules && typeof remoteSlot.modules === 'object');
+  if (!remoteIsModular) {
+    const lEmpty = _isEmptyStarterSlotMeta(localSlot);
+    const rEmpty = _isEmptyStarterSlotMeta(remoteSlot);
+    if (lEmpty && !rEmpty) return { action: 'download', slotId };
+    if (rEmpty && !lEmpty) return { action: 'upload', slotId };
+    const lTs = Number(localSlot.updatedAt) || 0;
+    const rTs = Number(remoteSlot.updatedAt) || 0;
+    if (rTs > lTs + 2000) return { action: 'download', slotId };
+    return { action: 'upload', slotId };
+  }
+
+  const localHashes = _moduleHashesFromMap(localModules);
+  const remoteHashes = _remoteModuleHashes(remoteSlot);
+  if (_hashesEqual(localHashes, remoteHashes)) {
+    return { action: 'inSync', slotId, remoteHashes };
+  }
+
+  const baseHashes = (localSlot.moduleHashes && typeof localSlot.moduleHashes === 'object' && !Array.isArray(localSlot.moduleHashes))
+    ? localSlot.moduleHashes
+    : null;
+
+  if (baseHashes) {
+    const allKeys = new Set([
+      ...Object.keys(localHashes),
+      ...Object.keys(remoteHashes),
+      ...Object.keys(baseHashes)
+    ]);
+    const localOnly = [];
+    const remoteOnly = [];
+    const bothChanged = [];
+    allKeys.forEach(k => {
+      const lH = localHashes[k] || '';
+      const rH = remoteHashes[k] || '';
+      const bH = baseHashes[k] || '';
+      if (lH === rH) return;
+      if (lH !== bH && rH === bH) localOnly.push(k);
+      else if (lH === bH && rH !== bH) remoteOnly.push(k);
+      else bothChanged.push(k);
+    });
+    if (bothChanged.length === 0 && localOnly.length > 0 && remoteOnly.length === 0) {
+      return { action: 'upload', slotId, localOnly };
+    }
+    if (bothChanged.length === 0 && localOnly.length === 0 && remoteOnly.length > 0) {
+      return { action: 'download', slotId, remoteOnly };
+    }
+    if (bothChanged.length === 0 && localOnly.length > 0 && remoteOnly.length > 0) {
+      return { action: 'merge', slotId, localOnly, remoteOnly };
+    }
+    return { action: 'conflict', slotId, conflictKeys: bothChanged, localOnly, remoteOnly };
+  }
+
+  // No shared base snapshot yet (e.g. brand-new device or offline .ktb import)
+  const lEmpty = _isEmptyStarterSlotMeta(localSlot);
+  const rEmpty = _isEmptyStarterSlotMeta(remoteSlot);
+  if (lEmpty && !rEmpty) return { action: 'download', slotId };
+  if (rEmpty && !lEmpty) return { action: 'upload', slotId };
+  const diffKeys = Array.from(new Set([...Object.keys(localHashes), ...Object.keys(remoteHashes)]))
+    .filter(k => (localHashes[k] || '') !== (remoteHashes[k] || ''));
+  return { action: 'conflict', slotId, conflictKeys: diffKeys, localOnly: [], remoteOnly: [], noBase: true };
+}
+
 /* ── Google Drive REST API v3 helpers ── */
 async function _driveFetch(url, options, token) {
   const opts = Object.assign({}, options || {});
@@ -1061,6 +1148,110 @@ async function _driveDownloadSlotModular(token, rootFolderId, slotId, remoteSlot
   return { slot: imported, downloadedModules: imported ? 1 : 0, skippedModules: 0, downloadedBytes: encoded.length };
 }
 
+async function _driveMergeSlotModular(token, rootFolderId, slotId, localSlot, localModules, remoteSlot, plan, syncTs, loadNow) {
+  const rModules = (remoteSlot && remoteSlot.modules) || {};
+  const slotFolderId = await _driveEnsureSlotFolder(
+    token,
+    rootFolderId,
+    slotId,
+    (remoteSlot && remoteSlot.folderId) || (localSlot && localSlot.driveSlotFolderId) || ''
+  );
+
+  // Start merged payload with local modules except keys updated/removed on remote
+  const remoteOnlySet = new Set(plan.remoteOnly || []);
+  const mergedDataMap = {};
+  Object.keys(localModules).forEach(k => {
+    if (!remoteOnlySet.has(k)) mergedDataMap[k] = localModules[k].data;
+  });
+
+  // Download remote-only changed modules
+  let downloadedModules = 0;
+  let downloadedBytes = 0;
+  const remoteToFetch = (plan.remoteOnly || []).filter(k => !!rModules[k]);
+  await _runWithConcurrency(remoteToFetch, 3, async key => {
+    const rMod = rModules[key];
+    let fId = rMod.driveFileId || '';
+    if (!fId && slotFolderId) {
+      const found = await _driveFindFile(token, slotFolderId, rMod.fileName || `${key}.ktb`);
+      if (found) fId = found.id;
+    }
+    if (!fId) throw new Error(`Missing Drive file for module ${key}.`);
+    const encoded = await _driveDownloadFile(token, fId);
+    const decodedMod = _decodeData(encoded.trim());
+    if (!decodedMod || typeof decodedMod !== 'object') {
+      throw new Error(`Corrupt module ${key} in Google Drive.`);
+    }
+    mergedDataMap[key] = decodedMod;
+    downloadedModules++;
+    downloadedBytes += encoded.length;
+  });
+
+  // Carry forward remote entries, then apply local-only uploads/deletes
+  const outModules = {};
+  Object.keys(rModules).forEach(k => { outModules[k] = Object.assign({}, rModules[k]); });
+
+  let uploadedModules = 0;
+  let uploadedBytes = 0;
+  const localOnly = plan.localOnly || [];
+  await _runWithConcurrency(localOnly, 3, async key => {
+    const mod = localModules[key];
+    const rMod = rModules[key];
+    if (!mod) {
+      if (rMod && rMod.driveFileId) {
+        await _driveDeleteFile(token, rMod.driveFileId).catch(() => {});
+      }
+      delete outModules[key];
+      return;
+    }
+    const encoded = _encodeData(mod.data);
+    if (!encoded) throw new Error(`Failed to encode module ${key}.`);
+    let fId = (rMod && rMod.driveFileId) || '';
+    if (!fId) {
+      const found = await _driveFindFile(token, slotFolderId, mod.fileName);
+      if (found) fId = found.id;
+    }
+    const up = await _driveUploadFile(token, slotFolderId, mod.fileName, encoded, 'application/octet-stream', fId || '');
+    outModules[key] = {
+      fileName: mod.fileName,
+      driveFileId: up.id,
+      hash: mod.hash,
+      size: encoded.length,
+      updatedAt: syncTs
+    };
+    uploadedModules++;
+    uploadedBytes += encoded.length;
+  });
+
+  const mergedPayload = reassembleSlotModules(mergedDataMap, new Date(syncTs).toISOString());
+  const finalHashes = _moduleHashesFromMap(splitPayloadIntoModules(mergedPayload));
+  const totalSize = Object.values(outModules).reduce((s, m) => s + (Number(m.size) || 0), 0);
+  const imported = importDecodedToSlot(slotId, mergedPayload, {
+    label: (localSlot && localSlot.label) || (remoteSlot && remoteSlot.label) || _defaultSaveSlotLabel(slotId),
+    isGuest: false,
+    updatedAt: syncTs,
+    syncedAt: syncTs,
+    driveFileId: '',
+    driveSlotFolderId: slotFolderId,
+    moduleHashes: finalHashes,
+    loadNow: !!loadNow
+  });
+
+  const skippedModules = Math.max(0, Object.keys(outModules).length - uploadedModules - downloadedModules);
+  const slotManifestEntry = {
+    id: slotId,
+    format: 'modular-v2',
+    folderName: _slotDriveFolderName(slotId),
+    folderId: slotFolderId,
+    label: (imported && imported.label) || _defaultSaveSlotLabel(slotId),
+    updatedAt: syncTs,
+    totalSize,
+    meta: (imported && imported.meta) || {},
+    modules: outModules
+  };
+
+  return { slot: imported, slotManifestEntry, uploadedModules, downloadedModules, skippedModules, uploadedBytes, downloadedBytes };
+}
+
 /* ── Index helper (pure, testable) ── */
 function buildDriveSlotsIndexObject(slotsState, manifestSlotsMap) {
   const acct = getGoogleAccount();
@@ -1164,10 +1355,11 @@ async function driveSyncAllSlots(opts) {
   try {
     return await _withDriveToken(!opts.silent, async token => {
       const folderId = await _driveEnsureFolder(token);
+      const activeSlotId = getActiveSaveSlotId();
 
-      // Save current live progress into active slot first
+      // Snapshot active slot ONLY if real content changed (prevents untouched HP B from bumping updatedAt!)
       if (!opts.skipLocalSave) {
-        saveCurrentToSlot(getActiveSaveSlotId(), { setActive: true });
+        saveCurrentToSlot(activeSlotId, { setActive: true, onlyIfChanged: true });
       }
 
       const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
@@ -1180,9 +1372,11 @@ async function driveSyncAllSlots(opts) {
       }
 
       const st = getSaveSlotsState();
-      const diff = compareLocalAndRemoteSlots(st, remoteIndex);
+      const resolutions = opts.resolutions || {};
       const uploaded = [];
       const downloaded = [];
+      const merged = [];
+      const conflicts = [];
       let uploadedModules = 0;
       let downloadedModules = 0;
       let skippedModules = 0;
@@ -1196,34 +1390,120 @@ async function driveSyncAllSlots(opts) {
         manifestSlots[key] = (remoteIndex && remoteIndex.slots && remoteIndex.slots[key]) || null;
       });
 
-      const toUpload = opts.forceUploadAll
-        ? SAVE_SLOT_IDS.filter(id => !!(st.slots[String(id)] && st.slots[String(id)].encoded))
-        : diff.upload;
-      const toDownload = opts.forceUploadAll ? [] : diff.download;
-
       const syncTs = Date.now();
-      for (const id of toUpload) {
-        const slot = st.slots[String(id)];
-        if (!slot || !slot.encoded) continue;
-        const rSlot = manifestSlots[String(id)];
-        const up = await _driveUploadSlotModular(token, folderId, id, slot, rSlot, syncTs);
-        manifestSlots[String(id)] = up.slotManifestEntry;
-        uploadedModules += up.uploadedModules;
-        skippedModules += up.skippedModules;
-        uploadedBytes += up.uploadedBytes;
-        if (up.changed) indexChanged = true;
-        if (up.uploadedModules > 0 || up.changed) uploaded.push(id);
-      }
+      for (const id of SAVE_SLOT_IDS) {
+        const key = String(id);
+        let lSlot = st.slots[key] || null;
+        const rSlot = manifestSlots[key] || null;
+        let localModules = null;
+        if (lSlot && lSlot.encoded) {
+          const decoded = _decodeData(lSlot.encoded.trim());
+          if (decoded && typeof decoded === 'object') {
+            localModules = splitPayloadIntoModules(decoded);
+          }
+        }
 
-      for (const id of toDownload) {
-        const rSlot = manifestSlots[String(id)];
-        if (!rSlot) continue;
-        const lSlot = st.slots[String(id)] || null;
-        const dl = await _driveDownloadSlotModular(token, folderId, id, rSlot, lSlot, syncTs, false);
-        downloadedModules += dl.downloadedModules;
-        skippedModules += dl.skippedModules;
-        downloadedBytes += dl.downloadedBytes;
-        if (dl.slot) downloaded.push(id);
+        const resChoice = resolutions[id] || resolutions[key] || '';
+        let plan;
+        if (opts.forceUploadAll) {
+          plan = lSlot && lSlot.encoded ? { action: 'upload', slotId: id } : { action: 'empty', slotId: id };
+        } else if (resChoice === 'local') {
+          plan = { action: 'upload', slotId: id };
+        } else if (resChoice === 'remote') {
+          plan = { action: 'download', slotId: id };
+        } else if (resChoice === 'keep_both') {
+          const backupId = (typeof findEmptySaveSlotId === 'function') ? findEmptySaveSlotId(id) : null;
+          if (!backupId) {
+            return { ok: false, code: 'NO_EMPTY_SLOT', error: 'No empty save slot available to keep both copies.' };
+          }
+          if (lSlot && lSlot.encoded) {
+            const bkSlot = importEncodedToSlot(backupId, lSlot.encoded, {
+              label: `${lSlot.label || _defaultSaveSlotLabel(id)} (LOCAL)`,
+              isGuest: false,
+              updatedAt: lSlot.updatedAt || syncTs,
+              loadNow: false
+            });
+            if (bkSlot) {
+              const bkUp = await _driveUploadSlotModular(token, folderId, backupId, bkSlot, manifestSlots[String(backupId)], syncTs);
+              manifestSlots[String(backupId)] = bkUp.slotManifestEntry;
+              uploadedModules += bkUp.uploadedModules;
+              skippedModules += bkUp.skippedModules;
+              uploadedBytes += bkUp.uploadedBytes;
+              indexChanged = true;
+              uploaded.push(backupId);
+            }
+          }
+          plan = { action: 'download', slotId: id };
+        } else {
+          plan = classifySlotThreeWay(id, lSlot, rSlot, localModules);
+        }
+
+        if (plan.action === 'empty') continue;
+
+        if (plan.action === 'inSync') {
+          if (lSlot && (!lSlot.moduleHashes || !_hashesEqual(lSlot.moduleHashes, plan.remoteHashes))) {
+            updateSaveSlotDriveMeta(id, '', syncTs, {
+              driveSlotFolderId: (rSlot && rSlot.folderId) || lSlot.driveSlotFolderId || '',
+              moduleHashes: plan.remoteHashes
+            });
+          }
+          skippedModules += Object.keys(plan.remoteHashes || {}).length;
+          continue;
+        }
+
+        if (plan.action === 'upload') {
+          if (!lSlot || !lSlot.encoded) continue;
+          const up = await _driveUploadSlotModular(token, folderId, id, lSlot, rSlot, syncTs);
+          manifestSlots[key] = up.slotManifestEntry;
+          uploadedModules += up.uploadedModules;
+          skippedModules += up.skippedModules;
+          uploadedBytes += up.uploadedBytes;
+          if (up.changed) indexChanged = true;
+          if (up.uploadedModules > 0 || up.changed) uploaded.push(id);
+          continue;
+        }
+
+        if (plan.action === 'download') {
+          if (!rSlot) continue;
+          const loadNow = (id === activeSlotId);
+          const dl = await _driveDownloadSlotModular(token, folderId, id, rSlot, lSlot, syncTs, loadNow);
+          downloadedModules += dl.downloadedModules;
+          skippedModules += dl.skippedModules;
+          downloadedBytes += dl.downloadedBytes;
+          if (dl.slot) downloaded.push(id);
+          continue;
+        }
+
+        if (plan.action === 'merge') {
+          const loadNow = (id === activeSlotId);
+          const mg = await _driveMergeSlotModular(token, folderId, id, lSlot, localModules, rSlot, plan, syncTs, loadNow);
+          manifestSlots[key] = mg.slotManifestEntry;
+          uploadedModules += mg.uploadedModules;
+          downloadedModules += mg.downloadedModules;
+          skippedModules += mg.skippedModules;
+          uploadedBytes += mg.uploadedBytes;
+          downloadedBytes += mg.downloadedBytes;
+          indexChanged = true;
+          if (mg.slot) merged.push(id);
+          continue;
+        }
+
+        if (plan.action === 'conflict') {
+          conflicts.push({
+            slotId: id,
+            conflictKeys: plan.conflictKeys || [],
+            localOnly: plan.localOnly || [],
+            remoteOnly: plan.remoteOnly || [],
+            noBase: !!plan.noBase,
+            localLabel: (lSlot && lSlot.label) || _defaultSaveSlotLabel(id),
+            localMeta: (lSlot && lSlot.meta) || {},
+            localUpdatedAt: (lSlot && lSlot.updatedAt) || 0,
+            remoteLabel: (rSlot && rSlot.label) || _defaultSaveSlotLabel(id),
+            remoteMeta: (rSlot && rSlot.meta) || {},
+            remoteUpdatedAt: (rSlot && rSlot.updatedAt) || 0,
+            backupSlotId: (typeof findEmptySaveSlotId === 'function') ? findEmptySaveSlotId(id) : null
+          });
+        }
       }
 
       if (indexChanged) {
@@ -1238,16 +1518,20 @@ async function driveSyncAllSlots(opts) {
         );
       }
 
-      const acct = getGoogleAccount();
-      if (acct) {
-        acct.lastSyncAt = syncTs;
-        _saveGoogleAccount(acct);
+      if (conflicts.length === 0) {
+        const acct = getGoogleAccount();
+        if (acct) {
+          acct.lastSyncAt = syncTs;
+          _saveGoogleAccount(acct);
+        }
       }
 
       return {
         ok: true,
         uploaded,
         downloaded,
+        merged,
+        conflicts,
         uploadedModules,
         downloadedModules,
         skippedModules,
@@ -1273,7 +1557,7 @@ async function driveSyncActiveSlot(opts) {
   const slot = getSaveSlot(activeId);
   if (!slot || !slot.encoded) return false;
 
-  // Fast skip before hitting Drive if every module hash matches last synced hashes
+  // Fast skip before hitting Drive if every module hash matches last synced base hashes
   const decoded = _decodeData(slot.encoded.trim());
   if (!decoded || typeof decoded !== 'object') return false;
   const localModules = splitPayloadIntoModules(decoded);
@@ -1296,8 +1580,14 @@ async function driveSyncActiveSlot(opts) {
         const key = String(id);
         manifestSlots[key] = (remoteIndex && remoteIndex.slots && remoteIndex.slots[key]) || null;
       });
+      const rSlot = manifestSlots[String(activeId)];
+      const plan = classifySlotThreeWay(activeId, slot, rSlot, localModules);
+      if (plan.action === 'inSync') return true;
+      // Never blindly overwrite Drive during background auto-save if remote also changed!
+      if (plan.action !== 'upload') return false;
+
       const syncTs = Date.now();
-      const up = await _driveUploadSlotModular(token, folderId, activeId, slot, manifestSlots[String(activeId)], syncTs);
+      const up = await _driveUploadSlotModular(token, folderId, activeId, slot, rSlot, syncTs);
       manifestSlots[String(activeId)] = up.slotManifestEntry;
 
       if (up.changed || !idxFile || !remoteIndex || remoteIndex.version !== DRIVE_MANIFEST_VERSION) {
