@@ -11,6 +11,8 @@
     "backup": "node scripts/backup-update.js",
     "android:add": "cap add android && npm run icons && node scripts/patch-android.js",
     "sync": "node scripts/build-www.js && cap sync android && node scripts/patch-android.js",
+    "apk:debug": "node scripts/build-apk.js",
+    "apk:release": "node scripts/build-apk.js --release",
     "android": "npm run sync && cap open android",
     "vocab": "python3 tools/build_vocab.py",
     "vocab:en": "python tools/build_vocab_en.py",
