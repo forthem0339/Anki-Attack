@@ -1,12 +1,21 @@
 /* ══════════════════════════════════════════════════════════════
-   GOOGLE LOGIN + GOOGLE DRIVE (drive.file) 3-SLOT SYNC
+   GOOGLE LOGIN + GOOGLE DRIVE (drive.file) MODULAR 3-SLOT SYNC
    - Uses each player's own Google Drive (0 server storage cost).
-   - Visible, clearly named folder & files inside the player's Drive:
+   - Persistent access token cache + silent refresh (no repeated login
+     popup on every Sync).
+   - Modular delta sync (modular-v2) inside player's Drive:
        ANKI ATTACK - Save Data/
-         ├── ANKI_ATTACK_SlotsIndex.json
-         ├── ANKI_ATTACK_Slot1.ktb
-         ├── ANKI_ATTACK_Slot2.ktb
-         └── ANKI_ATTACK_Slot3.ktb
+         ├── ANKI_ATTACK_SlotsIndex.json   (manifest + module hashes)
+         ├── Slot1/
+         │     ├── core.ktb
+         │     ├── shop.ktb
+         │     ├── history.ktb
+         │     ├── vocab_custom.ktb        (only re-uploaded when edited!)
+         │     ├── progress_custom.ktb
+         │     └── progress_N5..N1.ktb     (only changed levels upload!)
+         ├── Slot2/ ...
+         └── Slot3/ ...
+   - Backward-compatible with legacy v1 monolithic ANKI_ATTACK_Slot1–3.ktb.
    - Android APK (Capacitor 8): @capgo/capacitor-social-login
    - Web browser: Google Identity Services (lazy-loaded only on demand)
    ══════════════════════════════════════════════════════════════ */
@@ -17,11 +26,26 @@ const GOOGLE_DRIVE_CONFIG = {
   folderName: 'ANKI ATTACK - Save Data',
   indexFileName: 'ANKI_ATTACK_SlotsIndex.json',
   slotFilePrefix: 'ANKI_ATTACK_Slot',
+  slotFolderPrefix: 'Slot',
   scope: 'https://www.googleapis.com/auth/drive.file'
 };
 
 const GOOGLE_ACCOUNT_KEY = 'kotobaGoogleAccount_v1';
+const GOOGLE_TOKEN_CACHE_KEY = 'kotobaDriveToken_v1';
 const GOOGLE_CLIENT_ID_OVERRIDE_KEY = 'ankiGoogleClientId';
+const DRIVE_MANIFEST_VERSION = 2;
+
+const CUSTOM_PROFILE_META_KEYS = ['xp', 'group', 'finalTest', 'customGroups'];
+const CUSTOM_WORD_PROGRESS_KEYS = [
+  'correct', 'wrong', 'streak', 'coreScore', 'interval', 'nextReview',
+  'lastSeenAt', 'lastCorrectAt', 'lastWrongAt', 'ease', 'reps', 'lapses',
+  'leechCount', 'isLeech', 'mastered', 'mark', 'studyDates', 'history',
+  'wrongCount', 'rightCount', 'difficulty', 'stage', 'box', 'srsLevel',
+  'due', 'seen', 'attempts', 'bestStreak', 'lastPlayedAt', 'reviewCount'
+];
+const _BUILTIN_LEVEL_NAMES = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const _CUSTOM_WORD_PROG_SET = new Set(CUSTOM_WORD_PROGRESS_KEYS);
+const _CUSTOM_META_KEY_SET = new Set(CUSTOM_PROFILE_META_KEYS);
 
 let _googleAccount = null;
 let _driveAccessToken = '';
@@ -48,6 +72,58 @@ function setGoogleClientIdOverride(clientId) {
   _driveTokenClient = null;
   _socialLoginInitClientId = '';
   return val;
+}
+
+function _accountCacheKey(acct) {
+  if (!acct) return '';
+  return String(acct.sub || acct.email || '').trim().toLowerCase();
+}
+
+function _loadCachedDriveToken() {
+  try {
+    const raw = localStorage.getItem(GOOGLE_TOKEN_CACHE_KEY);
+    if (!raw) return false;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj.token !== 'string' || !obj.token) return false;
+    const exp = Number(obj.expiresAt) || 0;
+    if (Date.now() >= exp - 60000) {
+      localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+      return false;
+    }
+    const acct = _googleAccount || _loadGoogleAccount();
+    const curKey = _accountCacheKey(acct);
+    if (obj.accountKey && curKey && obj.accountKey !== curKey) {
+      localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+      return false;
+    }
+    _driveAccessToken = obj.token;
+    _driveTokenExpiresAt = exp;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function _saveCachedDriveToken(token, expiresAt, acct) {
+  _driveAccessToken = token || '';
+  _driveTokenExpiresAt = Number(expiresAt) || 0;
+  try {
+    if (_driveAccessToken && _driveTokenExpiresAt > Date.now()) {
+      localStorage.setItem(GOOGLE_TOKEN_CACHE_KEY, JSON.stringify({
+        token: _driveAccessToken,
+        expiresAt: _driveTokenExpiresAt,
+        accountKey: _accountCacheKey(acct || getGoogleAccount())
+      }));
+    } else {
+      localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+    }
+  } catch (e) {}
+}
+
+function _clearCachedDriveToken() {
+  _driveAccessToken = '';
+  _driveTokenExpiresAt = 0;
+  try { localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY); } catch (e) {}
 }
 
 function _loadGoogleAccount() {
@@ -80,6 +156,9 @@ function _saveGoogleAccount(acct) {
 
 function initDriveSync() {
   _googleAccount = _loadGoogleAccount();
+  if (_googleAccount && _googleAccount.signedIn) {
+    _loadCachedDriveToken();
+  }
   return _googleAccount;
 }
 
@@ -94,7 +173,11 @@ function isGoogleSignedIn() {
 }
 
 function hasValidDriveToken() {
-  return !!(_driveAccessToken && Date.now() < (_driveTokenExpiresAt - 60000));
+  if (_driveAccessToken && Date.now() < (_driveTokenExpiresAt - 60000)) return true;
+  if (!_driveAccessToken && isGoogleSignedIn()) {
+    return _loadCachedDriveToken();
+  }
+  return false;
 }
 
 function _isNativeSocialLoginAvailable() {
@@ -103,6 +186,10 @@ function _isNativeSocialLoginAvailable() {
 
 function _slotDriveFileName(slotId) {
   return `${GOOGLE_DRIVE_CONFIG.slotFilePrefix}${slotId}.ktb`;
+}
+
+function _slotDriveFolderName(slotId) {
+  return `${GOOGLE_DRIVE_CONFIG.slotFolderPrefix}${slotId}`;
 }
 
 function _loadGisScript() {
@@ -145,10 +232,10 @@ async function _fetchWebUserInfo(token) {
   return await res.json();
 }
 
-async function _requestWebToken(clientId, promptMode) {
+async function _requestWebToken(clientId, promptMode, loginHint) {
   await _loadGisScript();
   return new Promise((resolve, reject) => {
-    _driveTokenClient = window.google.accounts.oauth2.initTokenClient({
+    const initCfg = {
       client_id: clientId,
       scope: `openid email profile ${GOOGLE_DRIVE_CONFIG.scope}`,
       callback: resp => {
@@ -161,20 +248,39 @@ async function _requestWebToken(clientId, promptMode) {
           return;
         }
         const expiresInSec = Number(resp.expires_in) || 3500;
-        _driveAccessToken = resp.access_token;
-        _driveTokenExpiresAt = Date.now() + expiresInSec * 1000;
+        const expAt = Date.now() + expiresInSec * 1000;
+        _saveCachedDriveToken(resp.access_token, expAt, getGoogleAccount());
         resolve(_driveAccessToken);
       },
       error_callback: err => {
         reject(new Error((err && (err.message || err.type)) || 'Google sign-in popup was closed or blocked.'));
       }
-    });
-    _driveTokenClient.requestAccessToken({ prompt: promptMode });
+    };
+    if (loginHint) initCfg.hint = loginHint;
+    _driveTokenClient = window.google.accounts.oauth2.initTokenClient(initCfg);
+    const reqCfg = { prompt: promptMode };
+    if (loginHint) {
+      reqCfg.hint = loginHint;
+      reqCfg.login_hint = loginHint;
+    }
+    _driveTokenClient.requestAccessToken(reqCfg);
   });
 }
 
-async function ensureDriveAccessToken(interactive) {
-  if (hasValidDriveToken()) return _driveAccessToken;
+function _extractNativeAccessToken(res) {
+  if (!res) return '';
+  const direct = res.accessToken;
+  if (typeof direct === 'string' && direct) return direct;
+  if (direct && typeof direct.token === 'string' && direct.token) return direct.token;
+  if (res.result) return _extractNativeAccessToken(res.result);
+  return '';
+}
+
+async function ensureDriveAccessToken(interactive, opts) {
+  opts = opts || {};
+  if (!opts.forceRefresh && !opts.forceAccountSelect && hasValidDriveToken()) {
+    return _driveAccessToken;
+  }
   const clientId = getGoogleClientId();
   if (!clientId) {
     const err = new Error('GOOGLE_CLIENT_ID_MISSING');
@@ -190,24 +296,61 @@ async function ensureDriveAccessToken(interactive) {
   if (_isNativeSocialLoginAvailable()) {
     await _ensureNativeSocialLogin(clientId);
     const SocialLogin = window.Capacitor.Plugins.SocialLogin;
+
+    if (!opts.forceAccountSelect) {
+      // 1) Try reusing the plugin's persisted access token silently (0 popups)
+      if (!opts.forceRefresh && typeof SocialLogin.getAuthorizationCode === 'function') {
+        try {
+          const authRes = await SocialLogin.getAuthorizationCode({ provider: 'google' });
+          const existing = _extractNativeAccessToken(authRes);
+          if (existing) {
+            _saveCachedDriveToken(existing, Date.now() + 45 * 60 * 1000, getGoogleAccount());
+            return _driveAccessToken;
+          }
+        } catch (e) {}
+      }
+      // 2) Try silent token refresh via Credential Manager (0 account-picker popup)
+      if (typeof SocialLogin.refresh === 'function') {
+        try {
+          await SocialLogin.refresh({ provider: 'google' });
+          if (typeof SocialLogin.getAuthorizationCode === 'function') {
+            const refreshedRes = await SocialLogin.getAuthorizationCode({ provider: 'google' });
+            const refreshed = _extractNativeAccessToken(refreshedRes);
+            if (refreshed) {
+              _saveCachedDriveToken(refreshed, Date.now() + 50 * 60 * 1000, getGoogleAccount());
+              return _driveAccessToken;
+            }
+          }
+        } catch (e) {}
+      }
+      if (!interactive) {
+        const err = new Error('TOKEN_EXPIRED');
+        err.code = 'TOKEN_EXPIRED';
+        throw err;
+      }
+    }
+
+    // 3) Fallback to login() — standard account picker only on explicit Sign In
+    const loginOpts = opts.forceAccountSelect
+      ? { scopes: [GOOGLE_DRIVE_CONFIG.scope] }
+      : {
+          scopes: [GOOGLE_DRIVE_CONFIG.scope],
+          style: 'bottom',
+          filterByAuthorizedAccounts: true,
+          autoSelectEnabled: true
+        };
     const loginRes = await SocialLogin.login({
       provider: 'google',
-      options: {
-        scopes: [GOOGLE_DRIVE_CONFIG.scope],
-        forceRefreshToken: !interactive ? false : true
-      }
+      options: loginOpts
     });
     const r = loginRes && loginRes.result ? loginRes.result : {};
-    const tokenObj = r.accessToken;
-    const token = typeof tokenObj === 'string' ? tokenObj : (tokenObj && tokenObj.token ? tokenObj.token : '');
+    const token = _extractNativeAccessToken(r);
     if (!token) {
       throw new Error('Google Sign-In did not grant Drive access token. Ensure MainActivity & OAuth consent screen are configured.');
     }
-    _driveAccessToken = token;
-    _driveTokenExpiresAt = Date.now() + 50 * 60 * 1000;
     const prof = r.profile || {};
     const prev = getGoogleAccount() || {};
-    _saveGoogleAccount({
+    const acct = {
       signedIn: true,
       email: prof.email || prev.email || '',
       name: prof.name || prev.name || '',
@@ -215,22 +358,42 @@ async function ensureDriveAccessToken(interactive) {
       sub: prof.id || prev.sub || '',
       lastSyncAt: prev.lastSyncAt || 0,
       folderId: prev.folderId || ''
-    });
+    };
+    _saveGoogleAccount(acct);
+    _saveCachedDriveToken(token, Date.now() + 50 * 60 * 1000, acct);
     return _driveAccessToken;
   }
 
   // Web browser flow (GIS)
-  if (!interactive) {
-    try {
-      return await _requestWebToken(clientId, '');
-    } catch (e) {
-      // Fallback requires explicit user action
+  const acct = getGoogleAccount();
+  const hint = (acct && acct.email) || '';
+  if (opts.forceAccountSelect) {
+    return await _requestWebToken(clientId, 'select_account', '');
+  }
+  try {
+    return await _requestWebToken(clientId, '', hint);
+  } catch (e) {
+    if (!interactive) {
       const err = new Error('TOKEN_EXPIRED');
       err.code = 'TOKEN_EXPIRED';
       throw err;
     }
+    return await _requestWebToken(clientId, 'select_account', hint);
   }
-  return await _requestWebToken(clientId, 'select_account');
+}
+
+async function _withDriveToken(interactive, fn) {
+  let token = await ensureDriveAccessToken(interactive);
+  try {
+    return await fn(token);
+  } catch (e) {
+    if (e && e.code === 'TOKEN_EXPIRED') {
+      _clearCachedDriveToken();
+      token = await ensureDriveAccessToken(interactive, { forceRefresh: true });
+      return await fn(token);
+    }
+    throw e;
+  }
 }
 
 async function driveSignIn() {
@@ -243,7 +406,7 @@ async function driveSignIn() {
   }
 
   try {
-    const token = await ensureDriveAccessToken(true);
+    const token = await ensureDriveAccessToken(true, { forceAccountSelect: true });
     let acct = getGoogleAccount() || { signedIn: true, email: '', name: '', picture: '', sub: '', lastSyncAt: 0, folderId: '' };
 
     if (!_isNativeSocialLoginAvailable()) {
@@ -258,6 +421,7 @@ async function driveSignIn() {
         folderId: acct.folderId || ''
       };
       _saveGoogleAccount(acct);
+      _saveCachedDriveToken(token, _driveTokenExpiresAt, acct);
     }
 
     // Check existing saves on the player's Google Drive right after login
@@ -282,9 +446,298 @@ async function driveSignOut() {
       try { window.google.accounts.oauth2.revoke(_driveAccessToken, () => {}); } catch (e) {}
     }
   } catch (e) {}
-  _driveAccessToken = '';
-  _driveTokenExpiresAt = 0;
+  _clearCachedDriveToken();
   _saveGoogleAccount(null);
+  return true;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MODULAR PAYLOAD SPLITTER, HASHER & REASSEMBLER (modular-v2)
+   Splits full save payloads into small independent modules so
+   unchanged data (like custom vocabulary) is never re-uploaded.
+   ══════════════════════════════════════════════════════════════ */
+function _canonicalJson(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return '[' + val.map(v => v === undefined ? 'null' : _canonicalJson(v)).join(',') + ']';
+  const keys = Object.keys(val).filter(k => val[k] !== undefined).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + _canonicalJson(val[k])).join(',') + '}';
+}
+
+function _hashModuleObj(obj) {
+  const str = _canonicalJson(obj);
+  let h1 = 0x811c9dc5;
+  let h2 = 5381;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 = ((Math.imul(h2, 33)) ^ c) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+function _deepCloneVal(v) {
+  if (v === undefined) return undefined;
+  return JSON.parse(JSON.stringify(v));
+}
+
+function _buildBuiltinWordLevelMap() {
+  const map = {};
+  if (typeof profiles !== 'object' || !profiles) return map;
+  _BUILTIN_LEVEL_NAMES.forEach(lvl => {
+    const p = profiles[lvl];
+    if (!p || !Array.isArray(p.words)) return;
+    p.words.forEach(w => {
+      if (!w) return;
+      const wid = (w.kanji || '') + '|' + (w.hira || '');
+      if (wid !== '|') map[wid] = lvl;
+    });
+  });
+  return map;
+}
+
+function _makeModuleEntry(key, dataObj) {
+  return {
+    key,
+    fileName: `${key}.ktb`,
+    data: dataObj,
+    hash: _hashModuleObj(dataObj)
+  };
+}
+
+function splitPayloadIntoModules(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const modules = {};
+
+  // 1) Core (stats, settings, achievements, missions — excludes _exportedAt for stable hashing)
+  const coreData = {};
+  const reservedTop = new Set(['_exportedAt', 'profiles', 'wordProgress', 'builtinMeta', 'shopData', 'sessionHistory']);
+  Object.keys(p).forEach(k => {
+    if (!reservedTop.has(k) && p[k] !== undefined) coreData[k] = _deepCloneVal(p[k]);
+  });
+  modules.core = _makeModuleEntry('core', coreData);
+
+  // 2) Shop / cosmetics / coins
+  modules.shop = _makeModuleEntry('shop', {
+    shopData: p.shopData !== undefined ? _deepCloneVal(p.shopData) : {}
+  });
+
+  // 3) Session history
+  modules.history = _makeModuleEntry('history', {
+    sessionHistory: Array.isArray(p.sessionHistory) ? _deepCloneVal(p.sessionHistory) : []
+  });
+
+  // 4 & 5) Custom profiles split into static vocab vs dynamic progress/meta
+  const customDefs = {};
+  const customMeta = {};
+  const customWordProg = {};
+  let hasCustomDef = false;
+  let hasCustomProg = false;
+  const rawProfiles = p.profiles && typeof p.profiles === 'object' ? p.profiles : {};
+  Object.keys(rawProfiles).forEach(name => {
+    const pr = rawProfiles[name];
+    if (!pr || typeof pr !== 'object' || pr.builtin) return;
+    hasCustomDef = true;
+    const def = {};
+    const meta = {};
+    let hasMeta = false;
+    Object.keys(pr).forEach(k => {
+      if (k === 'words' || pr[k] === undefined) return;
+      if (_CUSTOM_META_KEY_SET.has(k)) {
+        meta[k] = _deepCloneVal(pr[k]);
+        hasMeta = true;
+      } else {
+        def[k] = _deepCloneVal(pr[k]);
+      }
+    });
+    const rawWords = Array.isArray(pr.words) ? pr.words : [];
+    const cleanWords = [];
+    const profWordProg = {};
+    let hasProfWordProg = false;
+    rawWords.forEach((w, idx) => {
+      if (!w || typeof w !== 'object') {
+        cleanWords.push(w);
+        return;
+      }
+      const wDef = {};
+      const wProg = {};
+      let hasWProg = false;
+      Object.keys(w).forEach(k => {
+        if (w[k] === undefined) return;
+        if (_CUSTOM_WORD_PROG_SET.has(k)) {
+          wProg[k] = _deepCloneVal(w[k]);
+          hasWProg = true;
+        } else {
+          wDef[k] = _deepCloneVal(w[k]);
+        }
+      });
+      cleanWords.push(wDef);
+      if (hasWProg) {
+        profWordProg[String(idx)] = {
+          id: (w.kanji || '') + '|' + (w.hira || ''),
+          prog: wProg
+        };
+        hasProfWordProg = true;
+      }
+    });
+    def.words = cleanWords;
+    customDefs[name] = def;
+    if (hasMeta) {
+      customMeta[name] = meta;
+      hasCustomProg = true;
+    }
+    if (hasProfWordProg) {
+      customWordProg[name] = profWordProg;
+      hasCustomProg = true;
+    }
+  });
+  if (hasCustomDef) {
+    modules.vocab_custom = _makeModuleEntry('vocab_custom', { profiles: customDefs });
+  }
+  if (hasCustomProg) {
+    modules.progress_custom = _makeModuleEntry('progress_custom', { meta: customMeta, words: customWordProg });
+  }
+
+  // 6) Built-in JLPT progress partitioned by level (N5–N1 + other safety bucket)
+  const levelMap = _buildBuiltinWordLevelMap();
+  const buckets = {};
+  const ensureBucket = lvl => {
+    if (!buckets[lvl]) buckets[lvl] = { level: lvl, wordProgress: {}, builtinMeta: {} };
+    return buckets[lvl];
+  };
+  const wp = p.wordProgress && typeof p.wordProgress === 'object' ? p.wordProgress : {};
+  Object.keys(wp).forEach(wid => {
+    if (wp[wid] === undefined) return;
+    const lvl = levelMap[wid] || 'other';
+    ensureBucket(lvl).wordProgress[wid] = _deepCloneVal(wp[wid]);
+  });
+  const bm = p.builtinMeta && typeof p.builtinMeta === 'object' ? p.builtinMeta : {};
+  Object.keys(bm).forEach(name => {
+    if (bm[name] === undefined) return;
+    const lvl = _BUILTIN_LEVEL_NAMES.includes(name) ? name : 'other';
+    ensureBucket(lvl).builtinMeta[name] = _deepCloneVal(bm[name]);
+  });
+  [..._BUILTIN_LEVEL_NAMES, 'other'].forEach(lvl => {
+    const b = buckets[lvl];
+    if (!b) return;
+    if (Object.keys(b.wordProgress).length === 0 && Object.keys(b.builtinMeta).length === 0) return;
+    const key = `progress_${lvl}`;
+    modules[key] = _makeModuleEntry(key, b);
+  });
+
+  return modules;
+}
+
+function reassembleSlotModules(modulesDataMap, exportedAtIso) {
+  const m = modulesDataMap && typeof modulesDataMap === 'object' ? modulesDataMap : {};
+  const core = (m.core && typeof m.core === 'object') ? _deepCloneVal(m.core) : {};
+  const payload = Object.assign({}, core);
+  payload._exportedAt = exportedAtIso || new Date().toISOString();
+
+  // Shop & history
+  if (m.shop && m.shop.shopData !== undefined) payload.shopData = _deepCloneVal(m.shop.shopData);
+  else if (payload.shopData === undefined) payload.shopData = {};
+  if (m.history && Array.isArray(m.history.sessionHistory)) payload.sessionHistory = _deepCloneVal(m.history.sessionHistory);
+  else if (!Array.isArray(payload.sessionHistory)) payload.sessionHistory = [];
+
+  // Built-in progress & meta
+  const wordProgressOut = {};
+  const builtinMetaOut = {};
+  Object.keys(m).forEach(key => {
+    if (key.indexOf('progress_') !== 0 || key === 'progress_custom') return;
+    const mod = m[key];
+    if (!mod || typeof mod !== 'object') return;
+    if (mod.wordProgress && typeof mod.wordProgress === 'object') {
+      Object.keys(mod.wordProgress).forEach(wid => {
+        wordProgressOut[wid] = _deepCloneVal(mod.wordProgress[wid]);
+      });
+    }
+    if (mod.builtinMeta && typeof mod.builtinMeta === 'object') {
+      Object.keys(mod.builtinMeta).forEach(name => {
+        builtinMetaOut[name] = _deepCloneVal(mod.builtinMeta[name]);
+      });
+    }
+  });
+  payload.wordProgress = wordProgressOut;
+  payload.builtinMeta = builtinMetaOut;
+
+  // Custom profiles & progress
+  const profilesOut = {};
+  const vCustom = m.vocab_custom && m.vocab_custom.profiles && typeof m.vocab_custom.profiles === 'object'
+    ? m.vocab_custom.profiles
+    : {};
+  const pCustomMeta = m.progress_custom && m.progress_custom.meta && typeof m.progress_custom.meta === 'object'
+    ? m.progress_custom.meta
+    : {};
+  const pCustomWords = m.progress_custom && m.progress_custom.words && typeof m.progress_custom.words === 'object'
+    ? m.progress_custom.words
+    : {};
+
+  Object.keys(vCustom).forEach(name => {
+    const def = _deepCloneVal(vCustom[name]);
+    if (!def || typeof def !== 'object') return;
+    const meta = pCustomMeta[name];
+    if (meta && typeof meta === 'object') {
+      Object.keys(meta).forEach(k => { def[k] = _deepCloneVal(meta[k]); });
+    }
+    const words = Array.isArray(def.words) ? def.words : [];
+    const wProgMap = pCustomWords[name];
+    if (wProgMap && typeof wProgMap === 'object') {
+      Object.keys(wProgMap).forEach(idxKey => {
+        const entry = wProgMap[idxKey];
+        if (!entry || !entry.prog || typeof entry.prog !== 'object') return;
+        const idx = Number(idxKey);
+        let target = null;
+        if (!isNaN(idx) && words[idx] && typeof words[idx] === 'object') {
+          const curId = (words[idx].kanji || '') + '|' + (words[idx].hira || '');
+          if (!entry.id || entry.id === curId) target = words[idx];
+        }
+        if (!target && entry.id) {
+          target = words.find(w => w && typeof w === 'object' && ((w.kanji || '') + '|' + (w.hira || '')) === entry.id) || null;
+        }
+        if (target) {
+          Object.keys(entry.prog).forEach(k => { target[k] = _deepCloneVal(entry.prog[k]); });
+        }
+      });
+    }
+    def.words = words;
+    profilesOut[name] = def;
+  });
+  payload.profiles = profilesOut;
+
+  return payload;
+}
+
+async function _runWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+  const count = Math.min(Math.max(1, limit), items.length);
+  const runners = Array.from({ length: count }, async () => {
+    while (nextIdx < items.length) {
+      const i = nextIdx++;
+      results[i] = await worker(items[i], i);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+function _moduleHashesFromMap(modules) {
+  const out = {};
+  Object.keys(modules || {}).forEach(k => {
+    if (modules[k] && modules[k].hash) out[k] = modules[k].hash;
+  });
+  return out;
+}
+
+function _hashesEqual(a, b) {
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const ka = Object.keys(a).sort();
+  const kb = Object.keys(b).sort();
+  if (ka.length !== kb.length) return false;
+  for (let i = 0; i < ka.length; i++) {
+    if (ka[i] !== kb[i] || a[ka[i]] !== b[kb[i]]) return false;
+  }
   return true;
 }
 
@@ -294,8 +747,7 @@ async function _driveFetch(url, options, token) {
   opts.headers = Object.assign({ Authorization: 'Bearer ' + token }, opts.headers || {});
   const res = await fetch(url, opts);
   if (res.status === 401) {
-    _driveAccessToken = '';
-    _driveTokenExpiresAt = 0;
+    _clearCachedDriveToken();
     const err = new Error('Google session expired. Please sign in or click Sync to reconnect.');
     err.code = 'TOKEN_EXPIRED';
     throw err;
@@ -337,12 +789,50 @@ async function _driveEnsureFolder(token) {
     body: JSON.stringify({
       name: GOOGLE_DRIVE_CONFIG.folderName,
       mimeType: 'application/vnd.google-apps.folder',
-      description: 'Cloud save data folder managed by ANKI ATTACK.'
+      description: 'Modular cloud save data folder managed by ANKI ATTACK.'
     })
   }, token);
   if (!createRes.ok) throw new Error('Failed to create ANKI ATTACK folder in Google Drive.');
   const created = await createRes.json();
   if (acct && created.id) { acct.folderId = created.id; _saveGoogleAccount(acct); }
+  return created.id;
+}
+
+async function _driveEnsureSlotFolder(token, rootFolderId, slotId, cachedFolderId) {
+  if (cachedFolderId) {
+    const check = await _driveFetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cachedFolderId)}?fields=id,name,trashed`,
+      {},
+      token
+    );
+    if (check.ok) {
+      const data = await check.json();
+      if (data && data.id && !data.trashed) return data.id;
+    }
+  }
+  const folderName = _slotDriveFolderName(slotId);
+  const q = encodeURIComponent(`'${rootFolderId}' in parents and name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const listRes = await _driveFetch(
+    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=5&spaces=drive`,
+    {},
+    token
+  );
+  if (listRes.ok) {
+    const listData = await listRes.json();
+    if (listData.files && listData.files.length > 0) return listData.files[0].id;
+  }
+  const createRes = await _driveFetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: folderName,
+      mimeType: 'application/vnd.google-apps.folder',
+      parents: [rootFolderId],
+      description: `ANKI ATTACK modular save slot ${slotId}.`
+    })
+  }, token);
+  if (!createRes.ok) throw new Error(`Failed to create ${folderName} folder in Google Drive.`);
+  const created = await createRes.json();
   return created.id;
 }
 
@@ -360,7 +850,7 @@ async function _driveFindFile(token, folderId, fileName) {
 }
 
 async function _driveUploadFile(token, folderId, fileName, contentStr, mimeType, existingFileId) {
-  const boundary = 'anki_attack_boundary_' + Date.now().toString(36);
+  const boundary = 'anki_attack_boundary_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
   const metadata = existingFileId
     ? { name: fileName, mimeType }
     : { name: fileName, mimeType, parents: [folderId], description: `ANKI ATTACK save file (${fileName})` };
@@ -409,29 +899,199 @@ async function _driveDeleteFile(token, fileId) {
   return res.ok || res.status === 404;
 }
 
+/* ── Modular Upload & Download helpers ── */
+async function _driveUploadSlotModular(token, rootFolderId, slotId, localSlot, remoteSlot, syncTs) {
+  const decoded = _decodeData(localSlot.encoded.trim());
+  if (!decoded || typeof decoded !== 'object') {
+    throw new Error(`Invalid local save data in Slot ${slotId}.`);
+  }
+  const localModules = splitPayloadIntoModules(decoded);
+  const localKeys = Object.keys(localModules);
+  const remoteIsModular = !!(remoteSlot && remoteSlot.format === 'modular-v2' && remoteSlot.modules && typeof remoteSlot.modules === 'object');
+  const remoteModules = remoteIsModular ? remoteSlot.modules : {};
+  const cachedFolderId = (remoteSlot && remoteSlot.folderId) || localSlot.driveSlotFolderId || '';
+  const slotFolderId = await _driveEnsureSlotFolder(token, rootFolderId, slotId, cachedFolderId);
+
+  const outModules = {};
+  let uploadedModules = 0;
+  let skippedModules = 0;
+  let uploadedBytes = 0;
+
+  await _runWithConcurrency(localKeys, 3, async key => {
+    const mod = localModules[key];
+    const rMod = remoteModules[key];
+    if (rMod && rMod.hash === mod.hash && rMod.driveFileId) {
+      outModules[key] = Object.assign({}, rMod);
+      skippedModules++;
+      return;
+    }
+    const encoded = _encodeData(mod.data);
+    if (!encoded) throw new Error(`Failed to encode module ${key}.`);
+    let fId = (rMod && rMod.driveFileId) || '';
+    if (!fId) {
+      const found = await _driveFindFile(token, slotFolderId, mod.fileName);
+      if (found) fId = found.id;
+    }
+    const up = await _driveUploadFile(token, slotFolderId, mod.fileName, encoded, 'application/octet-stream', fId || '');
+    outModules[key] = {
+      fileName: mod.fileName,
+      driveFileId: up.id,
+      hash: mod.hash,
+      size: encoded.length,
+      updatedAt: syncTs
+    };
+    uploadedModules++;
+    uploadedBytes += encoded.length;
+  });
+
+  // Clean up remote module files that no longer exist locally
+  const staleKeys = Object.keys(remoteModules).filter(k => !localModules[k]);
+  for (const key of staleKeys) {
+    const rMod = remoteModules[key];
+    if (rMod && rMod.driveFileId) {
+      await _driveDeleteFile(token, rMod.driveFileId).catch(() => {});
+    }
+  }
+
+  // Delete legacy v1 monolithic file after modular upload succeeds
+  if (remoteSlot && !remoteIsModular) {
+    const legacyId = remoteSlot.driveFileId || '';
+    if (legacyId) {
+      await _driveDeleteFile(token, legacyId).catch(() => {});
+    } else {
+      const legacyFound = await _driveFindFile(token, rootFolderId, _slotDriveFileName(slotId));
+      if (legacyFound && legacyFound.id) await _driveDeleteFile(token, legacyFound.id).catch(() => {});
+    }
+  }
+
+  const moduleHashes = _moduleHashesFromMap(localModules);
+  updateSaveSlotDriveMeta(slotId, '', syncTs, { driveSlotFolderId: slotFolderId, moduleHashes });
+
+  const totalSize = Object.values(outModules).reduce((s, m) => s + (Number(m.size) || 0), 0);
+  const slotManifestEntry = {
+    id: slotId,
+    format: 'modular-v2',
+    folderName: _slotDriveFolderName(slotId),
+    folderId: slotFolderId,
+    label: localSlot.label || _defaultSaveSlotLabel(slotId),
+    updatedAt: Number(localSlot.updatedAt) || syncTs,
+    totalSize,
+    meta: localSlot.meta || {},
+    modules: outModules
+  };
+
+  const changed = uploadedModules > 0 || staleKeys.length > 0 || !remoteIsModular;
+  return { slotManifestEntry, uploadedModules, skippedModules, uploadedBytes, changed };
+}
+
+async function _driveDownloadSlotModular(token, rootFolderId, slotId, remoteSlot, localSlot, syncTs, loadNow) {
+  if (remoteSlot && remoteSlot.format === 'modular-v2' && remoteSlot.modules && typeof remoteSlot.modules === 'object') {
+    let localModules = {};
+    if (localSlot && localSlot.encoded) {
+      const localDecoded = _decodeData(localSlot.encoded.trim());
+      if (localDecoded && typeof localDecoded === 'object') {
+        localModules = splitPayloadIntoModules(localDecoded);
+      }
+    }
+    const rModules = remoteSlot.modules;
+    const keys = Object.keys(rModules);
+    const dataMap = {};
+    let downloadedModules = 0;
+    let skippedModules = 0;
+    let downloadedBytes = 0;
+
+    await _runWithConcurrency(keys, 3, async key => {
+      const rMod = rModules[key];
+      if (!rMod) return;
+      if (localModules[key] && localModules[key].hash === rMod.hash) {
+        dataMap[key] = localModules[key].data;
+        skippedModules++;
+        return;
+      }
+      let fId = rMod.driveFileId || '';
+      if (!fId && remoteSlot.folderId) {
+        const found = await _driveFindFile(token, remoteSlot.folderId, rMod.fileName || `${key}.ktb`);
+        if (found) fId = found.id;
+      }
+      if (!fId) throw new Error(`Missing Drive file for module ${key}.`);
+      const encoded = await _driveDownloadFile(token, fId);
+      const decodedMod = _decodeData(encoded.trim());
+      if (!decodedMod || typeof decodedMod !== 'object') {
+        throw new Error(`Corrupt module ${key} in Google Drive.`);
+      }
+      dataMap[key] = decodedMod;
+      downloadedModules++;
+      downloadedBytes += encoded.length;
+    });
+
+    const remoteTs = Number(remoteSlot.updatedAt) || syncTs;
+    const fullPayload = reassembleSlotModules(dataMap, new Date(remoteTs).toISOString());
+    const moduleHashes = {};
+    keys.forEach(k => { if (rModules[k] && rModules[k].hash) moduleHashes[k] = rModules[k].hash; });
+
+    const imported = importDecodedToSlot(slotId, fullPayload, {
+      label: remoteSlot.label || _defaultSaveSlotLabel(slotId),
+      isGuest: false,
+      updatedAt: remoteTs,
+      syncedAt: syncTs,
+      driveFileId: '',
+      driveSlotFolderId: remoteSlot.folderId || '',
+      moduleHashes,
+      loadNow: !!loadNow
+    });
+    return { slot: imported, downloadedModules, skippedModules, downloadedBytes };
+  }
+
+  // Legacy v1 monolithic fallback
+  let fId = (remoteSlot && remoteSlot.driveFileId) || '';
+  if (!fId && rootFolderId) {
+    const found = await _driveFindFile(token, rootFolderId, _slotDriveFileName(slotId));
+    if (found) fId = found.id;
+  }
+  if (!fId) return { slot: null, downloadedModules: 0, skippedModules: 0, downloadedBytes: 0 };
+  const encoded = await _driveDownloadFile(token, fId);
+  const imported = importEncodedToSlot(slotId, encoded, {
+    label: (remoteSlot && remoteSlot.label) || _defaultSaveSlotLabel(slotId),
+    isGuest: false,
+    updatedAt: (remoteSlot && remoteSlot.updatedAt) || syncTs,
+    syncedAt: syncTs,
+    driveFileId: fId,
+    loadNow: !!loadNow
+  });
+  return { slot: imported, downloadedModules: imported ? 1 : 0, skippedModules: 0, downloadedBytes: encoded.length };
+}
+
 /* ── Index helper (pure, testable) ── */
-function buildDriveSlotsIndexObject(slotsState, fileIdsMap) {
+function buildDriveSlotsIndexObject(slotsState, manifestSlotsMap) {
   const acct = getGoogleAccount();
   const outSlots = {};
   SAVE_SLOT_IDS.forEach(id => {
-    const s = slotsState && slotsState.slots && slotsState.slots[String(id)];
+    const key = String(id);
+    if (manifestSlotsMap && Object.prototype.hasOwnProperty.call(manifestSlotsMap, key)) {
+      outSlots[key] = manifestSlotsMap[key] || null;
+      return;
+    }
+    const s = slotsState && slotsState.slots && slotsState.slots[key];
     if (s && s.encoded) {
-      outSlots[String(id)] = {
+      outSlots[key] = {
         id,
-        fileName: _slotDriveFileName(id),
-        driveFileId: (fileIdsMap && fileIdsMap[id]) || s.driveFileId || '',
+        format: 'modular-v2',
+        folderName: _slotDriveFolderName(id),
+        folderId: s.driveSlotFolderId || '',
         label: s.label || _defaultSaveSlotLabel(id),
         updatedAt: Number(s.updatedAt) || 0,
-        meta: s.meta || {}
+        meta: s.meta || {},
+        modules: {}
       };
     } else {
-      outSlots[String(id)] = null;
+      outSlots[key] = null;
     }
   });
   return {
     app: 'ANKI ATTACK',
     source: 'Google Drive (drive.file)',
-    version: 1,
+    version: DRIVE_MANIFEST_VERSION,
+    format: 'modular-v2',
     updatedAt: Date.now(),
     accountEmail: (acct && acct.email) || '',
     activeSlot: (slotsState && slotsState.activeSlot) || 1,
@@ -465,6 +1125,7 @@ function compareLocalAndRemoteSlots(localState, remoteIndex) {
       const rTs = Number(remote.updatedAt) || 0;
       if (lTs > rTs + 2000) result.upload.push(id);
       else if (rTs > lTs + 2000) result.download.push(id);
+      else if (remote.format !== 'modular-v2') result.upload.push(id);
       else result.inSync.push(id);
     }
   });
@@ -473,23 +1134,24 @@ function compareLocalAndRemoteSlots(localState, remoteIndex) {
 
 async function driveInspectRemoteSlots() {
   if (!isGoogleSignedIn()) return null;
-  const token = await ensureDriveAccessToken(false);
-  const folderId = await _driveEnsureFolder(token);
-  const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
-  if (!idxFile) return { folderId, indexFileId: '', index: null, slotsCount: 0, newestSlot: null };
-  const raw = await _driveDownloadFile(token, idxFile.id);
-  let index = null;
-  try { index = JSON.parse(raw); } catch (e) {}
-  const diff = compareLocalAndRemoteSlots(getSaveSlotsState(), index);
-  const slotsCount = SAVE_SLOT_IDS.filter(id => index && index.slots && index.slots[String(id)]).length;
-  return {
-    folderId,
-    indexFileId: idxFile.id,
-    index,
-    diff,
-    slotsCount,
-    newestSlot: diff.newestRemoteSlot
-  };
+  return await _withDriveToken(false, async token => {
+    const folderId = await _driveEnsureFolder(token);
+    const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
+    if (!idxFile) return { folderId, indexFileId: '', index: null, slotsCount: 0, newestSlot: null };
+    const raw = await _driveDownloadFile(token, idxFile.id);
+    let index = null;
+    try { index = JSON.parse(raw); } catch (e) {}
+    const diff = compareLocalAndRemoteSlots(getSaveSlotsState(), index);
+    const slotsCount = SAVE_SLOT_IDS.filter(id => index && index.slots && index.slots[String(id)]).length;
+    return {
+      folderId,
+      indexFileId: idxFile.id,
+      index,
+      diff,
+      slotsCount,
+      newestSlot: diff.newestRemoteSlot
+    };
+  });
 }
 
 async function driveSyncAllSlots(opts) {
@@ -500,98 +1162,102 @@ async function driveSyncAllSlots(opts) {
 
   _driveSyncBusy = true;
   try {
-    const token = await ensureDriveAccessToken(!opts.silent);
-    const folderId = await _driveEnsureFolder(token);
+    return await _withDriveToken(!opts.silent, async token => {
+      const folderId = await _driveEnsureFolder(token);
 
-    // Save current live progress into active slot first
-    if (!opts.skipLocalSave) {
-      saveCurrentToSlot(getActiveSaveSlotId(), { setActive: true });
-    }
-
-    const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
-    let remoteIndex = null;
-    if (idxFile) {
-      try {
-        const raw = await _driveDownloadFile(token, idxFile.id);
-        remoteIndex = JSON.parse(raw);
-      } catch (e) {}
-    }
-
-    const st = getSaveSlotsState();
-    const diff = compareLocalAndRemoteSlots(st, remoteIndex);
-    const uploaded = [];
-    const downloaded = [];
-    const fileIds = {};
-
-    // Carry forward known drive file IDs
-    SAVE_SLOT_IDS.forEach(id => {
-      const r = remoteIndex && remoteIndex.slots && remoteIndex.slots[String(id)];
-      const l = st.slots[String(id)];
-      fileIds[id] = (r && r.driveFileId) || (l && l.driveFileId) || '';
-    });
-
-    // Force upload all populated local slots when user clicks explicit push, else diff
-    const toUpload = opts.forceUploadAll
-      ? SAVE_SLOT_IDS.filter(id => !!(st.slots[String(id)] && st.slots[String(id)].encoded))
-      : diff.upload;
-    const toDownload = opts.forceUploadAll ? [] : diff.download;
-
-    const syncTs = Date.now();
-    for (const id of toUpload) {
-      const slot = st.slots[String(id)];
-      if (!slot || !slot.encoded) continue;
-      let fId = fileIds[id];
-      if (!fId) {
-        const found = await _driveFindFile(token, folderId, _slotDriveFileName(id));
-        if (found) fId = found.id;
+      // Save current live progress into active slot first
+      if (!opts.skipLocalSave) {
+        saveCurrentToSlot(getActiveSaveSlotId(), { setActive: true });
       }
-      const up = await _driveUploadFile(token, folderId, _slotDriveFileName(id), slot.encoded, 'application/octet-stream', fId || '');
-      fileIds[id] = up.id;
-      updateSaveSlotDriveMeta(id, up.id, syncTs);
-      uploaded.push(id);
-    }
 
-    for (const id of toDownload) {
-      const r = remoteIndex && remoteIndex.slots && remoteIndex.slots[String(id)];
-      if (!r) continue;
-      let fId = r.driveFileId;
-      if (!fId) {
-        const found = await _driveFindFile(token, folderId, _slotDriveFileName(id));
-        if (found) fId = found.id;
+      const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
+      let remoteIndex = null;
+      if (idxFile) {
+        try {
+          const raw = await _driveDownloadFile(token, idxFile.id);
+          remoteIndex = JSON.parse(raw);
+        } catch (e) {}
       }
-      if (!fId) continue;
-      const encoded = await _driveDownloadFile(token, fId);
-      const imported = importEncodedToSlot(id, encoded, {
-        label: r.label || _defaultSaveSlotLabel(id),
-        isGuest: false,
-        updatedAt: r.updatedAt || syncTs,
-        syncedAt: syncTs,
-        driveFileId: fId,
-        loadNow: false
+
+      const st = getSaveSlotsState();
+      const diff = compareLocalAndRemoteSlots(st, remoteIndex);
+      const uploaded = [];
+      const downloaded = [];
+      let uploadedModules = 0;
+      let downloadedModules = 0;
+      let skippedModules = 0;
+      let uploadedBytes = 0;
+      let downloadedBytes = 0;
+      let indexChanged = !idxFile || !remoteIndex || remoteIndex.version !== DRIVE_MANIFEST_VERSION;
+
+      const manifestSlots = {};
+      SAVE_SLOT_IDS.forEach(id => {
+        const key = String(id);
+        manifestSlots[key] = (remoteIndex && remoteIndex.slots && remoteIndex.slots[key]) || null;
       });
-      if (imported) {
-        fileIds[id] = fId;
-        downloaded.push(id);
+
+      const toUpload = opts.forceUploadAll
+        ? SAVE_SLOT_IDS.filter(id => !!(st.slots[String(id)] && st.slots[String(id)].encoded))
+        : diff.upload;
+      const toDownload = opts.forceUploadAll ? [] : diff.download;
+
+      const syncTs = Date.now();
+      for (const id of toUpload) {
+        const slot = st.slots[String(id)];
+        if (!slot || !slot.encoded) continue;
+        const rSlot = manifestSlots[String(id)];
+        const up = await _driveUploadSlotModular(token, folderId, id, slot, rSlot, syncTs);
+        manifestSlots[String(id)] = up.slotManifestEntry;
+        uploadedModules += up.uploadedModules;
+        skippedModules += up.skippedModules;
+        uploadedBytes += up.uploadedBytes;
+        if (up.changed) indexChanged = true;
+        if (up.uploadedModules > 0 || up.changed) uploaded.push(id);
       }
-    }
 
-    const updatedIndex = buildDriveSlotsIndexObject(getSaveSlotsState(), fileIds);
-    await _driveUploadFile(
-      token,
-      folderId,
-      GOOGLE_DRIVE_CONFIG.indexFileName,
-      JSON.stringify(updatedIndex, null, 2),
-      'application/json',
-      idxFile ? idxFile.id : ''
-    );
+      for (const id of toDownload) {
+        const rSlot = manifestSlots[String(id)];
+        if (!rSlot) continue;
+        const lSlot = st.slots[String(id)] || null;
+        const dl = await _driveDownloadSlotModular(token, folderId, id, rSlot, lSlot, syncTs, false);
+        downloadedModules += dl.downloadedModules;
+        skippedModules += dl.skippedModules;
+        downloadedBytes += dl.downloadedBytes;
+        if (dl.slot) downloaded.push(id);
+      }
 
-    const acct = getGoogleAccount();
-    if (acct) {
-      acct.lastSyncAt = syncTs;
-      _saveGoogleAccount(acct);
-    }
+      if (indexChanged) {
+        const updatedIndex = buildDriveSlotsIndexObject(getSaveSlotsState(), manifestSlots);
+        await _driveUploadFile(
+          token,
+          folderId,
+          GOOGLE_DRIVE_CONFIG.indexFileName,
+          JSON.stringify(updatedIndex, null, 2),
+          'application/json',
+          idxFile ? idxFile.id : ''
+        );
+      }
 
-    return { ok: true, uploaded, downloaded, syncedAt: syncTs, folderId };
+      const acct = getGoogleAccount();
+      if (acct) {
+        acct.lastSyncAt = syncTs;
+        _saveGoogleAccount(acct);
+      }
+
+      return {
+        ok: true,
+        uploaded,
+        downloaded,
+        uploadedModules,
+        downloadedModules,
+        skippedModules,
+        uploadedBytes,
+        downloadedBytes,
+        indexUpdated: indexChanged,
+        syncedAt: syncTs,
+        folderId
+      };
+    });
   } catch (e) {
     return { ok: false, code: (e && e.code) ? e.code : 'SYNC_FAILED', error: (e && e.message) ? e.message : String(e) };
   } finally {
@@ -607,43 +1273,52 @@ async function driveSyncActiveSlot(opts) {
   const slot = getSaveSlot(activeId);
   if (!slot || !slot.encoded) return false;
 
+  // Fast skip before hitting Drive if every module hash matches last synced hashes
+  const decoded = _decodeData(slot.encoded.trim());
+  if (!decoded || typeof decoded !== 'object') return false;
+  const localModules = splitPayloadIntoModules(decoded);
+  const localHashes = _moduleHashesFromMap(localModules);
+  if (slot.moduleHashes && _hashesEqual(localHashes, slot.moduleHashes)) {
+    return true;
+  }
+
   _driveSyncBusy = true;
   try {
-    const token = await ensureDriveAccessToken(!opts.silent);
-    const folderId = await _driveEnsureFolder(token);
-    let fId = slot.driveFileId || '';
-    if (!fId) {
-      const found = await _driveFindFile(token, folderId, _slotDriveFileName(activeId));
-      if (found) fId = found.id;
-    }
-    const syncTs = Date.now();
-    const up = await _driveUploadFile(token, folderId, _slotDriveFileName(activeId), slot.encoded, 'application/octet-stream', fId || '');
-    updateSaveSlotDriveMeta(activeId, up.id, syncTs);
+    return await _withDriveToken(!opts.silent, async token => {
+      const folderId = await _driveEnsureFolder(token);
+      const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
+      let remoteIndex = null;
+      if (idxFile) {
+        try { remoteIndex = JSON.parse(await _driveDownloadFile(token, idxFile.id)); } catch (e) {}
+      }
+      const manifestSlots = {};
+      SAVE_SLOT_IDS.forEach(id => {
+        const key = String(id);
+        manifestSlots[key] = (remoteIndex && remoteIndex.slots && remoteIndex.slots[key]) || null;
+      });
+      const syncTs = Date.now();
+      const up = await _driveUploadSlotModular(token, folderId, activeId, slot, manifestSlots[String(activeId)], syncTs);
+      manifestSlots[String(activeId)] = up.slotManifestEntry;
 
-    const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
-    const st = getSaveSlotsState();
-    const fileIds = {};
-    SAVE_SLOT_IDS.forEach(id => {
-      const s = st.slots[String(id)];
-      fileIds[id] = (s && s.driveFileId) || '';
+      if (up.changed || !idxFile || !remoteIndex || remoteIndex.version !== DRIVE_MANIFEST_VERSION) {
+        const updatedIndex = buildDriveSlotsIndexObject(getSaveSlotsState(), manifestSlots);
+        await _driveUploadFile(
+          token,
+          folderId,
+          GOOGLE_DRIVE_CONFIG.indexFileName,
+          JSON.stringify(updatedIndex, null, 2),
+          'application/json',
+          idxFile ? idxFile.id : ''
+        );
+      }
+
+      const acct = getGoogleAccount();
+      if (acct) {
+        acct.lastSyncAt = syncTs;
+        _saveGoogleAccount(acct);
+      }
+      return true;
     });
-    fileIds[activeId] = up.id;
-    const updatedIndex = buildDriveSlotsIndexObject(st, fileIds);
-    await _driveUploadFile(
-      token,
-      folderId,
-      GOOGLE_DRIVE_CONFIG.indexFileName,
-      JSON.stringify(updatedIndex, null, 2),
-      'application/json',
-      idxFile ? idxFile.id : ''
-    );
-
-    const acct = getGoogleAccount();
-    if (acct) {
-      acct.lastSyncAt = syncTs;
-      _saveGoogleAccount(acct);
-    }
-    return true;
   } catch (e) {
     return false;
   } finally {
@@ -657,34 +1332,28 @@ async function drivePullSlot(slotId, opts) {
   if (!isGoogleSignedIn()) return { ok: false, code: 'NOT_SIGNED_IN' };
   if (navigator.onLine === false) return { ok: false, code: 'OFFLINE' };
   try {
-    const token = await ensureDriveAccessToken(true);
-    const folderId = await _driveEnsureFolder(token);
-    const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
-    let rMeta = null;
-    if (idxFile) {
-      try {
-        const idx = JSON.parse(await _driveDownloadFile(token, idxFile.id));
-        rMeta = idx && idx.slots && idx.slots[String(id)] || null;
-      } catch (e) {}
-    }
-    let fId = (rMeta && rMeta.driveFileId) || '';
-    if (!fId) {
-      const found = await _driveFindFile(token, folderId, _slotDriveFileName(id));
-      if (found) fId = found.id;
-    }
-    if (!fId) return { ok: false, code: 'NOT_FOUND' };
-    const encoded = await _driveDownloadFile(token, fId);
-    const now = Date.now();
-    const slot = importEncodedToSlot(id, encoded, {
-      label: (rMeta && rMeta.label) || _defaultSaveSlotLabel(id),
-      isGuest: false,
-      updatedAt: (rMeta && rMeta.updatedAt) || now,
-      syncedAt: now,
-      driveFileId: fId,
-      loadNow: !!opts.loadNow
+    return await _withDriveToken(true, async token => {
+      const folderId = await _driveEnsureFolder(token);
+      const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
+      let rMeta = null;
+      if (idxFile) {
+        try {
+          const idx = JSON.parse(await _driveDownloadFile(token, idxFile.id));
+          rMeta = idx && idx.slots && idx.slots[String(id)] || null;
+        } catch (e) {}
+      }
+      const syncTs = Date.now();
+      const lSlot = getSaveSlot(id);
+      const dl = await _driveDownloadSlotModular(token, folderId, id, rMeta, lSlot, syncTs, !!opts.loadNow);
+      if (!dl.slot) return { ok: false, code: 'NOT_FOUND' };
+      return {
+        ok: true,
+        slot: dl.slot,
+        downloadedModules: dl.downloadedModules,
+        skippedModules: dl.skippedModules,
+        downloadedBytes: dl.downloadedBytes
+      };
     });
-    if (!slot) return { ok: false, code: 'INVALID_DATA' };
-    return { ok: true, slot };
   } catch (e) {
     return { ok: false, code: (e && e.code) ? e.code : 'PULL_FAILED', error: (e && e.message) ? e.message : String(e) };
   }
@@ -694,27 +1363,39 @@ async function driveDeleteRemoteSlot(slotId) {
   const id = _normalizeSaveSlotId(slotId);
   if (!isGoogleSignedIn() || navigator.onLine === false) return false;
   try {
-    const token = await ensureDriveAccessToken(true);
-    const folderId = await _driveEnsureFolder(token);
-    const found = await _driveFindFile(token, folderId, _slotDriveFileName(id));
-    if (found && found.id) await _driveDeleteFile(token, found.id);
-    const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
-    const st = getSaveSlotsState();
-    const fileIds = {};
-    SAVE_SLOT_IDS.forEach(sid => {
-      if (sid === id) fileIds[sid] = '';
-      else fileIds[sid] = (st.slots[String(sid)] && st.slots[String(sid)].driveFileId) || '';
+    return await _withDriveToken(true, async token => {
+      const folderId = await _driveEnsureFolder(token);
+      const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
+      let remoteIndex = null;
+      if (idxFile) {
+        try { remoteIndex = JSON.parse(await _driveDownloadFile(token, idxFile.id)); } catch (e) {}
+      }
+      const rSlot = remoteIndex && remoteIndex.slots && remoteIndex.slots[String(id)];
+      if (rSlot && rSlot.folderId) {
+        await _driveDeleteFile(token, rSlot.folderId).catch(() => {});
+      } else {
+        const subFolder = await _driveFindFile(token, folderId, _slotDriveFolderName(id));
+        if (subFolder && subFolder.id) await _driveDeleteFile(token, subFolder.id).catch(() => {});
+      }
+      const legacyFound = await _driveFindFile(token, folderId, _slotDriveFileName(id));
+      if (legacyFound && legacyFound.id) await _driveDeleteFile(token, legacyFound.id).catch(() => {});
+
+      const manifestSlots = {};
+      SAVE_SLOT_IDS.forEach(sid => {
+        const key = String(sid);
+        manifestSlots[key] = sid === id ? null : ((remoteIndex && remoteIndex.slots && remoteIndex.slots[key]) || null);
+      });
+      const updatedIndex = buildDriveSlotsIndexObject(getSaveSlotsState(), manifestSlots);
+      await _driveUploadFile(
+        token,
+        folderId,
+        GOOGLE_DRIVE_CONFIG.indexFileName,
+        JSON.stringify(updatedIndex, null, 2),
+        'application/json',
+        idxFile ? idxFile.id : ''
+      );
+      return true;
     });
-    const updatedIndex = buildDriveSlotsIndexObject(st, fileIds);
-    await _driveUploadFile(
-      token,
-      folderId,
-      GOOGLE_DRIVE_CONFIG.indexFileName,
-      JSON.stringify(updatedIndex, null, 2),
-      'application/json',
-      idxFile ? idxFile.id : ''
-    );
-    return true;
   } catch (e) {
     return false;
   }

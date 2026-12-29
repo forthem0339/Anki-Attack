@@ -131,7 +131,7 @@ function _gmCardOnly(q,o){
   let chips=_gmStatusRow(o.extras!==false);
   return `<div class="mm-cell gm-cellq"><div class="gm-card${cls}">
     <div class="gm-st-top"><span class="gm-k">01 / ${k}</span><span class="gm-st-chips">${chips}<button type="button" class="gm-copy" data-copy-q aria-label="${appLang==='jp'?'問題文をコピー':'Copy question text'}">${appLang==='jp'?'コピー':'COPY'}</button></span></div>
-    <div class="gm-q">${ipEsc(q)}</div>
+    <div class="gm-q"${o.isJpQ?' lang="ja"':''}>${ipEsc(q)}</div>
     ${o.extra||''}
     <div id="gm-auto-meaning" class="gm-fg gm-auto-meaning" hidden></div>
     ${_gmTimerHtml()}
@@ -289,7 +289,8 @@ function renderGame(){
     let _dnElim=(typeof rollDeathNoteEliminations==='function')?rollDeathNoteEliminations(_choiceOptions,c):new Set();
     let btns=_choiceOptions.map((opt,i)=>{
       let out=_dnElim.has(i);
-      return `<div class="mm-cell" style="--i:${i}"><button class="choiceBtn gm-opt${sup?' sup':''}${out?' dn-out':''}" data-idx="${i}" data-k="${String.fromCharCode(65+i)}" style="font-size:${choiceFontSize(opt.length, two)};"${out?' disabled aria-disabled="true"':''}>${ipEsc(opt)}</button></div>`;
+      let jpAttr=gameType!=='kanji-arti'?' lang="ja"':'';
+      return `<div class="mm-cell" style="--i:${i}"><button class="choiceBtn gm-opt${sup?' sup':''}${out?' dn-out':''}"${jpAttr} data-idx="${i}" data-k="${String.fromCharCode(65+i)}" style="font-size:${choiceFontSize(opt.length, two)};"${out?' disabled aria-disabled="true"':''}>${ipEsc(opt)}</button></div>`;
     }).join('');
     let hideChoices=revealChoicesMode;
     choiceButtons=`${hideChoices?`<button id="btn-reveal-choices" class="gm-sm blue">${isJP?'選択肢を表示':'SHOW ANSWERS'}</button>`:''}<div id="choice-options-wrap" class="gm-opts${two?' two':''}${hideChoices?' hidden':''}">${btns}</div><button id="btn-dont-know" class="gm-skip gm-dk">${isJP?'わからない（推測しない）':"DON'T KNOW — DON'T GUESS"}</button>`;
@@ -328,7 +329,7 @@ function renderGame(){
     ${ascendBarHtml}
     <div class="gm-board gm-v3${gameMode==='typing'?' typing':''}">
       <div class="gm-stage">
-        ${_gmCardOnly(q,{wm:'spark',extra:furiganaDisplay})}
+        ${_gmCardOnly(q,{wm:'spark',extra:furiganaDisplay,isJpQ:gameType!=='arti-kanji'})}
         ${metaPanelHtml}
       </div>
       <div class="gm-ans">${inputHtml}${choiceButtons}</div>

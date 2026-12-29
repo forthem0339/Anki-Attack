@@ -239,6 +239,19 @@ function _amCollectStatsSnapshot(){
   };
 }
 
+function _amIsOnScreen(rootEl){
+  return !!(rootEl && rootEl.isConnected && document.querySelector('.bk-root')===rootEl);
+}
+function _amFmtDelta(res, L){
+  let upM=Number(res&&res.uploadedModules)||0, dlM=Number(res&&res.downloadedModules)||0;
+  let upB=Number(res&&res.uploadedBytes)||0, dlB=Number(res&&res.downloadedBytes)||0;
+  if(upM===0 && dlM===0) return L('0 KB · in sync','0 KB · 同期済','0 KB · sudah sinkron');
+  let parts=[];
+  if(upM>0) parts.push(`↑${upM} mod (${Math.max(1,Math.round(upB/1024))} KB)`);
+  if(dlM>0) parts.push(`↓${dlM} mod (${Math.max(1,Math.round(dlB/1024))} KB)`);
+  return parts.join(' ');
+}
+
 function _bkRender(){
   const isJP=appLang==='jp', L=L3;
   let hadRoot=!!document.querySelector('.bk-root');
@@ -452,6 +465,7 @@ function _bkRender(){
     ${head}${sec01}${sec02}${sec03}${sec04}
     ${ipFooter('ACCOUNT // SLOT 0'+activeSlotId+(signedIn?' // DRIVE':' // LOCAL'))}
   </div></div>`;
+  const rootEl=app.querySelector('.bk-root');
   ipEnter();
   _stCountUp();
 
@@ -482,9 +496,9 @@ function _bkRender(){
   if(signInBtn) signInBtn.addEventListener('click',async ()=>{
     signInBtn.disabled=true;
     let res=await driveSignIn();
-    signInBtn.disabled=false;
+    if(_amIsOnScreen(rootEl)) signInBtn.disabled=false;
     if(!res.ok){
-      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ _amShowSetupModal(); return; }
+      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ if(_amIsOnScreen(rootEl)) _amShowSetupModal(); return; }
       if(res.code==='OFFLINE'){ _bkToast('⚠ '+L('No internet connection','オフラインです','Tidak ada koneksi internet'),'err'); return; }
       _bkNotify('⚠ '+L('Google Sign-In failed: ','Googleログイン失敗：','Login Google gagal: ')+(res.error||res.code));
       return;
@@ -494,6 +508,7 @@ function _bkRender(){
       saveAllNow();
     }
     _bkToast('✓ '+L('SIGNED IN AS ','ログイン：','LOGIN SEBAGAI ')+(res.account.email||'Google'));
+    if(!_amIsOnScreen(rootEl)) return;
     if(res.remote&&res.remote.slotsCount>0&&res.remote.newestSlot){
       _amShowRemoteFoundModal(res.remote);
     } else {
@@ -514,25 +529,31 @@ function _bkRender(){
       onOk:async ()=>{
         await driveSignOut();
         _bkToast('✓ '+L('SIGNED OUT','ログアウトしました','BERHASIL KELUAR'));
-        _bkRender();
+        if(_amIsOnScreen(rootEl)) _bkRender();
       }
     });
   });
 
   let syncBtn=document.getElementById('btn-drive-sync');
   if(syncBtn) syncBtn.addEventListener('click',async ()=>{
+    let lblEl=syncBtn.querySelector('span');
+    let origLbl=lblEl?lblEl.textContent:'';
     syncBtn.disabled=true;
+    if(lblEl) lblEl.textContent=L('SYNCING...','同期中...','MENYINKRONKAN...');
     let res=await driveSyncAllSlots({ silent:false });
-    syncBtn.disabled=false;
+    if(_amIsOnScreen(rootEl)){
+      syncBtn.disabled=false;
+      if(lblEl) lblEl.textContent=origLbl;
+    }
     if(!res.ok){
-      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ _amShowSetupModal(); return; }
+      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ if(_amIsOnScreen(rootEl)) _amShowSetupModal(); return; }
       if(res.code==='OFFLINE'){ _bkToast('⚠ '+L('Offline — cannot sync right now','オフラインのため同期できません','Offline — tidak bisa sinkron saat ini'),'err'); return; }
       _bkNotify('⚠ '+L('Sync failed: ','同期失敗：','Sinkron gagal: ')+(res.error||res.code));
       return;
     }
+    _bkToast(`✓ ${L('SYNCED WITH DRIVE','ドライブ同期完了','SINKRON DRIVE SELESAI')} (${_amFmtDelta(res,L)})`);
+    if(!_amIsOnScreen(rootEl)) return;
     _bkPulse(syncBtn);
-    let summary=`↑${res.uploaded.length} ↓${res.downloaded.length}`;
-    _bkToast(`✓ ${L('SYNCED WITH DRIVE','ドライブ同期完了','SINKRON DRIVE SELESAI')} (${summary})`);
     _bkRender();
   });
 
@@ -542,15 +563,15 @@ function _bkRender(){
     try{
       await ensureDriveAccessToken(true);
       let remote=await driveInspectRemoteSlots();
-      checkBtn.disabled=false;
+      if(_amIsOnScreen(rootEl)) checkBtn.disabled=false;
       if(!remote||remote.slotsCount===0){
         _bkToast(L('No cloud saves found in Google Drive yet.','Googleドライブにまだセーブがありません。','Belum ada save di Google Drive.'));
         return;
       }
-      _amShowRemoteFoundModal(remote);
+      if(_amIsOnScreen(rootEl)) _amShowRemoteFoundModal(remote);
     }catch(e){
-      checkBtn.disabled=false;
-      if(e&&e.code==='GOOGLE_CLIENT_ID_MISSING'){ _amShowSetupModal(); return; }
+      if(_amIsOnScreen(rootEl)) checkBtn.disabled=false;
+      if(e&&e.code==='GOOGLE_CLIENT_ID_MISSING'){ if(_amIsOnScreen(rootEl)) _amShowSetupModal(); return; }
       _bkNotify('⚠ '+L('Could not check Drive: ','ドライブ確認失敗：','Gagal cek Drive: ')+(e&&e.message?e.message:e));
     }
   });
@@ -632,7 +653,7 @@ function _bkRender(){
             await driveDeleteRemoteSlot(id).catch(()=>{});
           }
           _bkToast(`✓ SLOT 0${id} ${L('DELETED','を削除しました','DIHAPUS')}`);
-          _bkRender();
+          if(_amIsOnScreen(rootEl)) _bkRender();
         }
       });
     });
@@ -801,14 +822,15 @@ function _amShowRemoteFoundModal(remote){
     </div>
   </div>`;
 
+  let modalRoot=document.querySelector('.bk-root');
   let close=_ktModalAttach(ov,'amremote');
-  ov.querySelector('#am-rem-close').addEventListener('click',()=>{ close(); _bkRender(); });
+  ov.querySelector('#am-rem-close').addEventListener('click',()=>{ close(); if(_amIsOnScreen(modalRoot)) _bkRender(); });
   ov.querySelector('#am-rem-sync').addEventListener('click',async ()=>{
     close();
     let res=await driveSyncAllSlots({ silent:false });
-    if(res.ok) _bkToast(`✓ ${L('SYNCED','同期完了','SINKRON')} (↑${res.uploaded.length} ↓${res.downloaded.length})`);
+    if(res.ok) _bkToast(`✓ ${L('SYNCED','同期完了','SINKRON')} (${_amFmtDelta(res,L)})`);
     else _bkNotify('⚠ '+(res.error||res.code));
-    _bkRender();
+    if(_amIsOnScreen(modalRoot)) _bkRender();
   });
   ov.querySelectorAll('[data-pull-slot]').forEach(btn=>{
     btn.addEventListener('click',async ()=>{
@@ -816,9 +838,9 @@ function _amShowRemoteFoundModal(remote){
       btn.disabled=true;
       let res=await drivePullSlot(id, { loadNow:true });
       close();
-      if(res.ok) _bkToast(`✓ SLOT 0${id} ${L('LOADED FROM DRIVE','ドライブから読込完了','DIMUAT DARI DRIVE')}`);
+      if(res.ok) _bkToast(`✓ SLOT 0${id} ${L('LOADED FROM DRIVE','ドライブから読込完了','DIMUAT DARI DRIVE')} (${_amFmtDelta(res,L)})`);
       else _bkNotify('⚠ '+(res.error||res.code));
-      _bkRender();
+      if(_amIsOnScreen(modalRoot)) _bkRender();
     });
   });
 }

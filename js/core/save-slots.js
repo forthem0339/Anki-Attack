@@ -106,6 +106,8 @@ function _readSaveSlotsRaw() {
           updatedAt: Number(s.updatedAt) || 0,
           syncedAt: Number(s.syncedAt) || 0,
           driveFileId: typeof s.driveFileId === 'string' ? s.driveFileId : '',
+          driveSlotFolderId: typeof s.driveSlotFolderId === 'string' ? s.driveSlotFolderId : '',
+          moduleHashes: (s.moduleHashes && typeof s.moduleHashes === 'object' && !Array.isArray(s.moduleHashes)) ? s.moduleHashes : null,
           meta: (s.meta && typeof s.meta === 'object') ? s.meta : {},
           encoded: s.encoded
         };
@@ -233,6 +235,8 @@ function saveCurrentToSlot(slotId, opts) {
       updatedAt: Date.now(),
       syncedAt: prev ? (Number(prev.syncedAt) || 0) : 0,
       driveFileId: prev ? (prev.driveFileId || '') : '',
+      driveSlotFolderId: prev ? (prev.driveSlotFolderId || '') : '',
+      moduleHashes: prev && prev.moduleHashes ? prev.moduleHashes : null,
       meta: _extractSaveSlotMeta(payload, encoded),
       encoded
     };
@@ -289,13 +293,21 @@ function resetAllSaveSlots() {
   return _saveSlotsCache;
 }
 
-function updateSaveSlotDriveMeta(slotId, driveFileId, syncedAt) {
+function updateSaveSlotDriveMeta(slotId, driveFileId, syncedAt, extra) {
   const id = _normalizeSaveSlotId(slotId);
   const st = getSaveSlotsState();
   const slot = st.slots[String(id)];
   if (!slot) return false;
   if (typeof driveFileId === 'string') slot.driveFileId = driveFileId;
   if (typeof syncedAt === 'number') slot.syncedAt = syncedAt;
+  if (extra && typeof extra === 'object') {
+    if (typeof extra.driveSlotFolderId === 'string') slot.driveSlotFolderId = extra.driveSlotFolderId;
+    if (extra.moduleHashes && typeof extra.moduleHashes === 'object' && !Array.isArray(extra.moduleHashes)) {
+      slot.moduleHashes = Object.assign({}, extra.moduleHashes);
+    } else if (extra.moduleHashes === null) {
+      slot.moduleHashes = null;
+    }
+  }
   return _writeSaveSlotsState(st);
 }
 
@@ -317,6 +329,10 @@ function importDecodedToSlot(slotId, decoded, opts) {
     updatedAt: Number(opts.updatedAt) || Date.now(),
     syncedAt: Number(opts.syncedAt) || 0,
     driveFileId: typeof opts.driveFileId === 'string' ? opts.driveFileId : (prev ? (prev.driveFileId || '') : ''),
+    driveSlotFolderId: typeof opts.driveSlotFolderId === 'string' ? opts.driveSlotFolderId : (prev ? (prev.driveSlotFolderId || '') : ''),
+    moduleHashes: (opts.moduleHashes && typeof opts.moduleHashes === 'object' && !Array.isArray(opts.moduleHashes))
+      ? Object.assign({}, opts.moduleHashes)
+      : (prev && prev.moduleHashes ? prev.moduleHashes : null),
     meta: _extractSaveSlotMeta(decoded, encoded),
     encoded
   };
