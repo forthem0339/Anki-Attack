@@ -92,14 +92,29 @@ if(!globalProfile.name) globalProfile.name = "Player";
 if(!globalProfile.masteredKotoba) globalProfile.masteredKotoba = {};
 if(!globalProfile.seenKotoba) globalProfile.seenKotoba = {};
 
-// Rebuild seenKotoba + masteredKotoba from all profile word stats
-(function syncGlobalKotoba(){
-  Object.values(profiles).forEach(p=>{
-    (p.words||[]).forEach(w=>{
-      if(w.kanji){ globalProfile.seenKotoba[w.kanji]=true; if(isMasteredKotoba(w)) globalProfile.masteredKotoba[w.kanji]=true; }
+// Rebuild seenKotoba + masteredKotoba ONLY from words actually played/touched (never unplayed built-in words!)
+function rebuildGlobalKotobaMaps(){
+  if(!globalProfile || typeof globalProfile !== 'object') globalProfile = { name: "Player" };
+  const seen = {};
+  const mastered = {};
+  if(typeof profiles === 'object' && profiles){
+    Object.values(profiles).forEach(p=>{
+      if(!p || !Array.isArray(p.words)) return;
+      p.words.forEach(w=>{
+        if(!w || !w.kanji) return;
+        const mast = (typeof isMasteredKotoba === 'function') ? isMasteredKotoba(w) : !!w.mastered;
+        const touched = ((w.correct||0)+(w.wrong||0)>0) || ((w.coreScore||0)>0) || ((w.lastSeenAt||0)>0) || (Array.isArray(w.studyDates)&&w.studyDates.length>0) || mast;
+        if(touched){
+          seen[w.kanji] = true;
+          if(mast) mastered[w.kanji] = true;
+        }
+      });
     });
-  });
-})();
+  }
+  globalProfile.seenKotoba = seen;
+  globalProfile.masteredKotoba = mastered;
+}
+rebuildGlobalKotobaMaps();
 
 let currentProfile=null,words=[],sessionWords=[],sessionPool=[],sessionSourceWords=[],gameMode="",gameType="",currentWord={};
 let _newOperatorStep='closed'; // 'closed' | 'choose' | 'csv' | 'text' | 'free' — controls the New Profile creation UI

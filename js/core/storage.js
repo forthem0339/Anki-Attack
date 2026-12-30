@@ -251,47 +251,102 @@ function applyAppSettings(){
   }
 }
 
-/* ── ENCODE / DECODE (Kotoba-specific, not human-readable) ── */
+/* ── ENCODE / DECODE (compact UTF-8 KTB2: + gzip KTBZ:, backward-compatible with legacy .ktb) ── */
 // XOR cipher with a rotating key seeded to this app's identity
 const _ENC_KEY="KotobaRhodesIslandProtocol_v3";
+const _ENC_KEY_BYTES=Array.from(_ENC_KEY,c=>c.charCodeAt(0));
+function _xorBytes(u8){
+  let out=new Uint8Array(u8.length), k=_ENC_KEY_BYTES, kl=k.length;
+  for(let i=0;i<u8.length;i++){ out[i]=(u8[i]^k[i%kl]^((i*7+13)&0xFF))&0xFF; }
+  return out;
+}
+function _u8ToB64(u8){
+  let str='', CHUNK=8192;
+  for(let i=0;i<u8.length;i+=CHUNK){ str+=String.fromCharCode(...u8.subarray(i,i+CHUNK)); }
+  return btoa(str);
+}
+function _b64ToU8(b64){
+  let raw=atob(b64), out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++){ out[i]=raw.charCodeAt(i); }
+  return out;
+}
 function _encodeData(obj){
   try{
-    // Use encodeURIComponent to safely convert Unicode/Japanese to Latin-1 safe bytes
-    let raw=encodeURIComponent(JSON.stringify(obj));
-    let bytes=[];
-    for(let i=0;i<raw.length;i++){bytes.push(raw.charCodeAt(i));}
-    let k=[..._ENC_KEY].map(c=>c.charCodeAt(0));
-    let out=[];
-    for(let i=0;i<bytes.length;i++){out.push((bytes[i]^k[i%k.length]^((i*7+13)&0xFF))&0xFF);}
-    // Build base64 in chunks to avoid call stack overflow on large arrays
-    let str='';
-    const CHUNK=8192;
-    for(let i=0;i<out.length;i+=CHUNK){str+=String.fromCharCode(...out.slice(i,i+CHUNK));}
-    return btoa(str);
+    let utf8=new TextEncoder().encode(JSON.stringify(obj));
+    return 'KTB2:'+_u8ToB64(_xorBytes(utf8));
   }catch(e){return null;}
 }
 function _decodeData(encoded){
   try{
-    let raw=atob(encoded);
-    let bytes=[];
-    for(let i=0;i<raw.length;i++){bytes.push(raw.charCodeAt(i));}
-    let k=[..._ENC_KEY].map(c=>c.charCodeAt(0));
-    let out=[];
-    for(let i=0;i<bytes.length;i++){out.push((bytes[i]^k[i%k.length]^((i*7+13)&0xFF))&0xFF);}
-    // Try old format FIRST: treat XOR output bytes as raw UTF-8 via TextDecoder
-    // (old saves stored raw UTF-8 bytes; decodeURIComponent silently passes them through garbled)
+    if(typeof encoded!=='string'||!encoded) return null;
+    if(encoded.startsWith('KTB2:')){
+      let u8=_xorBytes(_b64ToU8(encoded.slice(5)));
+      return JSON.parse(new TextDecoder('utf-8').decode(u8));
+    }
+    let out=_xorBytes(_b64ToU8(encoded));
+    // Try old raw UTF-8 format first
     try{
-      let utf8=new TextDecoder('utf-8').decode(new Uint8Array(out));
+      let utf8=new TextDecoder('utf-8').decode(out);
       let parsed=JSON.parse(utf8);
       if(parsed&&typeof parsed==='object') return parsed;
     }catch(_){}
-    // Fall back to new format (encodeURIComponent-wrapped ASCII)
+    // Fall back to old encodeURIComponent-wrapped ASCII format
     try{
-      let str='';
-      const CHUNK=8192;
-      for(let i=0;i<out.length;i+=CHUNK){str+=String.fromCharCode(...out.slice(i,i+CHUNK));}
+      let str='', CHUNK=8192;
+      for(let i=0;i<out.length;i+=CHUNK){ str+=String.fromCharCode(...out.subarray(i,i+CHUNK)); }
       return JSON.parse(decodeURIComponent(str));
     }catch(_){}
     return null;
+  }catch(e){return null;}
+}
+async function _gzipBytes(u8){
+  let cs=new CompressionStream('gzip');
+  let w=cs.writable.getWriter();
+  w.write(u8); w.close();
+  let reader=cs.readable.getReader(), chunks=[], total=0;
+  while(true){
+    let r=await reader.read(); if(r.done) break;
+    chunks.push(r.value); total+=r.value.length;
+  }
+  let res=new Uint8Array(total), off=0;
+  for(let c of chunks){ res.set(c,off); off+=c.length; }
+  return res;
+}
+async function _gunzipBytes(u8){
+  let ds=new DecompressionStream('gzip');
+  let w=ds.writable.getWriter();
+  w.write(u8); w.close();
+  let reader=ds.readable.getReader(), chunks=[], total=0;
+  while(true){
+    let r=await reader.read(); if(r.done) break;
+    chunks.push(r.value); total+=r.value.length;
+  }
+  let res=new Uint8Array(total), off=0;
+  for(let c of chunks){ res.set(c,off); off+=c.length; }
+  return res;
+}
+async function _encodeDataCompressed(obj){
+  let plain=_encodeData(obj);
+  if(typeof CompressionStream!=='function') return plain;
+  try{
+    let utf8=new TextEncoder().encode(JSON.stringify(obj));
+    let gz=await _gzipBytes(utf8);
+    let enc='KTBZ:'+_u8ToB64(_xorBytes(gz));
+    return (plain&&plain.length<=enc.length)?plain:enc;
+  }catch(e){
+    return plain;
+  }
+}
+async function _decodeDataCompressed(encoded){
+  try{
+    if(typeof encoded!=='string'||!encoded) return null;
+    let s=encoded.trim();
+    if(s.startsWith('KTBZ:')){
+      if(typeof DecompressionStream!=='function') return null;
+      let gz=_xorBytes(_b64ToU8(s.slice(5)));
+      let u8=await _gunzipBytes(gz);
+      return JSON.parse(new TextDecoder('utf-8').decode(u8));
+    }
+    return _decodeData(s);
   }catch(e){return null;}
 }

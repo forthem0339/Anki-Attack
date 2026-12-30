@@ -108,6 +108,7 @@ function _readSaveSlotsRaw() {
           driveFileId: typeof s.driveFileId === 'string' ? s.driveFileId : '',
           driveSlotFolderId: typeof s.driveSlotFolderId === 'string' ? s.driveSlotFolderId : '',
           moduleHashes: (s.moduleHashes && typeof s.moduleHashes === 'object' && !Array.isArray(s.moduleHashes)) ? s.moduleHashes : null,
+          moduleSizes: (s.moduleSizes && typeof s.moduleSizes === 'object' && !Array.isArray(s.moduleSizes)) ? s.moduleSizes : null,
           meta: (s.meta && typeof s.meta === 'object') ? s.meta : {},
           encoded: s.encoded
         };
@@ -213,6 +214,34 @@ async function initSaveSlots() {
     if (!st) st = _emptySaveSlotsState();
     _saveSlotsCache = st;
 
+    // Auto-compact any legacy bloated local slot (non-KTB2 or polluted seenKotoba) without losing timestamps/hashes
+    let compacted = false;
+    if (typeof _decodeData === 'function' && typeof _encodeData === 'function') {
+      SAVE_SLOT_IDS.forEach(id => {
+        const key = String(id);
+        const s = st.slots[key];
+        if (!s || !s.encoded) return;
+        const isLegacyEnc = !s.encoded.startsWith('KTB2:');
+        try {
+          const dec = _decodeData(s.encoded.trim());
+          if (!dec || typeof dec !== 'object') return;
+          const gp = dec.globalProfile;
+          const hasBloatedGp = !!(gp && (gp.seenKotoba || gp.masteredKotoba));
+          if (!isLegacyEnc && !hasBloatedGp) return;
+          if (hasBloatedGp) {
+            dec.globalProfile = { name: (gp && gp.name) || 'Player' };
+          }
+          const reenc = _encodeData(dec);
+          if (reenc && (isLegacyEnc || reenc.length < s.encoded.length)) {
+            s.encoded = reenc;
+            s.meta = _extractSaveSlotMeta(dec, reenc);
+            compacted = true;
+          }
+        } catch (e) {}
+      });
+      if (compacted) _writeSaveSlotsState(st);
+    }
+
     // Guarantee Slot 1 is initialized for initial Guest / migrated pre-update players
     if (!_hasAnyPopulatedSlot(st) && typeof _buildFullBackupPayload === 'function') {
       const isSigned = (typeof isGoogleSignedIn === 'function') ? isGoogleSignedIn() : false;
@@ -262,6 +291,7 @@ function saveCurrentToSlot(slotId, opts) {
       driveFileId: prev ? (prev.driveFileId || '') : '',
       driveSlotFolderId: prev ? (prev.driveSlotFolderId || '') : '',
       moduleHashes: prev && prev.moduleHashes ? prev.moduleHashes : null,
+      moduleSizes: prev && prev.moduleSizes ? prev.moduleSizes : null,
       meta: _extractSaveSlotMeta(payload, encoded),
       encoded
     };
@@ -332,6 +362,11 @@ function updateSaveSlotDriveMeta(slotId, driveFileId, syncedAt, extra) {
     } else if (extra.moduleHashes === null) {
       slot.moduleHashes = null;
     }
+    if (extra.moduleSizes && typeof extra.moduleSizes === 'object' && !Array.isArray(extra.moduleSizes)) {
+      slot.moduleSizes = Object.assign({}, extra.moduleSizes);
+    } else if (extra.moduleSizes === null) {
+      slot.moduleSizes = null;
+    }
   }
   return _writeSaveSlotsState(st);
 }
@@ -358,6 +393,9 @@ function importDecodedToSlot(slotId, decoded, opts) {
     moduleHashes: (opts.moduleHashes && typeof opts.moduleHashes === 'object' && !Array.isArray(opts.moduleHashes))
       ? Object.assign({}, opts.moduleHashes)
       : (prev && prev.moduleHashes ? prev.moduleHashes : null),
+    moduleSizes: (opts.moduleSizes && typeof opts.moduleSizes === 'object' && !Array.isArray(opts.moduleSizes))
+      ? Object.assign({}, opts.moduleSizes)
+      : (prev && prev.moduleSizes ? prev.moduleSizes : null),
     meta: _extractSaveSlotMeta(decoded, encoded),
     encoded
   };
@@ -389,7 +427,18 @@ async function exportSlotToKtb(slotId, isJP) {
   }
   const filename = `ANKI_ATTACK_Slot${id}_${new Date().toISOString().slice(0, 10)}.ktb`;
   if (typeof exportBackupFile !== 'function') return { method: 'error' };
-  return await exportBackupFile(filename, slot.encoded, 'application/octet-stream', isJP);
+  let outStr = slot.encoded;
+  if (typeof _decodeData === 'function' && typeof _encodeDataCompressed === 'function') {
+    const dec = _decodeData(slot.encoded.trim());
+    if (dec && typeof dec === 'object') {
+      if (dec.globalProfile && typeof dec.globalProfile === 'object') {
+        dec.globalProfile = { name: dec.globalProfile.name || 'Player' };
+      }
+      const gzStr = await _encodeDataCompressed(dec);
+      if (gzStr) outStr = gzStr;
+    }
+  }
+  return await exportBackupFile(filename, outStr, 'application/octet-stream', isJP);
 }
 
 function markSaveSlotDirty() {

@@ -13,6 +13,7 @@ async function _kotobaBoot(){
   migrateWordModel(); // data lama: note → penjelasan, rapikan format meta
   B.set(58,'BUILDING WORD INDEX','DATA STRUCTURE OPTIMIZED'); await B.frame(90);
   buildBuiltinProfiles(); // kosakata bawaan N5–N1 (isi dari bundel, progres dari save)
+  if(typeof rebuildGlobalKotobaMaps==='function') rebuildGlobalKotobaMaps(); // bersihkan seenKotoba/masteredKotoba lama yang bengkak
   if(typeof initDriveSync==='function') initDriveSync();
   if(typeof initSaveSlots==='function') await initSaveSlots();
   B.set(72,'LOADING IMAGES','VOCABULARY INDEXED'); if(typeof spPreloadArt==='function') await spPreloadArt();

@@ -509,12 +509,15 @@ function splitPayloadIntoModules(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const modules = {};
 
-  // 1) Core (stats, settings, achievements, missions — excludes _exportedAt for stable hashing)
+  // 1) Core (stats, settings, achievements, missions — excludes _exportedAt & derived seen/mastered maps)
   const coreData = {};
   const reservedTop = new Set(['_exportedAt', 'profiles', 'wordProgress', 'builtinMeta', 'shopData', 'sessionHistory']);
   Object.keys(p).forEach(k => {
     if (!reservedTop.has(k) && p[k] !== undefined) coreData[k] = _deepCloneVal(p[k]);
   });
+  if (coreData.globalProfile && typeof coreData.globalProfile === 'object') {
+    coreData.globalProfile = { name: coreData.globalProfile.name || 'Player' };
+  }
   modules.core = _makeModuleEntry('core', coreData);
 
   // 2) Shop / cosmetics / coins
@@ -1007,12 +1010,14 @@ async function _driveUploadSlotModular(token, rootFolderId, slotId, localSlot, r
   await _runWithConcurrency(localKeys, 3, async key => {
     const mod = localModules[key];
     const rMod = remoteModules[key];
-    if (rMod && rMod.hash === mod.hash && rMod.driveFileId) {
+    if (rMod && rMod.hash === mod.hash && rMod.driveFileId && (!rMod.size || rMod.size < 100000 || key === 'vocab_custom')) {
       outModules[key] = Object.assign({}, rMod);
       skippedModules++;
       return;
     }
-    const encoded = _encodeData(mod.data);
+    const encoded = (typeof _encodeDataCompressed === 'function')
+      ? await _encodeDataCompressed(mod.data)
+      : _encodeData(mod.data);
     if (!encoded) throw new Error(`Failed to encode module ${key}.`);
     let fId = (rMod && rMod.driveFileId) || '';
     if (!fId) {
@@ -1052,7 +1057,9 @@ async function _driveUploadSlotModular(token, rootFolderId, slotId, localSlot, r
   }
 
   const moduleHashes = _moduleHashesFromMap(localModules);
-  updateSaveSlotDriveMeta(slotId, '', syncTs, { driveSlotFolderId: slotFolderId, moduleHashes });
+  const moduleSizes = {};
+  Object.keys(outModules).forEach(k => { moduleSizes[k] = Number(outModules[k].size) || 0; });
+  updateSaveSlotDriveMeta(slotId, '', syncTs, { driveSlotFolderId: slotFolderId, moduleHashes, moduleSizes });
 
   const totalSize = Object.values(outModules).reduce((s, m) => s + (Number(m.size) || 0), 0);
   const slotManifestEntry = {
@@ -1102,7 +1109,9 @@ async function _driveDownloadSlotModular(token, rootFolderId, slotId, remoteSlot
       }
       if (!fId) throw new Error(`Missing Drive file for module ${key}.`);
       const encoded = await _driveDownloadFile(token, fId);
-      const decodedMod = _decodeData(encoded.trim());
+      const decodedMod = (typeof _decodeDataCompressed === 'function')
+        ? await _decodeDataCompressed(encoded.trim())
+        : _decodeData(encoded.trim());
       if (!decodedMod || typeof decodedMod !== 'object') {
         throw new Error(`Corrupt module ${key} in Google Drive.`);
       }
@@ -1114,7 +1123,11 @@ async function _driveDownloadSlotModular(token, rootFolderId, slotId, remoteSlot
     const remoteTs = Number(remoteSlot.updatedAt) || syncTs;
     const fullPayload = reassembleSlotModules(dataMap, new Date(remoteTs).toISOString());
     const moduleHashes = {};
-    keys.forEach(k => { if (rModules[k] && rModules[k].hash) moduleHashes[k] = rModules[k].hash; });
+    const moduleSizes = {};
+    keys.forEach(k => {
+      if (rModules[k] && rModules[k].hash) moduleHashes[k] = rModules[k].hash;
+      if (rModules[k] && rModules[k].size) moduleSizes[k] = Number(rModules[k].size) || 0;
+    });
 
     const imported = importDecodedToSlot(slotId, fullPayload, {
       label: remoteSlot.label || _defaultSaveSlotLabel(slotId),
@@ -1124,6 +1137,7 @@ async function _driveDownloadSlotModular(token, rootFolderId, slotId, remoteSlot
       driveFileId: '',
       driveSlotFolderId: remoteSlot.folderId || '',
       moduleHashes,
+      moduleSizes,
       loadNow: !!loadNow
     });
     return { slot: imported, downloadedModules, skippedModules, downloadedBytes };
@@ -1137,14 +1151,17 @@ async function _driveDownloadSlotModular(token, rootFolderId, slotId, remoteSlot
   }
   if (!fId) return { slot: null, downloadedModules: 0, skippedModules: 0, downloadedBytes: 0 };
   const encoded = await _driveDownloadFile(token, fId);
-  const imported = importEncodedToSlot(slotId, encoded, {
+  const decodedLegacy = (typeof _decodeDataCompressed === 'function')
+    ? await _decodeDataCompressed(encoded.trim())
+    : _decodeData(encoded.trim());
+  const imported = decodedLegacy ? importDecodedToSlot(slotId, decodedLegacy, {
     label: (remoteSlot && remoteSlot.label) || _defaultSaveSlotLabel(slotId),
     isGuest: false,
     updatedAt: (remoteSlot && remoteSlot.updatedAt) || syncTs,
     syncedAt: syncTs,
     driveFileId: fId,
     loadNow: !!loadNow
-  });
+  }) : null;
   return { slot: imported, downloadedModules: imported ? 1 : 0, skippedModules: 0, downloadedBytes: encoded.length };
 }
 
@@ -1177,7 +1194,9 @@ async function _driveMergeSlotModular(token, rootFolderId, slotId, localSlot, lo
     }
     if (!fId) throw new Error(`Missing Drive file for module ${key}.`);
     const encoded = await _driveDownloadFile(token, fId);
-    const decodedMod = _decodeData(encoded.trim());
+    const decodedMod = (typeof _decodeDataCompressed === 'function')
+      ? await _decodeDataCompressed(encoded.trim())
+      : _decodeData(encoded.trim());
     if (!decodedMod || typeof decodedMod !== 'object') {
       throw new Error(`Corrupt module ${key} in Google Drive.`);
     }
@@ -1203,7 +1222,9 @@ async function _driveMergeSlotModular(token, rootFolderId, slotId, localSlot, lo
       delete outModules[key];
       return;
     }
-    const encoded = _encodeData(mod.data);
+    const encoded = (typeof _encodeDataCompressed === 'function')
+      ? await _encodeDataCompressed(mod.data)
+      : _encodeData(mod.data);
     if (!encoded) throw new Error(`Failed to encode module ${key}.`);
     let fId = (rMod && rMod.driveFileId) || '';
     if (!fId) {
@@ -1224,6 +1245,8 @@ async function _driveMergeSlotModular(token, rootFolderId, slotId, localSlot, lo
 
   const mergedPayload = reassembleSlotModules(mergedDataMap, new Date(syncTs).toISOString());
   const finalHashes = _moduleHashesFromMap(splitPayloadIntoModules(mergedPayload));
+  const moduleSizes = {};
+  Object.keys(outModules).forEach(k => { moduleSizes[k] = Number(outModules[k].size) || 0; });
   const totalSize = Object.values(outModules).reduce((s, m) => s + (Number(m.size) || 0), 0);
   const imported = importDecodedToSlot(slotId, mergedPayload, {
     label: (localSlot && localSlot.label) || (remoteSlot && remoteSlot.label) || _defaultSaveSlotLabel(slotId),
@@ -1233,6 +1256,7 @@ async function _driveMergeSlotModular(token, rootFolderId, slotId, localSlot, lo
     driveFileId: '',
     driveSlotFolderId: slotFolderId,
     moduleHashes: finalHashes,
+    moduleSizes,
     loadNow: !!loadNow
   });
 
@@ -1441,10 +1465,15 @@ async function driveSyncAllSlots(opts) {
         if (plan.action === 'empty') continue;
 
         if (plan.action === 'inSync') {
-          if (lSlot && (!lSlot.moduleHashes || !_hashesEqual(lSlot.moduleHashes, plan.remoteHashes))) {
+          const rSizes = {};
+          if (rSlot && rSlot.modules) {
+            Object.keys(rSlot.modules).forEach(k => { rSizes[k] = Number(rSlot.modules[k].size) || 0; });
+          }
+          if (lSlot && (!lSlot.moduleHashes || !_hashesEqual(lSlot.moduleHashes, plan.remoteHashes) || !lSlot.moduleSizes)) {
             updateSaveSlotDriveMeta(id, '', syncTs, {
               driveSlotFolderId: (rSlot && rSlot.folderId) || lSlot.driveSlotFolderId || '',
-              moduleHashes: plan.remoteHashes
+              moduleHashes: plan.remoteHashes,
+              moduleSizes: Object.keys(rSizes).length ? rSizes : (lSlot.moduleSizes || null)
             });
           }
           skippedModules += Object.keys(plan.remoteHashes || {}).length;

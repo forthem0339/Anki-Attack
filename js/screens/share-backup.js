@@ -12,7 +12,7 @@ function _buildFullBackupPayload(){
     wordProgress: _bs.wordProgress,            // …hanya progres per kata
     builtinMeta: _bs.builtinMeta,              // dan data tingkat-profil (xp, dst)
     globalStats,
-    globalProfile,
+    globalProfile: { name: (globalProfile && globalProfile.name) || 'Player' },
     playedGroups,
     achievements,
     dailyMissions,
@@ -117,13 +117,11 @@ function _applyFullBackupPayload(decoded, isJP){
     });
     buildBuiltinProfiles();
     if(decoded.wordProgress||(decoded._version||0)>=12) localStorage.setItem('vocabV3','1'); else localStorage.removeItem('vocabV3');
-    Object.values(profiles).forEach(p=>{
-      if(!p || typeof p!=='object') return;
-      if(!Array.isArray(p.words)) p.words=[];
-      p.words.forEach(w=>{
-        if(w&&w.kanji){ globalProfile.seenKotoba[w.kanji]=true; if(isMasteredKotoba(w)) globalProfile.masteredKotoba[w.kanji]=true; }
-      });
-    });
+    if(typeof rebuildGlobalKotobaMaps==='function'){
+      rebuildGlobalKotobaMaps();
+    } else {
+      globalProfile.seenKotoba={}; globalProfile.masteredKotoba={};
+    }
     globalStats.level=calcLevel(globalStats.xp);
     saveAllNow();
     if(needsVocabMigration()) setTimeout(()=>showVocabMigrationPrompt(()=>{ if(typeof renderMenu==='function') renderMenu(); }),400);
@@ -338,13 +336,22 @@ function _bkRender(){
       badges+=`<span class="mm-chip">${L('EMPTY','空き','KOSONG')}</span>`;
     }
     let body=s
-      ? `<div class="am-slot-stats">
-          <span><b>LV ${fmtNum(m.level||0)}</b>${L('LEVEL','LV','LV')}</span>
+      ? (() => {
+          let modSizes = (s.moduleSizes && typeof s.moduleSizes === 'object') ? s.moduleSizes : null;
+          let modKeys = modSizes ? Object.keys(modSizes) : [];
+          let totalDriveBytes = modKeys.reduce((acc, k) => acc + (Number(modSizes[k]) || 0), 0);
+          let dispSizeKB = totalDriveBytes > 0 ? Math.max(1, Math.round(totalDriveBytes / 1024)) : (m.sizeKB || 1);
+          let modLine = modKeys.length
+            ? `<div class="am-slot-mods">${modKeys.map(k => `<span>${ipEsc(k.replace('progress_','').replace('vocab_custom','vocab'))} <b>${((Number(modSizes[k])||0)/1024).toFixed(1)}K</b></span>`).join('')}</div>`
+            : '';
+          return `<div class="am-slot-stats">
+          <span><b>LV ${fmtNum(m.level||0)}</b>${L('LEVEL','LV','LEVEL')}</span>
           <span><b style="color:var(--mm-amber);">${fmtNum(m.coins||0)}</b>${L('COINS','コイン','KOIN')}</span>
           <span><b>${fmtNum(m.totalMastered||0)}</b>${L('MASTERED','習得','DIKUASAI')}</span>
-          <span><b>${fmtNum(m.sizeKB||1)} KB</b>${L('SIZE','容量','UKURAN')}</span>
+          <span><b>${fmtNum(dispSizeKB)} KB</b>${L('SIZE','容量','UKURAN')}</span>
         </div>
-        <div class="am-slot-time">${L('SAVED','保存','SIMPAN')}: <b>${_amFmtTime(s.updatedAt)}</b>${synced?` · ${L('DRIVE','同期','DRIVE')}: <b>${_amFmtTime(s.syncedAt)}</b>`:''}</div>`
+        <div class="am-slot-time">${L('SAVED','保存','SIMPAN')}: <b>${_amFmtTime(s.updatedAt)}</b>${synced?` · ${L('DRIVE','同期','DRIVE')}: <b>${_amFmtTime(s.syncedAt)}</b>`:''}</div>${modLine}`;
+        })()
       : `<div class="am-slot-empty">${L('No save data stored in this slot yet.','このスロットにはまだセーブデータがありません。','Belum ada data tersimpan di slot ini.')}</div>`;
 
     return `<div class="mm-cell"><div class="am-slot${isActive?' active':''}${!s?' empty':''}" data-slot="${id}">
@@ -714,9 +721,12 @@ function _bkRender(){
   document.getElementById('importFileKtb').addEventListener('change',function(){
     let file=this.files[0]; if(!file) return;
     let r=new FileReader();
-    r.onload=e=>{
+    r.onload=async e=>{
       try{
-        let decoded=_decodeData((e.target.result||'').trim());
+        let raw=(e.target.result||'').trim();
+        let decoded=(typeof _decodeDataCompressed==='function')
+          ? await _decodeDataCompressed(raw)
+          : _decodeData(raw);
         if(!decoded||typeof decoded!=='object'){
           _bkNotify('⚠ '+L('Invalid .ktb file — not an ANKI ATTACK backup.','無効な .ktb ファイルです。','File .ktb tidak valid — bukan backup ANKI ATTACK.'));
           return;
@@ -728,7 +738,7 @@ function _bkRender(){
       }
     };
     r.onerror=()=>_bkNotify('⚠ '+L('Could not read that file — please try again.','ファイルを読み込めませんでした。','Tidak dapat membaca file.'));
-    r.readAsBinaryString(file);
+    r.readAsText(file);
   });
 
   if(HAS_CAPACITOR){

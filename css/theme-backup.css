@@ -67,6 +67,9 @@
 .mm-root .am-slot-stats span b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.4px;color:var(--mm-ink);line-height:1.1;}
 .mm-root .am-slot-time{margin-top:6px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--mm-dim);letter-spacing:.3px;}
 .mm-root .am-slot-time b{font-weight:400;color:var(--mm-ink);}
+.mm-root .am-slot-mods{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.mm-root .am-slot-mods span{padding:2px 6px;background:var(--mm-panel);border:1px solid var(--mm-line);font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:.3px;color:var(--mm-dim);}
+.mm-root .am-slot-mods span b{color:var(--mm-ink);font-weight:400;}
 .mm-root .am-slot-empty{margin:8px 0 4px;padding:8px 0;border-top:1px dashed var(--mm-line);font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--mm-dim);letter-spacing:.4px;}
 .mm-root .am-slot-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px;}
 .mm-root .am-slot-acts .mm-btn{margin:0;padding:8px 6px;font-size:12px;letter-spacing:1px;}
