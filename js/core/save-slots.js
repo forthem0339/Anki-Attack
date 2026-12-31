@@ -8,6 +8,7 @@
      (dirty flag) and defers while a live quiz session is running.
    ══════════════════════════════════════════════════════════════ */
 const SAVE_SLOTS_KEY = 'kotobaSaveSlots_v1';
+const SAVE_VAULTS_KEY = 'kotobaSaveVaults_v1';
 const NATIVE_SLOTS_FILE = 'kotoba_saveslots.json';
 const SAVE_SLOT_IDS = [1, 2, 3];
 const AUTO_SAVE_OPTIONS = [0, 3, 5, 10, 15, 30];
@@ -25,12 +26,181 @@ function _defaultSaveSlotLabel(slotId) {
   return 'SAVE SLOT 3';
 }
 
-function _emptySaveSlotsState() {
+function _emptySaveSlotsState(ownerKey) {
   return {
     version: 1,
+    ownerKey: (typeof ownerKey === 'string' && ownerKey.trim()) ? ownerKey.trim() : 'guest',
     activeSlot: 1,
     slots: { '1': null, '2': null, '3': null }
   };
+}
+
+function getCurrentSaveOwnerKey() {
+  if (typeof isGoogleSignedIn === 'function' && isGoogleSignedIn() && typeof getGoogleAccount === 'function') {
+    const acct = getGoogleAccount();
+    const k = (typeof _accountCacheKey === 'function')
+      ? _accountCacheKey(acct)
+      : String((acct && (acct.sub || acct.email)) || '').trim().toLowerCase();
+    if (k) return 'acct:' + k;
+  }
+  return 'guest';
+}
+
+function _cloneSaveSlotsState(state, ownerOverride) {
+  const out = _emptySaveSlotsState(ownerOverride || (state && state.ownerKey) || 'guest');
+  out.activeSlot = _normalizeSaveSlotId(state && state.activeSlot);
+  SAVE_SLOT_IDS.forEach(id => {
+    const s = state && state.slots && state.slots[String(id)];
+    if (s && typeof s === 'object' && typeof s.encoded === 'string' && s.encoded.length > 0) {
+      out.slots[String(id)] = JSON.parse(JSON.stringify(s));
+    }
+  });
+  return out;
+}
+
+function _readSaveVaults() {
+  try {
+    const raw = localStorage.getItem(SAVE_VAULTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function _writeSaveVaults(map) {
+  const safe = (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+  try {
+    localStorage.setItem(SAVE_VAULTS_KEY, JSON.stringify(safe));
+    return true;
+  } catch (e) {
+    // Quota fallback: prune oldest non-active vaults one by one
+    try {
+      const curOwner = getCurrentSaveOwnerKey();
+      const keys = Object.keys(safe).filter(k => k !== curOwner && k !== 'guest');
+      keys.sort((a, b) => ((safe[a] && safe[a].archivedAt) || 0) - ((safe[b] && safe[b].archivedAt) || 0));
+      while (keys.length > 0) {
+        delete safe[keys.shift()];
+        try {
+          localStorage.setItem(SAVE_VAULTS_KEY, JSON.stringify(safe));
+          return true;
+        } catch (err2) {}
+      }
+    } catch (e2) {}
+    return false;
+  }
+}
+
+function archiveActiveSaveSlotsToVault(ownerKeyOverride) {
+  const st = getSaveSlotsState();
+  const owner = (typeof ownerKeyOverride === 'string' && ownerKeyOverride.trim())
+    ? ownerKeyOverride.trim()
+    : (st.ownerKey || 'guest');
+  if (_saveSlotDirty && st.slots[String(getActiveSaveSlotId())]) {
+    try { saveCurrentToSlot(getActiveSaveSlotId(), { setActive: true, onlyIfChanged: true }); } catch (e) {}
+  }
+  const latest = getSaveSlotsState();
+  const vaults = _readSaveVaults();
+  const snap = _cloneSaveSlotsState(latest, owner);
+  snap.archivedAt = Date.now();
+  vaults[owner] = snap;
+  _writeSaveVaults(vaults);
+  return snap;
+}
+
+function _buildFreshStarterPayload(playerName) {
+  const cur = (typeof _buildFullBackupPayload === 'function') ? _buildFullBackupPayload() : {};
+  const preservedSettings = (cur && cur.settings && typeof cur.settings === 'object')
+    ? JSON.parse(JSON.stringify(cur.settings))
+    : {};
+  return {
+    _version: 12,
+    _exportedAt: new Date().toISOString(),
+    _appLang: (typeof appLang === 'string' && appLang) ? appLang : 'en',
+    profiles: {},
+    wordProgress: {},
+    builtinMeta: {},
+    globalStats: { xp: 0, level: 0, totalCorrect: 0, totalSessions: 0, grindDays: 0, lastDay: '' },
+    globalProfile: { name: (playerName && String(playerName).trim()) ? String(playerName).trim().slice(0, 32) : 'Player' },
+    playedGroups: {},
+    achievements: {},
+    dailyMissions: { date: '', missions: [], done: [], progress: {} },
+    dailyReviewMission: { date: '', done: false },
+    sessionHistory: [],
+    resetCount: 0,
+    shopData: { coins: 0, ownedEffects: ['highlight'], activeEffect: 'highlight', ownedSpecialEffects: [], specialEffectOn: false, activeSpecialEffect: 'ascend', specialEffectsOn: {}, ownedSfx: ['sfx_default'], activeSfx: 'sfx_default' },
+    settings: preservedSettings
+  };
+}
+
+function switchSaveSlotsAccount(newOwnerKey, opts) {
+  opts = opts || {};
+  const targetOwner = (typeof newOwnerKey === 'string' && newOwnerKey.trim()) ? newOwnerKey.trim() : 'guest';
+  const curState = getSaveSlotsState();
+  const prevOwner = (curState && curState.ownerKey) ? curState.ownerKey : 'guest';
+
+  if (prevOwner === targetOwner) {
+    if (curState.ownerKey !== targetOwner) {
+      curState.ownerKey = targetOwner;
+      _writeSaveSlotsState(curState);
+    }
+    return { switched: false, restoredFromVault: false, carriedGuest: false, needsRemotePull: false };
+  }
+
+  // Archive previous owner's 3 slots so neither Guest nor Account A ever leaks into Account B
+  const prevHasData = _hasAnyPopulatedSlot(curState);
+  if (prevHasData) {
+    archiveActiveSaveSlotsToVault(prevOwner);
+  }
+
+  const vaults = _readSaveVaults();
+  const existingVault = vaults[targetOwner];
+  if (existingVault && typeof existingVault === 'object' && _hasAnyPopulatedSlot(existingVault)) {
+    const restored = _cloneSaveSlotsState(existingVault, targetOwner);
+    _saveSlotsCache = restored;
+    _writeSaveSlotsState(restored);
+    const loadId = restored.slots[String(restored.activeSlot)]
+      ? restored.activeSlot
+      : (SAVE_SLOT_IDS.find(id => !!(restored.slots[String(id)] && restored.slots[String(id)].encoded)) || 1);
+    if (restored.slots[String(loadId)]) loadFromSlot(loadId);
+    _saveSlotDirty = false;
+    return { switched: true, restoredFromVault: true, carriedGuest: false, needsRemotePull: false, activeSlot: loadId };
+  }
+
+  // Carry Guest progress ONLY into a brand-new account that has zero existing Drive saves
+  if (prevOwner === 'guest' && prevHasData && opts.allowCarryGuest && !opts.hasRemoteSaves) {
+    const carried = _cloneSaveSlotsState(curState, targetOwner);
+    SAVE_SLOT_IDS.forEach(id => {
+      const s = carried.slots[String(id)];
+      if (!s) return;
+      s.isGuest = false;
+      s.syncedAt = 0;
+      s.driveFileId = '';
+      s.driveSlotFolderId = '';
+      s.moduleHashes = null;
+      s.moduleSizes = null;
+    });
+    _saveSlotsCache = carried;
+    _writeSaveSlotsState(carried);
+    _saveSlotDirty = false;
+    return { switched: true, restoredFromVault: false, carriedGuest: true, needsRemotePull: false };
+  }
+
+  // Otherwise start from a clean empty vault for targetOwner
+  const freshState = _emptySaveSlotsState(targetOwner);
+  _saveSlotsCache = freshState;
+  _writeSaveSlotsState(freshState);
+  _saveSlotDirty = false;
+
+  if (!opts.hasRemoteSaves && typeof _applyFullBackupPayload === 'function') {
+    const starter = _buildFreshStarterPayload(opts.defaultPlayerName || 'Player');
+    _applyFullBackupPayload(starter, typeof appLang !== 'undefined' && appLang === 'jp');
+    saveCurrentToSlot(1, { label: targetOwner === 'guest' ? 'GUEST / MAIN' : 'MAIN SAVE', isGuest: targetOwner === 'guest', setActive: true, silent: true });
+    return { switched: true, restoredFromVault: false, carriedGuest: false, needsRemotePull: false, initializedStarter: true };
+  }
+
+  return { switched: true, restoredFromVault: false, carriedGuest: false, needsRemotePull: !!opts.hasRemoteSaves };
 }
 
 function _normalizeSaveSlotId(slotId) {
@@ -100,7 +270,7 @@ function _readSaveSlotsRaw() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
-    const state = _emptySaveSlotsState();
+    const state = _emptySaveSlotsState(parsed.ownerKey || 'guest');
     state.activeSlot = _normalizeSaveSlotId(parsed.activeSlot);
     SAVE_SLOT_IDS.forEach(id => {
       const s = parsed.slots && parsed.slots[String(id)];
@@ -217,7 +387,21 @@ async function initSaveSlots() {
         } catch (e) {}
       }
     }
-    if (!st) st = _emptySaveSlotsState();
+    if (!st) st = _emptySaveSlotsState(getCurrentSaveOwnerKey());
+    if (!st.ownerKey) st.ownerKey = getCurrentSaveOwnerKey();
+    // Legacy v1 single-account upgrade: bind existing unowned save slots to the signed-in account
+    const currentOwner = getCurrentSaveOwnerKey();
+    if (currentOwner !== 'guest' && st.ownerKey === 'guest' && _hasAnyPopulatedSlot(st)) {
+      let hasRawOwner = false;
+      try {
+        const rawObj = JSON.parse(localStorage.getItem(SAVE_SLOTS_KEY) || '{}');
+        hasRawOwner = !!(rawObj && typeof rawObj.ownerKey === 'string' && rawObj.ownerKey.trim());
+      } catch (e) {}
+      if (!hasRawOwner) {
+        st.ownerKey = currentOwner;
+        _writeSaveSlotsState(st);
+      }
+    }
     _saveSlotsCache = st;
 
     // Auto-compact any legacy bloated local slot (non-KTB2 or polluted seenKotoba) without losing timestamps/hashes
@@ -342,7 +526,7 @@ function deleteSaveSlot(slotId) {
 }
 
 function resetAllSaveSlots() {
-  const st = _emptySaveSlotsState();
+  const st = _emptySaveSlotsState(getCurrentSaveOwnerKey());
   _saveSlotsCache = st;
   _saveSlotDirty = false;
   _writeSaveSlotsState(st);

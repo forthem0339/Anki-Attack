@@ -86,7 +86,7 @@
 (function(){
   var el=document.getElementById('ak-boot'); if(!el) return;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var t0=performance.now(), shown=0, BOOT_VER='u38', seen=false; try{seen=localStorage.getItem('akBootSeen')===BOOT_VER;}catch(e){}
+  var t0=performance.now(), shown=0, BOOT_VER='u39', seen=false; try{seen=localStorage.getItem('akBootSeen')===BOOT_VER;}catch(e){}
   var MIN=rm?250:(seen?400:1900);   // animasi penuh hanya saat buka pertama / setelah update
   var fill=document.getElementById('ab-fill'), pc=document.getElementById('ab-pc'), st=document.getElementById('ab-st'), log=document.getElementById('ab-log');
   var GL='ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@/<>+*=';

@@ -32,6 +32,7 @@ const GOOGLE_DRIVE_CONFIG = {
 
 const GOOGLE_ACCOUNT_KEY = 'kotobaGoogleAccount_v1';
 const GOOGLE_TOKEN_CACHE_KEY = 'kotobaDriveToken_v1';
+const GOOGLE_TOKENS_MAP_KEY = 'kotobaDriveTokens_v2';
 const GOOGLE_CLIENT_ID_OVERRIDE_KEY = 'ankiGoogleClientId';
 const DRIVE_MANIFEST_VERSION = 2;
 
@@ -80,23 +81,82 @@ function _accountCacheKey(acct) {
   return String(acct.sub || acct.email || '').trim().toLowerCase();
 }
 
-function _loadCachedDriveToken() {
+function _identitiesMatch(acctA, acctB) {
+  if (!acctA || !acctB) return false;
+  const subA = String(acctA.sub || '').trim();
+  const subB = String(acctB.sub || '').trim();
+  if (subA && subB) return subA === subB;
+  const emailA = String(acctA.email || '').trim().toLowerCase();
+  const emailB = String(acctB.email || '').trim().toLowerCase();
+  if (emailA && emailB) return emailA === emailB;
+  return false;
+}
+
+function _parseJwtPayload(jwt) {
+  if (!jwt || typeof jwt !== 'string') return {};
   try {
-    const raw = localStorage.getItem(GOOGLE_TOKEN_CACHE_KEY);
-    if (!raw) return false;
+    const parts = jwt.split('.');
+    if (parts.length < 2) return {};
+    let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const raw = atob(b64);
+    try {
+      const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) {
+      return JSON.parse(raw);
+    }
+  } catch (e) {
+    return {};
+  }
+}
+
+function _readTokenCacheMap() {
+  try {
+    const raw = localStorage.getItem(GOOGLE_TOKENS_MAP_KEY);
+    if (!raw) return {};
     const obj = JSON.parse(raw);
+    return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function _writeTokenCacheMap(map) {
+  try {
+    if (map && Object.keys(map).length > 0) {
+      localStorage.setItem(GOOGLE_TOKENS_MAP_KEY, JSON.stringify(map));
+    } else {
+      localStorage.removeItem(GOOGLE_TOKENS_MAP_KEY);
+    }
+    localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+  } catch (e) {}
+}
+
+function _loadCachedDriveToken(targetKey) {
+  try {
+    const acct = _googleAccount || _loadGoogleAccount();
+    const curKey = String(targetKey || _accountCacheKey(acct) || '').trim().toLowerCase();
+    if (!curKey) return false;
+    const map = _readTokenCacheMap();
+    let obj = map[curKey] || null;
+    // Migrate legacy single-account token cache if it matches curKey
+    if (!obj) {
+      const legacyRaw = localStorage.getItem(GOOGLE_TOKEN_CACHE_KEY);
+      if (legacyRaw) {
+        const leg = JSON.parse(legacyRaw);
+        if (leg && leg.token && (!leg.accountKey || leg.accountKey === curKey)) {
+          obj = leg;
+        }
+      }
+    }
     if (!obj || typeof obj.token !== 'string' || !obj.token) return false;
     const exp = Number(obj.expiresAt) || 0;
     if (Date.now() >= exp - 60000) {
-      localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+      if (map[curKey]) { delete map[curKey]; _writeTokenCacheMap(map); }
       return false;
     }
-    const acct = _googleAccount || _loadGoogleAccount();
-    const curKey = _accountCacheKey(acct);
-    if (obj.accountKey && curKey && obj.accountKey !== curKey) {
-      localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
-      return false;
-    }
+    if (obj.accountKey && obj.accountKey !== curKey) return false;
     _driveAccessToken = obj.token;
     _driveTokenExpiresAt = exp;
     return true;
@@ -106,25 +166,59 @@ function _loadCachedDriveToken() {
 }
 
 function _saveCachedDriveToken(token, expiresAt, acct) {
+  const targetAcct = acct || getGoogleAccount();
+  const key = _accountCacheKey(targetAcct);
+  const exp = Number(expiresAt) || 0;
   _driveAccessToken = token || '';
-  _driveTokenExpiresAt = Number(expiresAt) || 0;
+  _driveTokenExpiresAt = exp;
+  if (!key) return;
   try {
-    if (_driveAccessToken && _driveTokenExpiresAt > Date.now()) {
-      localStorage.setItem(GOOGLE_TOKEN_CACHE_KEY, JSON.stringify({
+    const map = _readTokenCacheMap();
+    if (_driveAccessToken && exp > Date.now()) {
+      map[key] = {
         token: _driveAccessToken,
-        expiresAt: _driveTokenExpiresAt,
-        accountKey: _accountCacheKey(acct || getGoogleAccount())
-      }));
+        expiresAt: exp,
+        email: (targetAcct && targetAcct.email) || '',
+        sub: (targetAcct && targetAcct.sub) || '',
+        accountKey: key
+      };
     } else {
-      localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+      delete map[key];
     }
+    _writeTokenCacheMap(map);
   } catch (e) {}
 }
 
-function _clearCachedDriveToken() {
-  _driveAccessToken = '';
-  _driveTokenExpiresAt = 0;
-  try { localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY); } catch (e) {}
+function _clearCachedDriveToken(targetKey) {
+  const curAcct = getGoogleAccount();
+  const key = String(targetKey || _accountCacheKey(curAcct) || '').trim().toLowerCase();
+  if (!targetKey || key === _accountCacheKey(curAcct)) {
+    _driveAccessToken = '';
+    _driveTokenExpiresAt = 0;
+  }
+  try {
+    if (key) {
+      const map = _readTokenCacheMap();
+      if (map[key]) {
+        delete map[key];
+        _writeTokenCacheMap(map);
+      }
+    }
+    localStorage.removeItem(GOOGLE_TOKEN_CACHE_KEY);
+  } catch (e) {}
+}
+
+function _buildAccountMismatchError(expectedAcct, actualAcct, actualToken, actualExpiresAt) {
+  const err = new Error(`Signed in as ${expectedAcct.email || 'Account A'}, but Google returned ${actualAcct.email || 'a different account'}.`);
+  err.code = 'ACCOUNT_MISMATCH';
+  err.expectedEmail = (expectedAcct && expectedAcct.email) || '';
+  err.expectedName = (expectedAcct && expectedAcct.name) || '';
+  err.actualEmail = (actualAcct && actualAcct.email) || '';
+  err.actualName = (actualAcct && actualAcct.name) || '';
+  err.actualAccount = actualAcct || null;
+  err.actualToken = actualToken || '';
+  err.actualExpiresAt = Number(actualExpiresAt) || 0;
+  return err;
 }
 
 function _loadGoogleAccount() {
@@ -233,6 +327,31 @@ async function _fetchWebUserInfo(token) {
   return await res.json();
 }
 
+async function _resolveTokenIdentity(token, rawProfile, idToken) {
+  const prof = (rawProfile && typeof rawProfile === 'object') ? rawProfile : {};
+  const claims = _parseJwtPayload(idToken);
+  let email = prof.email || claims.email || '';
+  let name = prof.name || claims.name || '';
+  let picture = prof.imageUrl || prof.picture || claims.picture || '';
+  let sub = prof.id || prof.sub || claims.sub || '';
+  if (token && (!email || !sub || !name)) {
+    const info = await _fetchWebUserInfo(token).catch(() => ({}));
+    if (info && typeof info === 'object') {
+      email = email || info.email || '';
+      name = name || info.name || '';
+      picture = picture || info.picture || '';
+      sub = sub || info.sub || '';
+    }
+  }
+  return {
+    signedIn: true,
+    email: String(email || '').trim(),
+    name: String(name || (email ? email.split('@')[0] : '') || '').trim(),
+    picture: String(picture || '').trim(),
+    sub: String(sub || '').trim()
+  };
+}
+
 async function _requestWebToken(clientId, promptMode, loginHint) {
   await _loadGisScript();
   return new Promise((resolve, reject) => {
@@ -249,9 +368,8 @@ async function _requestWebToken(clientId, promptMode, loginHint) {
           return;
         }
         const expiresInSec = Number(resp.expires_in) || 3500;
-        const expAt = Date.now() + expiresInSec * 1000;
-        _saveCachedDriveToken(resp.access_token, expAt, getGoogleAccount());
-        resolve(_driveAccessToken);
+        const expiresAt = Date.now() + expiresInSec * 1000;
+        resolve({ token: resp.access_token, expiresAt });
       },
       error_callback: err => {
         reject(new Error((err && (err.message || err.type)) || 'Google sign-in popup was closed or blocked.'));
@@ -277,10 +395,21 @@ function _extractNativeAccessToken(res) {
   return '';
 }
 
-async function ensureDriveAccessToken(interactive, opts) {
+function _extractNativeIdToken(res) {
+  if (!res) return '';
+  if (typeof res.idToken === 'string' && res.idToken) return res.idToken;
+  if (typeof res.jwt === 'string' && res.jwt) return res.jwt;
+  if (res.result) return _extractNativeIdToken(res.result);
+  return '';
+}
+
+async function _acquireDriveAuth(interactive, opts) {
   opts = opts || {};
-  if (!opts.forceRefresh && !opts.forceAccountSelect && hasValidDriveToken()) {
-    return _driveAccessToken;
+  const expectedAcct = (!opts.forceAccountSelect && isGoogleSignedIn()) ? getGoogleAccount() : null;
+  const expectedKey = _accountCacheKey(expectedAcct);
+
+  if (!opts.forceRefresh && !opts.forceAccountSelect && expectedAcct && hasValidDriveToken()) {
+    return { token: _driveAccessToken, expiresAt: _driveTokenExpiresAt, account: expectedAcct };
   }
   const clientId = getGoogleClientId();
   if (!clientId) {
@@ -299,30 +428,58 @@ async function ensureDriveAccessToken(interactive, opts) {
     const SocialLogin = window.Capacitor.Plugins.SocialLogin;
 
     if (!opts.forceAccountSelect) {
-      // 1) Try reusing the plugin's persisted access token silently (0 popups)
+      // 1) Try reusing the plugin's persisted access token silently (ONLY if identity matches!)
       if (!opts.forceRefresh && typeof SocialLogin.getAuthorizationCode === 'function') {
         try {
           const authRes = await SocialLogin.getAuthorizationCode({ provider: 'google' });
           const existing = _extractNativeAccessToken(authRes);
+          const idTok = _extractNativeIdToken(authRes);
           if (existing) {
-            _saveCachedDriveToken(existing, Date.now() + 45 * 60 * 1000, getGoogleAccount());
-            return _driveAccessToken;
+            const ident = await _resolveTokenIdentity(existing, null, idTok);
+            if (!expectedAcct || _identitiesMatch(expectedAcct, ident)) {
+              const exp = Date.now() + 45 * 60 * 1000;
+              const merged = expectedAcct ? Object.assign({}, expectedAcct, {
+                email: ident.email || expectedAcct.email,
+                name: ident.name || expectedAcct.name,
+                picture: ident.picture || expectedAcct.picture,
+                sub: ident.sub || expectedAcct.sub
+              }) : ident;
+              _saveGoogleAccount(merged);
+              _saveCachedDriveToken(existing, exp, merged);
+              return { token: existing, expiresAt: exp, account: merged };
+            }
           }
         } catch (e) {}
       }
-      // 2) Try silent token refresh via Credential Manager (0 account-picker popup)
+      // 2) Try silent token refresh via Credential Manager (strictly verify identity!)
       if (typeof SocialLogin.refresh === 'function') {
         try {
           await SocialLogin.refresh({ provider: 'google' });
           if (typeof SocialLogin.getAuthorizationCode === 'function') {
             const refreshedRes = await SocialLogin.getAuthorizationCode({ provider: 'google' });
             const refreshed = _extractNativeAccessToken(refreshedRes);
+            const idTok = _extractNativeIdToken(refreshedRes);
             if (refreshed) {
-              _saveCachedDriveToken(refreshed, Date.now() + 50 * 60 * 1000, getGoogleAccount());
-              return _driveAccessToken;
+              const exp = Date.now() + 50 * 60 * 1000;
+              const ident = await _resolveTokenIdentity(refreshed, null, idTok);
+              if (expectedAcct && !_identitiesMatch(expectedAcct, ident)) {
+                _clearCachedDriveToken(expectedKey);
+                throw _buildAccountMismatchError(expectedAcct, ident, refreshed, exp);
+              }
+              const merged = expectedAcct ? Object.assign({}, expectedAcct, {
+                email: ident.email || expectedAcct.email,
+                name: ident.name || expectedAcct.name,
+                picture: ident.picture || expectedAcct.picture,
+                sub: ident.sub || expectedAcct.sub
+              }) : ident;
+              _saveGoogleAccount(merged);
+              _saveCachedDriveToken(refreshed, exp, merged);
+              return { token: refreshed, expiresAt: exp, account: merged };
             }
           }
-        } catch (e) {}
+        } catch (e) {
+          if (e && e.code === 'ACCOUNT_MISMATCH') throw e;
+        }
       }
       if (!interactive) {
         const err = new Error('TOKEN_EXPIRED');
@@ -331,9 +488,9 @@ async function ensureDriveAccessToken(interactive, opts) {
       }
     }
 
-    // 3) Fallback to login() — standard account picker only on explicit Sign In
+    // 3) Interactive account picker
     const loginOpts = opts.forceAccountSelect
-      ? { scopes: [GOOGLE_DRIVE_CONFIG.scope] }
+      ? { scopes: [GOOGLE_DRIVE_CONFIG.scope], forcePrompt: true }
       : {
           scopes: [GOOGLE_DRIVE_CONFIG.scope],
           style: 'bottom',
@@ -349,38 +506,76 @@ async function ensureDriveAccessToken(interactive, opts) {
     if (!token) {
       throw new Error('Google Sign-In did not grant Drive access token. Ensure MainActivity & OAuth consent screen are configured.');
     }
-    const prof = r.profile || {};
-    const prev = getGoogleAccount() || {};
+    const exp = Date.now() + 50 * 60 * 1000;
+    const idTok = _extractNativeIdToken(r);
+    const resolved = await _resolveTokenIdentity(token, r.profile || {}, idTok);
+
+    if (expectedAcct && !_identitiesMatch(expectedAcct, resolved)) {
+      _clearCachedDriveToken(expectedKey);
+      throw _buildAccountMismatchError(expectedAcct, resolved, token, exp);
+    }
+
+    const prev = getGoogleAccount();
+    const sameAsPrev = !!(prev && _identitiesMatch(prev, resolved));
     const acct = {
       signedIn: true,
-      email: prof.email || prev.email || '',
-      name: prof.name || prev.name || '',
-      picture: prof.imageUrl || prev.picture || '',
-      sub: prof.id || prev.sub || '',
-      lastSyncAt: prev.lastSyncAt || 0,
-      folderId: prev.folderId || ''
+      email: resolved.email || (sameAsPrev ? prev.email : ''),
+      name: resolved.name || (sameAsPrev ? prev.name : ''),
+      picture: resolved.picture || (sameAsPrev ? prev.picture : ''),
+      sub: resolved.sub || (sameAsPrev ? prev.sub : ''),
+      lastSyncAt: sameAsPrev ? (prev.lastSyncAt || 0) : 0,
+      folderId: sameAsPrev ? (prev.folderId || '') : ''
     };
-    _saveGoogleAccount(acct);
-    _saveCachedDriveToken(token, Date.now() + 50 * 60 * 1000, acct);
-    return _driveAccessToken;
+    if (!opts.forceAccountSelect) {
+      _saveGoogleAccount(acct);
+      _saveCachedDriveToken(token, exp, acct);
+    }
+    return { token, expiresAt: exp, account: acct };
   }
 
   // Web browser flow (GIS)
-  const acct = getGoogleAccount();
-  const hint = (acct && acct.email) || '';
+  const hint = (expectedAcct && expectedAcct.email) || '';
+  let webAuth;
   if (opts.forceAccountSelect) {
-    return await _requestWebToken(clientId, 'select_account', '');
-  }
-  try {
-    return await _requestWebToken(clientId, '', hint);
-  } catch (e) {
-    if (!interactive) {
-      const err = new Error('TOKEN_EXPIRED');
-      err.code = 'TOKEN_EXPIRED';
-      throw err;
+    webAuth = await _requestWebToken(clientId, 'select_account', '');
+  } else {
+    try {
+      webAuth = await _requestWebToken(clientId, '', hint);
+    } catch (e) {
+      if (!interactive) {
+        const err = new Error('TOKEN_EXPIRED');
+        err.code = 'TOKEN_EXPIRED';
+        throw err;
+      }
+      webAuth = await _requestWebToken(clientId, 'select_account', hint);
     }
-    return await _requestWebToken(clientId, 'select_account', hint);
   }
+  const resolved = await _resolveTokenIdentity(webAuth.token, null, '');
+  if (expectedAcct && !_identitiesMatch(expectedAcct, resolved)) {
+    _clearCachedDriveToken(expectedKey);
+    throw _buildAccountMismatchError(expectedAcct, resolved, webAuth.token, webAuth.expiresAt);
+  }
+  const prev = getGoogleAccount();
+  const sameAsPrev = !!(prev && _identitiesMatch(prev, resolved));
+  const acct = {
+    signedIn: true,
+    email: resolved.email || (sameAsPrev ? prev.email : ''),
+    name: resolved.name || (sameAsPrev ? prev.name : ''),
+    picture: resolved.picture || (sameAsPrev ? prev.picture : ''),
+    sub: resolved.sub || (sameAsPrev ? prev.sub : ''),
+    lastSyncAt: sameAsPrev ? (prev.lastSyncAt || 0) : 0,
+    folderId: sameAsPrev ? (prev.folderId || '') : ''
+  };
+  if (!opts.forceAccountSelect) {
+    _saveGoogleAccount(acct);
+    _saveCachedDriveToken(webAuth.token, webAuth.expiresAt, acct);
+  }
+  return { token: webAuth.token, expiresAt: webAuth.expiresAt, account: acct };
+}
+
+async function ensureDriveAccessToken(interactive, opts) {
+  const auth = await _acquireDriveAuth(interactive, opts);
+  return auth.token;
 }
 
 async function _withDriveToken(interactive, fn) {
@@ -397,9 +592,10 @@ async function _withDriveToken(interactive, fn) {
   }
 }
 
-async function driveSignIn() {
+async function driveSignIn(opts) {
+  opts = opts || {};
   const clientId = getGoogleClientId();
-  if (!clientId) {
+  if (!clientId && !opts.preAuth) {
     return { ok: false, code: 'GOOGLE_CLIENT_ID_MISSING' };
   }
   if (navigator.onLine === false) {
@@ -407,47 +603,103 @@ async function driveSignIn() {
   }
 
   try {
-    const token = await ensureDriveAccessToken(true, { forceAccountSelect: true });
-    let acct = getGoogleAccount() || { signedIn: true, email: '', name: '', picture: '', sub: '', lastSyncAt: 0, folderId: '' };
-
-    if (!_isNativeSocialLoginAvailable()) {
-      const info = await _fetchWebUserInfo(token).catch(() => ({}));
-      acct = {
-        signedIn: true,
-        email: info.email || acct.email || '',
-        name: info.name || acct.name || '',
-        picture: info.picture || acct.picture || '',
-        sub: info.sub || acct.sub || '',
-        lastSyncAt: acct.lastSyncAt || 0,
-        folderId: acct.folderId || ''
+    let auth;
+    if (opts.preAuth && opts.preAuth.token && opts.preAuth.account) {
+      auth = {
+        token: opts.preAuth.token,
+        expiresAt: Number(opts.preAuth.expiresAt) || (Date.now() + 45 * 60 * 1000),
+        account: opts.preAuth.account
       };
-      _saveGoogleAccount(acct);
-      _saveCachedDriveToken(token, _driveTokenExpiresAt, acct);
+    } else {
+      auth = await _acquireDriveAuth(true, { forceAccountSelect: true });
     }
 
-    // Check existing saves on the player's Google Drive right after login
+    const prevAcct = getGoogleAccount();
+    const prevOwner = (typeof getSaveSlotsState === 'function' && getSaveSlotsState().ownerKey) || 'guest';
+    const sameAsPrev = !!(prevAcct && _identitiesMatch(prevAcct, auth.account));
+
+    // Fresh account object — NEVER inherit folderId/lastSyncAt from a different Google account!
+    const newAcct = {
+      signedIn: true,
+      email: auth.account.email || '',
+      name: auth.account.name || '',
+      picture: auth.account.picture || '',
+      sub: auth.account.sub || '',
+      lastSyncAt: sameAsPrev ? (prevAcct.lastSyncAt || 0) : 0,
+      folderId: sameAsPrev ? (prevAcct.folderId || '') : ''
+    };
+
+    // Archive previous owner's local slots BEFORE switching active account identity
+    if (!sameAsPrev && typeof archiveActiveSaveSlotsToVault === 'function') {
+      archiveActiveSaveSlotsToVault(prevOwner);
+    }
+
+    _saveGoogleAccount(newAcct);
+    _saveCachedDriveToken(auth.token, auth.expiresAt, newAcct);
+
+    // Inspect the newly signed-in account's own Google Drive
     let remote = null;
     try {
-      remote = await driveInspectRemoteSlots();
+      remote = await driveInspectRemoteSlots({ interactive: false });
     } catch (inspectErr) {
       console.warn('[Drive] remote inspect failed:', inspectErr);
     }
 
-    return { ok: true, account: getGoogleAccount(), remote };
+    // Switch local save vault strictly to this account
+    let switchRes = { switched: false, restoredFromVault: false, carriedGuest: false, needsRemotePull: false };
+    const newOwnerKey = 'acct:' + _accountCacheKey(newAcct);
+    if (typeof switchSaveSlotsAccount === 'function') {
+      switchRes = switchSaveSlotsAccount(newOwnerKey, {
+        allowCarryGuest: prevOwner === 'guest',
+        hasRemoteSaves: !!(remote && remote.slotsCount > 0),
+        defaultPlayerName: newAcct.name || 'Player'
+      });
+    }
+
+    // Automatically pull this account's Drive saves into its clean local vault when switching to an account with Drive data
+    let autoPulled = false;
+    if (switchRes.needsRemotePull && remote && remote.index && remote.index.slots) {
+      const idx = remote.index;
+      const targetLoadId = (idx.activeSlot && idx.slots[String(idx.activeSlot)])
+        ? Number(idx.activeSlot)
+        : (remote.newestSlot && remote.newestSlot.id ? Number(remote.newestSlot.id) : 1);
+      for (const sid of SAVE_SLOT_IDS) {
+        const rSlot = idx.slots[String(sid)];
+        if (!rSlot) continue;
+        const pulled = await drivePullSlot(sid, { loadNow: sid === targetLoadId });
+        if (pulled && pulled.ok) autoPulled = true;
+      }
+      if (autoPulled) {
+        const cur = getGoogleAccount();
+        if (cur) { cur.lastSyncAt = Date.now(); _saveGoogleAccount(cur); }
+      }
+    }
+
+    return { ok: true, account: getGoogleAccount(), remote, switchRes, autoPulled };
   } catch (e) {
     return { ok: false, code: e && e.code ? e.code : 'SIGNIN_FAILED', error: (e && e.message) ? e.message : String(e) };
   }
 }
 
 async function driveSignOut() {
+  const prevAcct = getGoogleAccount();
+  const prevKey = _accountCacheKey(prevAcct);
+  const prevOwner = (typeof getSaveSlotsState === 'function' && getSaveSlotsState().ownerKey) || 'guest';
+
+  // Archive signed-in account's 3 slots safely & return device to Guest vault
+  if (typeof switchSaveSlotsAccount === 'function' && prevOwner !== 'guest') {
+    switchSaveSlotsAccount('guest', { allowCarryGuest: false, hasRemoteSaves: false });
+  } else if (typeof archiveActiveSaveSlotsToVault === 'function' && prevOwner !== 'guest') {
+    archiveActiveSaveSlotsToVault(prevOwner);
+  }
+
   try {
     if (_isNativeSocialLoginAvailable()) {
       await window.Capacitor.Plugins.SocialLogin.logout({ provider: 'google' }).catch(() => {});
-    } else if (_driveAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
-      try { window.google.accounts.oauth2.revoke(_driveAccessToken, () => {}); } catch (e) {}
     }
   } catch (e) {}
-  _clearCachedDriveToken();
+  // Do NOT revoke global Google grant on web so signing back in later stays frictionless
+  _clearCachedDriveToken(prevKey);
   _saveGoogleAccount(null);
   return true;
 }
@@ -1532,15 +1784,20 @@ function compareLocalAndRemoteSlots(localState, remoteIndex) {
   return result;
 }
 
-async function driveInspectRemoteSlots() {
+async function driveInspectRemoteSlots(opts) {
+  opts = opts || {};
   if (!isGoogleSignedIn()) return null;
-  return await _withDriveToken(false, async token => {
+  return await _withDriveToken(!!opts.interactive, async token => {
     const folderId = await _driveEnsureFolder(token);
     const idxFile = await _driveFindFile(token, folderId, GOOGLE_DRIVE_CONFIG.indexFileName);
     if (!idxFile) return { folderId, indexFileId: '', index: null, slotsCount: 0, newestSlot: null };
     const raw = await _driveDownloadFile(token, idxFile.id);
     let index = null;
     try { index = JSON.parse(raw); } catch (e) {}
+    const acct = getGoogleAccount();
+    if (index && index.accountEmail && acct && acct.email && index.accountEmail.trim().toLowerCase() !== acct.email.trim().toLowerCase()) {
+      throw _buildAccountMismatchError(acct, { signedIn: true, email: index.accountEmail, name: '' }, '', 0);
+    }
     const diff = compareLocalAndRemoteSlots(getSaveSlotsState(), index);
     const slotsCount = SAVE_SLOT_IDS.filter(id => index && index.slots && index.slots[String(id)]).length;
     return {
@@ -1563,6 +1820,12 @@ async function driveSyncAllSlots(opts) {
   _driveSyncBusy = true;
   try {
     return await _withDriveToken(!opts.silent, async token => {
+      const acct = getGoogleAccount();
+      const stCheck = getSaveSlotsState();
+      if (typeof getCurrentSaveOwnerKey === 'function' && stCheck.ownerKey && stCheck.ownerKey !== getCurrentSaveOwnerKey()) {
+        return { ok: false, code: 'OWNER_MISMATCH', error: 'Local save slot owner does not match the signed-in Google account.' };
+      }
+
       const folderId = await _driveEnsureFolder(token);
       const activeSlotId = getActiveSaveSlotId();
 
@@ -1578,6 +1841,9 @@ async function driveSyncAllSlots(opts) {
           const raw = await _driveDownloadFile(token, idxFile.id);
           remoteIndex = JSON.parse(raw);
         } catch (e) {}
+      }
+      if (remoteIndex && remoteIndex.accountEmail && acct && acct.email && remoteIndex.accountEmail.trim().toLowerCase() !== acct.email.trim().toLowerCase()) {
+        throw _buildAccountMismatchError(acct, { signedIn: true, email: remoteIndex.accountEmail, name: '' }, '', 0);
       }
 
       const st = getSaveSlotsState();
@@ -1757,6 +2023,20 @@ async function driveSyncAllSlots(opts) {
       };
     });
   } catch (e) {
+    if (e && e.code === 'ACCOUNT_MISMATCH') {
+      return {
+        ok: false,
+        code: 'ACCOUNT_MISMATCH',
+        error: e.message,
+        expectedEmail: e.expectedEmail || '',
+        expectedName: e.expectedName || '',
+        actualEmail: e.actualEmail || '',
+        actualName: e.actualName || '',
+        actualAccount: e.actualAccount || null,
+        actualToken: e.actualToken || '',
+        actualExpiresAt: e.actualExpiresAt || 0
+      };
+    }
     return { ok: false, code: (e && e.code) ? e.code : 'SYNC_FAILED', error: (e && e.message) ? e.message : String(e) };
   } finally {
     _driveSyncBusy = false;
@@ -1859,6 +2139,18 @@ async function drivePullSlot(slotId, opts) {
       };
     });
   } catch (e) {
+    if (e && e.code === 'ACCOUNT_MISMATCH') {
+      return {
+        ok: false,
+        code: 'ACCOUNT_MISMATCH',
+        error: e.message,
+        expectedEmail: e.expectedEmail || '',
+        actualEmail: e.actualEmail || '',
+        actualAccount: e.actualAccount || null,
+        actualToken: e.actualToken || '',
+        actualExpiresAt: e.actualExpiresAt || 0
+      };
+    }
     return { ok: false, code: (e && e.code) ? e.code : 'PULL_FAILED', error: (e && e.message) ? e.message : String(e) };
   }
 }

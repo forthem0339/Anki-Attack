@@ -75,7 +75,7 @@ function ipHeader(o){
 
 /* Footer protokol + ticker, sama seperti menu */
 function ipFooter(tickerText){
-  return `<div class="mm-foot"><span>ANKI ATTACK</span><span>V4.0</span><span>+</span></div>
+  return `<div class="mm-foot"><span>ANKI ATTACK</span><span>V4.1</span><span>+</span></div>
     <div class="mm-ticker">// ${tickerText||'TRAINING PROTOCOL ACTIVE'} //</div>`;
 }
 

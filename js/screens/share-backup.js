@@ -285,6 +285,7 @@ function _bkRender(){
     ? `<div class="am-acct-acts">
         <button id="btn-drive-sync" class="mm-btn dark">${ipIcon('spark')}<span>${L('SYNC TO ACCOUNT','アカウントに同期','SINKRON KE AKUN')}</span></button>
         <button id="btn-drive-check" class="mm-btn ghost">${ipIcon('rollback')}<span>${L('CHECK DRIVE','ドライブ確認','CEK DRIVE')}</span></button>
+        <button id="btn-google-switch" class="mm-btn ghost">${ipIcon('user')}<span>${L('SWITCH ACCOUNT','アカウント切替','GANTI AKUN')}</span></button>
         <button id="btn-google-signout" class="mm-btn ghost">${L('SIGN OUT','ログアウト','KELUAR')}</button>
       </div>`
     : `<div class="am-acct-acts">
@@ -500,12 +501,11 @@ function _bkRender(){
     });
   });
 
-  /* ── Google Sign-In / Sign-Out / Sync / Setup ── */
-  let signInBtn=document.getElementById('btn-google-signin');
-  if(signInBtn) signInBtn.addEventListener('click',async ()=>{
-    signInBtn.disabled=true;
+  /* ── Google Sign-In / Switch / Sign-Out / Sync / Setup ── */
+  const handleGoogleSignIn=async btn=>{
+    if(btn) btn.disabled=true;
     let res=await driveSignIn();
-    if(_amIsOnScreen(rootEl)) signInBtn.disabled=false;
+    if(btn&&_amIsOnScreen(rootEl)) btn.disabled=false;
     if(!res.ok){
       if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ if(_amIsOnScreen(rootEl)) _amShowSetupModal(); return; }
       if(res.code==='OFFLINE'){ _bkToast('⚠ '+L('No internet connection','オフラインです','Tidak ada koneksi internet'),'err'); return; }
@@ -516,14 +516,23 @@ function _bkRender(){
       globalProfile.name=res.account.name.slice(0,32);
       saveAllNow();
     }
-    _bkToast('✓ '+L('SIGNED IN AS ','ログイン：','LOGIN SEBAGAI ')+(res.account.email||'Google'));
-    if(!_amIsOnScreen(rootEl)) return;
-    if(res.remote&&res.remote.slotsCount>0&&res.remote.newestSlot){
-      _amShowRemoteFoundModal(res.remote);
-    } else {
-      _bkRender();
+    // Render immediately so account email, avatar & isolated slots are ALWAYS visible right away
+    if(_amIsOnScreen(rootEl)) _bkRender();
+    const who=(res.account&&(res.account.email||res.account.name))||'Google';
+    if(res.autoPulled){
+      _bkToast('✓ '+L(`SIGNED IN AS ${who} · DRIVE SAVES LOADED`,`ログイン：${who} · データ読込完了`,`LOGIN SEBAGAI ${who} · SAVE DRIVE DIMUAT`));
+      return;
     }
-  });
+    _bkToast('✓ '+L('SIGNED IN AS ','ログイン：','LOGIN SEBAGAI ')+who);
+    if(res.remote&&res.remote.slotsCount>0&&res.remote.newestSlot&&res.switchRes&&!res.switchRes.restoredFromVault){
+      const curRoot=document.querySelector('.bk-root');
+      if(curRoot) _amShowRemoteFoundModal(res.remote);
+    }
+  };
+  let signInBtn=document.getElementById('btn-google-signin');
+  if(signInBtn) signInBtn.addEventListener('click',()=>handleGoogleSignIn(signInBtn));
+  let switchBtn=document.getElementById('btn-google-switch');
+  if(switchBtn) switchBtn.addEventListener('click',()=>handleGoogleSignIn(switchBtn));
 
   let setupBtn=document.getElementById('btn-drive-setup');
   if(setupBtn) setupBtn.addEventListener('click',_amShowSetupModal);
@@ -532,63 +541,75 @@ function _bkRender(){
   if(signOutBtn) signOutBtn.addEventListener('click',()=>{
     ipConfirm({
       title:L('SIGN OUT','ログアウト','KELUAR AKUN'),
-      sub:L('GOOGLE ACCOUNT','Googleアカウント','AKUN GOOGLE'),
-      warn:L('Local saves remain safe on this device.','ローカルのセーブデータは端末に残ります。','Save lokal tetap aman di perangkat ini.'),
+      sub:ipEsc((acct&&acct.email)||L('GOOGLE ACCOUNT','Googleアカウント','AKUN GOOGLE')),
+      warn:L(
+        'This account\'s saves stay safe in Google Drive & its local account vault. The device switches back to Guest mode.',
+        'このアカウントのセーブはGoogleドライブと端末内アカウント保管庫に残ります。端末はゲストモードに戻ります。',
+        'Save akun ini tetap aman di Google Drive & brankas lokal akun. Perangkat akan kembali ke mode Tamu.'
+      ),
       ok:L('SIGN OUT','ログアウト','KELUAR'),
       onOk:async ()=>{
         await driveSignOut();
-        _bkToast('✓ '+L('SIGNED OUT','ログアウトしました','BERHASIL KELUAR'));
+        _bkToast('✓ '+L('SIGNED OUT · GUEST MODE','ログアウト（ゲストモード）','BERHASIL KELUAR · MODE TAMU'));
         if(_amIsOnScreen(rootEl)) _bkRender();
       }
     });
   });
 
-  let syncBtn=document.getElementById('btn-drive-sync');
-  if(syncBtn) syncBtn.addEventListener('click',async ()=>{
-    let lblEl=syncBtn.querySelector('span');
+  const runSyncAction=async ()=>{
+    let btnNow=document.getElementById('btn-drive-sync');
+    let lblEl=btnNow?btnNow.querySelector('span'):null;
     let origLbl=lblEl?lblEl.textContent:'';
-    syncBtn.disabled=true;
+    if(btnNow) btnNow.disabled=true;
     if(lblEl) lblEl.textContent=L('SYNCING...','同期中...','MENYINKRONKAN...');
     let res=await driveSyncAllSlots({ silent:false });
-    if(_amIsOnScreen(rootEl)){
-      syncBtn.disabled=false;
+    let curRoot=document.querySelector('.bk-root');
+    if(btnNow&&curRoot){
+      btnNow.disabled=false;
       if(lblEl) lblEl.textContent=origLbl;
     }
     if(!res.ok){
-      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ if(_amIsOnScreen(rootEl)) _amShowSetupModal(); return; }
+      if(res.code==='GOOGLE_CLIENT_ID_MISSING'){ if(curRoot) _amShowSetupModal(); return; }
+      if(res.code==='ACCOUNT_MISMATCH'){ if(curRoot) _amShowAccountMismatchModal(res, curRoot, runSyncAction); return; }
       if(res.code==='OFFLINE'){ _bkToast('⚠ '+L('Offline — cannot sync right now','オフラインのため同期できません','Offline — tidak bisa sinkron saat ini'),'err'); return; }
       _bkNotify('⚠ '+L('Sync failed: ','同期失敗：','Sinkron gagal: ')+(res.error||res.code));
       return;
     }
     if(res.conflicts&&res.conflicts.length>0){
-      if(_amIsOnScreen(rootEl)) _amShowConflictModal(res.conflicts, rootEl);
+      if(curRoot) _amShowConflictModal(res.conflicts, curRoot);
       else _bkToast('⚠ '+L('Drive sync conflict — open Account Management to choose','同期競合があります。アカウント管理で選択してください','Konflik sync Drive — buka Account Management untuk memilih'),'err',true);
       return;
     }
     _bkToast(`✓ ${L('SYNCED WITH DRIVE','ドライブ同期完了','SINKRON DRIVE SELESAI')} (${_amFmtDelta(res,L)})`);
-    if(!_amIsOnScreen(rootEl)) return;
-    _bkPulse(syncBtn);
+    if(!curRoot) return;
+    if(btnNow) _bkPulse(btnNow);
     _bkRender();
-  });
+  };
+  let syncBtn=document.getElementById('btn-drive-sync');
+  if(syncBtn) syncBtn.addEventListener('click',runSyncAction);
 
-  let checkBtn=document.getElementById('btn-drive-check');
-  if(checkBtn) checkBtn.addEventListener('click',async ()=>{
-    checkBtn.disabled=true;
+  const runCheckAction=async ()=>{
+    let btnNow=document.getElementById('btn-drive-check');
+    if(btnNow) btnNow.disabled=true;
     try{
-      await ensureDriveAccessToken(true);
-      let remote=await driveInspectRemoteSlots();
-      if(_amIsOnScreen(rootEl)) checkBtn.disabled=false;
+      let remote=await driveInspectRemoteSlots({ interactive:true });
+      let curRoot=document.querySelector('.bk-root');
+      if(btnNow&&curRoot) btnNow.disabled=false;
       if(!remote||remote.slotsCount===0){
         _bkToast(L('No cloud saves found in Google Drive yet.','Googleドライブにまだセーブがありません。','Belum ada save di Google Drive.'));
         return;
       }
-      if(_amIsOnScreen(rootEl)) _amShowRemoteFoundModal(remote);
+      if(curRoot) _amShowRemoteFoundModal(remote);
     }catch(e){
-      if(_amIsOnScreen(rootEl)) checkBtn.disabled=false;
-      if(e&&e.code==='GOOGLE_CLIENT_ID_MISSING'){ if(_amIsOnScreen(rootEl)) _amShowSetupModal(); return; }
+      let curRoot=document.querySelector('.bk-root');
+      if(btnNow&&curRoot) btnNow.disabled=false;
+      if(e&&e.code==='GOOGLE_CLIENT_ID_MISSING'){ if(curRoot) _amShowSetupModal(); return; }
+      if(e&&e.code==='ACCOUNT_MISMATCH'){ if(curRoot) _amShowAccountMismatchModal(e, curRoot, runCheckAction); return; }
       _bkNotify('⚠ '+L('Could not check Drive: ','ドライブ確認失敗：','Gagal cek Drive: ')+(e&&e.message?e.message:e));
     }
-  });
+  };
+  let checkBtn=document.getElementById('btn-drive-check');
+  if(checkBtn) checkBtn.addEventListener('click',runCheckAction);
 
   /* ── 3 Save Slots Actions (Save / Load / Delete) ── */
   document.querySelectorAll('[data-slot-save]').forEach(btn=>{
@@ -926,6 +947,55 @@ function _amShowConflictModal(conflicts, rootEl){
   let bothBtn=ov.querySelector('#am-cf-both');
   if(bothBtn) bothBtn.addEventListener('click',()=>resolveWith('keep_both'));
   ov.querySelector('#am-cf-close').addEventListener('click',close);
+}
+
+/* ── Dialog: Wrong Google Account Selected (prevents cross-account collisions) ── */
+function _amShowAccountMismatchModal(errInfo, rootEl, retryFn){
+  const L=L3, isJP=appLang==='jp';
+  const expectedEmail=(errInfo&&errInfo.expectedEmail)||L('Current account','現在のアカウント','Akun aktif');
+  const actualEmail=(errInfo&&errInfo.actualEmail)||L('Another account','別のアカウント','Akun lain');
+  const canInstantSwitch=!!(errInfo&&errInfo.actualAccount&&errInfo.actualToken);
+
+  let ov=document.createElement('div'); ov.id='am-mismatch-ov'; ov.className='mm-root kl-ov'+(isJP?' mm-jp':'');
+  ov.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true" aria-label="${L('Account Mismatch','アカウント不一致','Akun Tidak Cocok')}">
+    <div class="kl-box-h"><span class="kl-box-t">${L('WRONG ACCOUNT','アカウント不一致','AKUN BERBEDA')}</span><span class="kl-box-s">DRIVE GUARD</span></div>
+    <div class="mm-note2" style="margin:0 0 8px;">${L(
+      'You are signed in as one account, but Google returned a different account. Sync was blocked so the two accounts never overwrite each other.',
+      'ログイン中のアカウントと異なるGoogleアカウントが返されたため、データ混在を防ぐために同期を中止しました。',
+      'Akun yang dipilih di Google berbeda dengan akun yang sedang login. Sinkronisasi dihentikan agar save kedua akun tidak saling bentrok.'
+    )}</div>
+    <div class="bk-rows">
+      <div class="bk-rw"><span>${L('LOGGED IN AS','ログイン中','AKUN LOGIN')}</span><b>${ipEsc(expectedEmail)}</b></div>
+      <div class="bk-rw"><span>${L('RETURNED BY GOOGLE','選択されたアカウント','AKUN DIPILIH')}</span><b style="color:var(--mm-amber);">${ipEsc(actualEmail)}</b></div>
+    </div>
+    <div class="am-conf-acts">
+      <button class="mm-btn dark" id="am-mm-retry">${ipIcon('rollback')} <span>${ipEsc(L(`RETRY WITH ${expectedEmail}`,`${expectedEmail} で再試行`,`COBA LAGI (${expectedEmail})`))}</span></button>
+      <button class="mm-btn ghost" id="am-mm-switch">${ipIcon('user')} <span>${ipEsc(L(`SWITCH TO ${actualEmail}`,`${actualEmail} に切替`,`GANTI KE ${actualEmail}`))}</span></button>
+      <button class="mm-btn ghost" id="am-mm-close">${L('CANCEL','キャンセル','BATAL')}</button>
+    </div>
+  </div>`;
+
+  let close=_ktModalAttach(ov,'ammismatch');
+  ov.querySelector('#am-mm-close').addEventListener('click',close);
+  ov.querySelector('#am-mm-retry').addEventListener('click',()=>{
+    close();
+    if(typeof retryFn==='function') retryFn();
+  });
+  ov.querySelector('#am-mm-switch').addEventListener('click',async ()=>{
+    close();
+    let res=canInstantSwitch
+      ? await driveSignIn({ preAuth: { account: errInfo.actualAccount, token: errInfo.actualToken, expiresAt: errInfo.actualExpiresAt } })
+      : await driveSignIn();
+    if(!res.ok){
+      _bkNotify('⚠ '+L('Switch failed: ','切替失敗：','Gagal ganti akun: ')+(res.error||res.code));
+      return;
+    }
+    const who=(res.account&&(res.account.email||res.account.name))||actualEmail;
+    _bkToast(res.autoPulled
+      ? `✓ ${L(`SWITCHED TO ${who} · DRIVE SAVES LOADED`,`${who} に切替・読込完了`,`PINDAH KE ${who} · SAVE DRIVE DIMUAT`)}`
+      : `✓ ${L(`SWITCHED TO ${who}`,`${who} に切替完了`,`PINDAH KE ${who}`)}`);
+    if(document.querySelector('.bk-root')) _bkRender();
+  });
 }
 
 /* ── Dialog: Google Client ID setup helper ── */

@@ -117,4 +117,19 @@ Status: [x] selesai · [ ] belum. Dikerjakan satu per satu.
   - Seluruh **100 sprite karakter** diganti langsung dari sheet transparan & hitam asli milik user (resolusi native 1:1, lossless untuk `c01–c80`, un-premultiplied pure-black matte untuk `u01–u20`, total hanya **`0.89 MB`**) dengan cache-buster `?v=3`.
 - [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.2** (`versionCode 10102`), versi in-app **V4.0**, `BOOT_VER='u38'`.
 
+## Update 39 (v1.1.3 — Multi-Account Isolation, Per-Account Vaults & Drive Token Identity Guard)
+- [x] **Per-Account Local Save Vaults (`js/core/save-slots.js`):**
+  - Menambahkan brankas save lokal terpisah per akun (`kotobaSaveVaults_v1`) dengan `ownerKey` (`guest` / `acct:<sub|email>`) serta fungsi `getCurrentSaveOwnerKey()`, `archiveActiveSaveSlotsToVault()`, `_buildFreshStarterPayload()`, dan `switchSaveSlotsAccount()`.
+  - Saat berpindah akun Google, 3 slot milik pemilik sebelumnya diarsipkan dengan aman ke vault-nya; slot Guest hanya dibawa ke akun yang benar-benar baru (0 save di Google Drive); vault akun lama dipulihkan bersih tanpa tabrakan antar Akun A & Akun B.
+- [x] **Per-Account Token Cache & Drive Token Identity Guard (`js/core/drive-sync.js`):**
+  - Mengganti cache token tunggal menjadi peta per akun `kotobaDriveTokens_v2` (menghapus `revoke` OAuth global saat sign-out sehingga token Akun A & Akun B tetap valid saat berganti akun tanpa login ulang berulang kali).
+  - Menambahkan `_parseJwtPayload()`, `_resolveTokenIdentity()` (dengan fallback `/oauth2/v3/userinfo` di Web & Android), dan `_identitiesMatch()`.
+  - Memverifikasi identitas token pada native `getAuthorizationCode`, `refresh`, `login`, maupun Web GIS; menolak akun yang tidak cocok dengan error terstruktur `code: 'ACCOUNT_MISMATCH'` (tanpa menyentuh save aktif atau memunculkan konflik Import/Export lintas akun).
+  - Mencegah pewarisan `folderId` / `lastSyncAt` antar akun berbeda, memverifikasi `remoteIndex.accountEmail` dan `st.ownerKey === getCurrentSaveOwnerKey()`, serta auto-pull save Drive Akun B saat berpindah akun.
+- [x] **Account Management UI & Mismatch Guard Modal (`js/screens/share-backup.js`, `css/theme-backup.css`):**
+  - Memanggil `_bkRender()` segera setelah `driveSignIn()` selesai agar nama, email, dan avatar langsung tampil.
+  - Menambahkan tombol **`SWITCH ACCOUNT` / `GANTI AKUN`** (`#btn-google-switch`) dan merapikan `.am-acct-acts` menjadi grid `2×2` di layar HP (`4` kolom pada `>= 580px`).
+  - Menambahkan modal **`_amShowAccountMismatchModal()`** (`#am-mismatch-ov`) dengan pilihan **`COBA LAGI`** untuk akun aktif atau **`GANTI KE <email>`** secara instan memakai `preAuth` tanpa popup login tambahan, serta menangani `ACCOUNT_MISMATCH` pada tombol cek Drive (`btn-drive-check`).
+- [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.3** (`versionCode 10103`), versi in-app **V4.1**, `BOOT_VER='u39'`.
+
 

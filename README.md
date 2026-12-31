@@ -16,8 +16,8 @@
   <img src="https://img.shields.io/badge/PLAY_WEB_NOW-Direct_Play-14A8D8?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Play Web Now" />
 </a>
 &nbsp;
-<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.2/Anki-Attack-v1.1.2.apk">
-  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.1.2_(9.0_MB)-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.1.2" />
+<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.3/Anki-Attack-v1.1.3.apk">
+  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.1.3_(9.0_MB)-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.1.3" />
 </a>
 &nbsp;
 <a href="https://github.com/forthem0339/Anki-Attack/releases">
@@ -27,7 +27,7 @@
 <br /><br />
 
 <!-- Metadata Badges -->
-<img src="https://img.shields.io/badge/Version-1.1.2-121416?style=flat-square" alt="Version 1.1.2" />
+<img src="https://img.shields.io/badge/Version-1.1.3-121416?style=flat-square" alt="Version 1.1.3" />
 <img src="https://img.shields.io/badge/JLPT_Vocab-9%2C021_Unique_(N5–N1)-095F7D?style=flat-square" alt="JLPT Vocabulary" />
 <img src="https://img.shields.io/badge/Gacha-100_Heroes_%2B_20_UNIQUE-E0245E?style=flat-square" alt="100 Gacha Heroes + 20 UNIQUE" />
 <img src="https://img.shields.io/badge/Platforms-Web_%26_Android-14A8D8?style=flat-square" alt="Web and Android" />
@@ -36,13 +36,24 @@
 
 <br />
 
-**[What's New](#-apa-yang-baru-di-v112--whats-new-in-v112)** · **[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)** · **[Privacy](https://forthem0339.github.io/Anki-Attack/privacy.html)** · **[Terms](https://forthem0339.github.io/Anki-Attack/terms.html)**
+**[What's New](#-apa-yang-baru-di-v113--whats-new-in-v113)** · **[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)** · **[Privacy](https://forthem0339.github.io/Anki-Attack/privacy.html)** · **[Terms](https://forthem0339.github.io/Anki-Attack/terms.html)**
 
 </div>
 
 ---
 
-## 🆕 Apa yang Baru di v1.1.2 / What's New in v1.1.2
+## 🆕 Apa yang Baru di v1.1.3 / What's New in v1.1.3
+
+| 🇮🇩 Bahasa Indonesia | 🇬🇧 English |
+| :--- | :--- |
+| **Isolasi Multi-Akun & Brankas Save per Akun** — Setiap akun Google dan Guest kini memiliki **vault save lokal terpisah** (`kotobaSaveVaults_v1` + `ownerKey`). Berpindah akun mengarsipkan & memulihkan 3 slot dengan bersih; save Guest hanya dibawa ke akun baru yang belum punya save di Drive. | **Multi-Account Isolation & Per-Account Save Vaults** — Each Google account and Guest now has its own **isolated local save vault** (`kotobaSaveVaults_v1` + `ownerKey`). Switching accounts cleanly archives & restores 3 slots; Guest slots only carry into a brand-new account with 0 Drive saves. |
+| **Cache Token per Akun (Tanpa Login Ulang)** — Token Drive disimpan per akun (`kotobaDriveTokens_v2`) dan tidak dicabut secara global saat sign-out, sehingga berpindah antara Akun A dan Akun B tetap lancar tanpa terus-menerus diminta login ulang. | **Per-Account Drive Token Cache (No Repeated Logins)** — Drive tokens are cached per account (`kotobaDriveTokens_v2`) without global OAuth revocation on sign-out, letting you switch between Account A and Account B smoothly without repeated sign-in prompts. |
+| **Penjaga Identitas Token Drive & Modal Akun Berbeda** — Memverifikasi identitas JWT / `userinfo` sebelum sync. Jika Google mengembalikan token akun yang berbeda, sync dihentikan dengan error `ACCOUNT_MISMATCH` dan modal pilihan (**Coba Lagi** atau **Ganti Akun Instan**) — mencegah konflik Import/Export antar akun. | **Drive Token Identity Guard & Account Mismatch Modal** — Verifies JWT / `userinfo` identity before syncing. If Google returns a token for a different account, sync halts with `ACCOUNT_MISMATCH` and shows a guard modal (**Retry** or **Instant Switch**) — preventing cross-account Import/Export collisions. |
+| **UI Profil Langsung Tampil & Tombol `GANTI AKUN`** — Informasi akun (nama, email, avatar) langsung ter-render segera setelah login selesai, ditambah tombol **`SWITCH ACCOUNT` / `GANTI AKUN`** dan tata letak grid `2×2` yang rapi di layar HP. | **Instant Post-Login Profile Render & `SWITCH ACCOUNT` Button** — Account details (name, email, avatar) render immediately after sign-in, paired with a dedicated **`SWITCH ACCOUNT`** button and a clean `2×2` action grid on mobile. |
+
+---
+
+### Sebelumnya di v1.1.2 / Previously in v1.1.2
 
 | 🇮🇩 Bahasa Indonesia | 🇬🇧 English |
 | :--- | :--- |
@@ -61,7 +72,7 @@
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/01-main-menu.png" alt="Main Menu" width="240" /><br />
-      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, Account Management &amp; V4.0</sub>
+      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, Account Management &amp; V4.1</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/02-jlpt-profiles.png" alt="JLPT Profiles" width="240" /><br />
@@ -187,13 +198,13 @@ Seluruh daftar kata sudah tertanam di dalam aplikasi dan terdeduplikasi otomatis
 4. *Desktop tip:* gunakan tombol angka `1–9` atau `A–F` di keyboard untuk menjawab pilihan ganda lebih cepat.
 
 ### 📱 Direct Download (Android APK)
-1. Klik tombol **[DOWNLOAD APK v1.1.2](https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.2/Anki-Attack-v1.1.2.apk)** (`8.99 MB`).
-2. Buka file `Anki-Attack-v1.1.2.apk` di HP/tablet Android.
+1. Klik tombol **[DOWNLOAD APK v1.1.3](https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.3/Anki-Attack-v1.1.3.apk)** (`8.99 MB`).
+2. Buka file `Anki-Attack-v1.1.3.apk` di HP/tablet Android.
 3. Izinkan **Install from Unknown Sources / Instal dari sumber tidak dikenal** jika diminta oleh Android.
 4. Buka **Anki Attack** dan mainkan secara **offline** (mode potret otomatis untuk HP, lanskap 4:3 untuk tablet).
 
-> **Catatan / Note:** APK `v1.1.2` ini adalah build terbaru (`debug` signed, `versionCode 10102`, `SHA-256: cfbc83d7b9ea354df6607c12ece2c15ad196a14b94dcbff6590c09799df28033`) yang sudah sinkron dengan seluruh kode sumber dan aset terbaru. Jika sebelumnya kamu menginstal versi dengan `applicationId` berbeda (`com.game.kotoba`), silakan ekspor backup `.ktb` terlebih dahulu sebelum memasang `com.ankiattack.app`.
-> *This `v1.1.2` APK is the latest debug-signed build synced with the current codebase. If upgrading from an older package ID (`com.game.kotoba`), export a `.ktb` backup before installing `com.ankiattack.app`.*
+> **Catatan / Note:** APK `v1.1.3` ini adalah build terbaru (`debug` signed, `versionCode 10103`, `SHA-256: 8fcfdda537ae40be6840b6e2f4f499c1e4f973e31227a090933ef9f26427b8aa`) yang sudah sinkron dengan seluruh kode sumber dan aset terbaru. Jika sebelumnya kamu menginstal versi dengan `applicationId` berbeda (`com.game.kotoba`), silakan ekspor backup `.ktb` terlebih dahulu sebelum memasang `com.ankiattack.app`.
+> *This `v1.1.3` APK is the latest debug-signed build synced with the current codebase. If upgrading from an older package ID (`com.game.kotoba`), export a `.ktb` backup before installing `com.ankiattack.app`.*
 
 ---
 
@@ -224,6 +235,6 @@ npm run vocab
 <div align="center">
 
 <sub>Built with Vanilla HTML/CSS/JS &amp; Capacitor · Hosted on GitHub Pages &amp; GitHub Releases</sub><br />
-<sub><a href="https://forthem0339.github.io/Anki-Attack/">Play Web</a> · <a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.2/Anki-Attack-v1.1.2.apk">Download APK v1.1.2</a> · <a href="https://github.com/forthem0339">forthem0339</a></sub>
+<sub><a href="https://forthem0339.github.io/Anki-Attack/">Play Web</a> · <a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.3/Anki-Attack-v1.1.3.apk">Download APK v1.1.3</a> · <a href="https://github.com/forthem0339">forthem0339</a></sub>
 
 </div>
