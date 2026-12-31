@@ -160,25 +160,29 @@ function _paYamatoBonus(prof,xpGained,_adv,coinsGranted,responseMs,ymRes){
     }
 }
 /* CRIT → CRIT DMG → Super CRIT (chainsaw) */
-function _paApplyCrit(prof,xpGained,coinsGranted,_adv){
+function _paApplyCrit(prof,xpGained,coinsGranted,_adv,extraCrit){
+    extraCrit=extraCrit||{};
     let _forcedPortalCrit=!!(typeof _portalForceCrit!=="undefined"&&_portalForceCrit);
     if(_forcedPortalCrit) _portalForceCrit=false;
+    let _forcedAkashaCrit=!!(typeof _akashaForceCrit!=="undefined"&&_akashaForceCrit);
+    if(_forcedAkashaCrit) _akashaForceCrit=false;
     let _upgCritBonus=getCritUpgradeBonus(); // crit chance upgrade: level * 0.02
     let _cutterCritBonus=(_adv&&hasWeaponOrCapri("cutter")&&wpnEvolved("cutter"))?0.04:0;
     let _chainsawPassive=(_adv&&hasWeaponOrCapri("chainsaw"))?0.08:0;
     let _chainsawStack=(_adv&&hasWeaponOrCapri("chainsaw"))?(_wpnChainsawCritBonus||0):0;
     let _capriCritBonus=(_adv&&hasWeapon("gc_wpn_s1")&&typeof _capriBuffTurns!=="undefined"&&_capriBuffTurns>0&&_capriBuffType==="crit")?0.25:0;
-    let _critEligible=_adv&&(_forcedPortalCrit||hasCritEffect()||_upgCritBonus>0||_cutterCritBonus>0||_chainsawPassive>0||_chainsawStack>0||_capriCritBonus>0);
-    let _critChance=_forcedPortalCrit?1:((hasCritEffect()?(getCritChance()+_chainsawPassive):(_upgCritBonus+_chainsawPassive+_chainsawStack))+_cutterCritBonus+_capriCritBonus);
+    let _passiveCritAdd=(extraCrit.critChanceAdd||0);
+    let _critEligible=_adv&&(_forcedPortalCrit||_forcedAkashaCrit||hasCritEffect()||_upgCritBonus>0||_cutterCritBonus>0||_chainsawPassive>0||_chainsawStack>0||_capriCritBonus>0||_passiveCritAdd>0);
+    let _critChance=(_forcedPortalCrit||_forcedAkashaCrit)?1:((hasCritEffect()?(getCritChance()+_chainsawPassive):(_upgCritBonus+_chainsawPassive+_chainsawStack))+_cutterCritBonus+_capriCritBonus+_passiveCritAdd);
     if(_critEligible&&Math.random()<_critChance){
 
       // ── Step 2: CRIT DMG buff adds on top of the base answer rewards ──
-      let _critDmgMult=getCritDmgMult();   // lv0=×1, lv1=×2, lv2=×4 … lv10=×20
+      let _critDmgMult=getCritDmgMult()+(extraCrit.critXpMultAdd||0);
       let _critCoinMult=getCritCoinMult();
       // Glitch question: CRIT coins ×2 on top of everything
       let _glitchCritCoinBonus=glitchWordActive?2:1;
       let critDmgXp   =Math.round(xpGained*_critDmgMult);
-      let critDmgCoins=Math.round(coinsGranted*_critCoinMult*_glitchCritCoinBonus);
+      let critDmgCoins=Math.round(coinsGranted*_critCoinMult*_glitchCritCoinBonus)+(extraCrit.critFlatCoins||0);
       prof.xp=(prof.xp||0)+critDmgXp;
       globalStats.xp+=critDmgXp; sessionXpGain+=critDmgXp;
       shopData.coins=(shopData.coins||0)+critDmgCoins;
@@ -222,7 +226,18 @@ function _paApplyWrong(word,prof){
     }
     if(typeof _yamatoStylePts!=="undefined"){ _yamatoStylePts=0; _yamatoRank="D"; }
     let _comboBeforeWrong=combo; // capture before it gets reset below, needed to detect oscillation
-    combo=0;sessionWrong++;
+    let _isHardOrLeech=!!(word&&(word.isLeech||word.mark||(typeof computeAdaptiveDifficulty==='function'&&computeAdaptiveDifficulty(word)>=70)));
+    let _akParried=(typeof tryAkashicKarmaParry==='function')?tryAkashicKarmaParry(currentWord):false;
+    let _gpWrong=(typeof evalGachaPassiveOnWrong==='function')?evalGachaPassiveOnWrong({comboBefore:_comboBeforeWrong,isHardOrLeech:_isHardOrLeech}):{preserveCombo:false,nextCombo:0,corePenaltyReduce:0,extraSecondChancePct:0,shieldName:''};
+    if(_akParried){
+      combo=_comboBeforeWrong;
+    } else if(_gpWrong.preserveCombo){
+      combo=_gpWrong.nextCombo;
+      if(!isSecretActive()&&typeof _showWeaponBadge==='function') _showWeaponBadge(`🛡 ${_gpWrong.shieldName}: COMBO ${combo}`,"#14a8d8",1400);
+    } else {
+      combo=0;
+    }
+    sessionWrong++;
     if(window._activeStudyPlanContext && window._activeStudyPlanContext.isFreeGame){
       // Free Game di Study Plan: casual warmup tanpa pinalti core score atau penambahan counter salah
       coreStreak=0;
@@ -240,6 +255,7 @@ function _paApplyWrong(word,prof){
     if(_comboBeforeWrong<2) sessionOscillationCount=(sessionOscillationCount||0)+1; else sessionOscillationCount=0;
     let corePenalty=Math.max(getEscalatingCorePenalty(), typeof getWordCorePenalty==='function'?getWordCorePenalty(word):4);
     if(sessionOscillationCount>=3) corePenalty=Math.max(corePenalty,8);
+    if(_gpWrong.corePenaltyReduce>0) corePenalty=Math.max(1,corePenalty-_gpWrong.corePenaltyReduce);
     // ── SECOND CHANCE FAILED: this exact word was already re-queued once after a
     //    miss (currentWord._requeued) and the player STILL got it wrong — that's
     //    strong evidence the word isn't sticking at all, so the core score takes
@@ -263,7 +279,8 @@ function _paApplyWrong(word,prof){
     if(isAscendMode()&&!ascendActive){ ascendBar=Math.max(0,ascendBar-5); updateAscendBarUI(); }
     // Second Chance: re-queue this word later in the session
     // (disabled in row mode — the tile row tracks a fixed 1:1 index into the session pool)
-    if(gameMode!=="row" && secondChance>0 && Math.random()*100 < secondChance){
+    let _effSC=Math.min(100,(secondChance||0)+(_gpWrong.extraSecondChancePct||0));
+    if(!_akParried && gameMode!=="row" && _effSC>0 && Math.random()*100 < _effSC){
       // Insert a fresh copy of currentWord at a random position in remaining sessionWords (not at the very end to avoid immediate repeat)
       let insertPos=sessionWords.length>1?Math.floor(Math.random()*(sessionWords.length-1)+1):0;
       let requeueWord={...currentWord,_requeued:true};
@@ -275,7 +292,7 @@ function _paApplyWrong(word,prof){
       document.body.appendChild(badge);
       setTimeout(()=>{badge.style.transition="opacity 0.4s";badge.style.opacity="0";setTimeout(()=>badge.remove(),400);},1200);
     }
-    if(hardcoreMode){
+    if(hardcoreMode && !_akParried){
       lives--;
       globalStats.xp=Math.max(0,globalStats.xp-10);
       prof.xp=Math.max(0,(prof.xp||0)-10);
@@ -398,8 +415,18 @@ function processAnswer(isCorrect){
     sessionWrongStreak=0; // any correct answer breaks a run of consecutive mistakes
     showSlashEffect(); // efek jawaban benar (menggantikan highlight hijau pada tombol)
     showWeaponTouchAnim(_lastPX,_lastPY);
-    combo++;if(combo>sessionComboMax)sessionComboMax=combo;
+    combo++;
     let _adv=uiMode!=="simple"; // passives/buffs only in advanced mode
+    let _isHardOrLeech=!!(word&&(word.isLeech||word.mark||(typeof computeAdaptiveDifficulty==='function'&&computeAdaptiveDifficulty(word)>=70)));
+    let _gpRes=(typeof evalGachaPassiveOnCorrect==='function')?evalGachaPassiveOnCorrect({isMastered,isHardOrLeech:_isHardOrLeech,isRequeued:!!currentWord._requeued,responseMs:_responseMs,gameMode,combo}):{xpMult:1,coinPctAdd:0,extraCombo:0,flatCoins:0,flatXp:0,extraCoreGain:0,critChanceAdd:0,critXpMultAdd:0,critFlatCoins:0,labels:[]};
+    let _akRes=(typeof stepAkashicOnCorrect==='function')?stepAkashicOnCorrect(word,isMastered,_isHardOrLeech):{xpMult:1,coinPctAdd:0,flatCoins:0,extraCombo:0,extraCoreGain:0,critChanceAdd:0,restoreBaseXp:false};
+    if(_gpRes.extraCombo>0) combo+=_gpRes.extraCombo;
+    if(_akRes.extraCombo>0) combo+=_akRes.extraCombo;
+    if(combo>sessionComboMax)sessionComboMax=combo;
+    if(_akRes.restoreBaseXp) xpBase=10;
+    if(_gpRes.labels&&_gpRes.labels.length&&!isSecretActive()&&typeof _showWeaponBadge==='function'){
+      _showWeaponBadge(_gpRes.labels[0],"#14a8d8",1200);
+    }
     showStylishRank(combo);
     let _ymRes=null;
     if(_adv&&hasWeaponOrCapri("gc_wpn_a1")&&typeof stepYamatoStyle==="function"){
@@ -434,7 +461,8 @@ function processAnswer(isCorrect){
     let extBonus = isExtWord ? 1.2 : 1.0;
     let gachaBadgeXpMult = (_adv && typeof getGachaBadgeXpMult === 'function') ? getGachaBadgeXpMult() : 1.0;
     let capriXpMult=(_adv&&hasWeapon("gc_wpn_s1")&&typeof _capriBuffTurns!=="undefined"&&_capriBuffTurns>0)?(_capriBuffType==="stylish"?1.35:(_capriBuffType==="ascend"?1.30:1.0)):1.0;
-    let xpGained=Math.round(xpBase*mult*coreStreakMult*(hardcoreMode?1.5:1)*randomBonus*ascendBonus*luckyBonus*veteranBonus*crownXpBonus*keyboardBonus*cutterBonus*hammerBonus*saberBonus*heartHcMult*upgradeXpMult*rowModeBonus*laserSuperMult*extBonus*gachaBadgeXpMult*capriXpMult);
+    let _karmicBountyMult=currentWord._akashaBounty?2.2:1.0;
+    let xpGained=Math.round(xpBase*mult*coreStreakMult*(hardcoreMode?1.5:1)*randomBonus*ascendBonus*luckyBonus*veteranBonus*crownXpBonus*keyboardBonus*cutterBonus*hammerBonus*saberBonus*heartHcMult*upgradeXpMult*rowModeBonus*laserSuperMult*extBonus*gachaBadgeXpMult*capriXpMult*_gpRes.xpMult*_akRes.xpMult*_karmicBountyMult);
     // FIX: coin base should NOT shrink just because a kotoba is already mastered.
     // Only XP is meant to taper off for mastered words — coins stay at the normal (10) base
     // so grinding mastered words for coins is still worthwhile.
@@ -464,10 +492,11 @@ function processAnswer(isCorrect){
       if(_capriBuffType==="coin") coinMultTotal+=0.60*wpnMult("gc_wpn_s1");
       else if(_capriBuffType==="stylish") coinMultTotal+=0.25;
     }
+    if(_adv){ coinMultTotal+=(_gpRes.coinPctAdd||0)+(_akRes.coinPctAdd||0); }
     coinMultTotal=softCapCoinMultTotal(coinMultTotal);
     let _lvlCoinBonus=(typeof getLevelCoinBonus==='function')?getLevelCoinBonus(globalStats.level||0):(((globalStats.level||0)*0.004)+Math.floor((globalStats.level||0)/10)*0.01);
     let baseCoinsGranted=Math.max(1,Math.floor(coinBaseXpGained/10*(1+_lvlCoinBonus)));
-    let coinsGranted=Math.ceil(baseCoinsGranted*coinMultTotal);
+    let coinsGranted=Math.ceil(baseCoinsGranted*coinMultTotal)+(_gpRes.flatCoins||0)+(_akRes.flatCoins||0)+(currentWord._akashaBounty?35:0);
     if(coinsGranted>0) shopData.coins=(shopData.coins||0)+coinsGranted;
 
     // ── Commit XP ──
@@ -479,15 +508,16 @@ function processAnswer(isCorrect){
     recordCategoryResult(word, true);
     // Core Score: meningkat progresif saat benar beruntun (3→4→5→6→7), cap 50
     let _baseCoreGain=typeof getWordCoreGain==='function'?getWordCoreGain(word):3;
-    let coreGain=window._freeRoam?Math.max(1,Math.round(_baseCoreGain*0.4)):_baseCoreGain;
+    let coreGain=(window._freeRoam?Math.max(1,Math.round(_baseCoreGain*0.4)):_baseCoreGain)+(_gpRes.extraCoreGain||0)+(_akRes.extraCoreGain||0);
     if(typeof word.coreScore!=='number') word.coreScore=20;
     word.coreScore=Math.min(50, word.coreScore+coreGain);
     if(window._activeStudyPlanContext && !window._activeStudyPlanContext.isFreeGame && window.StudyPlanCore){
       window.StudyPlanCore.recordAnswerInPlan(window._activeStudyPlanContext.planId, word.kanji, true, coreGain, 0, window._activeStudyPlanContext.mode);
     }
     if(!isMastered&&isMasteredKotoba(word)) trackWordMasteredToday(word.kanji);
-    prof.xp=(prof.xp||0)+xpGained;
-    globalStats.xp+=xpGained;sessionXpGain+=xpGained;
+    let _totalXpCommit=xpGained+(_gpRes.flatXp||0);
+    prof.xp=(prof.xp||0)+_totalXpCommit;
+    globalStats.xp+=_totalXpCommit;sessionXpGain+=_totalXpCommit;
 
     // ── STEP 3: Weapon skill flat/bonus adds ON TOP of total ──
     if(_adv){
@@ -519,7 +549,7 @@ function processAnswer(isCorrect){
     }
     // ── CRIT CHECK ──
     // Flow: CRIT fires → CRIT DMG adds bonus on top → Super CRIT (chainsaw) adds (base+critDmg) again
-    _paApplyCrit(prof,xpGained,coinsGranted,_adv);
+    _paApplyCrit(prof,xpGained,coinsGranted,_adv,{critChanceAdd:(_gpRes.critChanceAdd||0)+(_akRes.critChanceAdd||0),critXpMultAdd:_gpRes.critXpMultAdd||0,critFlatCoins:_gpRes.critFlatCoins||0});
     if(_adv&&typeof stepCapriOverclock==="function"){
       let ocRes=stepCapriOverclock();
       if(!ocRes&&hasWeapon("gc_wpn_s1")&&combo>0&&combo%10===0&&typeof _capriReact==="function"&&!isSecretActive()){
@@ -638,13 +668,14 @@ function exitGame(){
     clearTimeout(timerInterval);
     timerInterval=null;
     let tf=document.getElementById("timerFill");
+    let _effHcMs=(typeof getEffectiveHardcoreTimerMs==='function')?getEffectiveHardcoreTimerMs():hardcoreTimer;
     if(tf){
       // Compute remaining ms from the bar's current visual width fraction
       let computed=parseFloat(getComputedStyle(tf).width);
       let parent=tf.parentElement;
       let total=parent&&parent.offsetWidth?parent.offsetWidth:1;
       let frac=Math.max(0,Math.min(1,computed/total));
-      _pausedRemaining=Math.round(frac*hardcoreTimer);
+      _pausedRemaining=Math.round(frac*_effHcMs);
       // Freeze bar at current position
       tf.style.transition="none";
       tf.style.width=(frac*100)+"%";
@@ -682,12 +713,13 @@ function exitGame(){
   document.getElementById('exit-cancel-btn').addEventListener('click',()=>{
     overlay.remove();
     if(hardcoreMode){
-      let resumeMs=(_pausedRemaining!=null&&_pausedRemaining>0)?_pausedRemaining:hardcoreTimer;
+      let _effHcMs2=(typeof getEffectiveHardcoreTimerMs==='function')?getEffectiveHardcoreTimerMs():hardcoreTimer;
+      let resumeMs=(_pausedRemaining!=null&&_pausedRemaining>0)?_pausedRemaining:_effHcMs2;
       let tf=document.getElementById("timerFill");
       if(tf){
         // Keep bar at frozen position, animate to 0 over remaining time
         tf.style.transition="none";
-        tf.style.width=(resumeMs/hardcoreTimer*100)+"%";
+        tf.style.width=(resumeMs/_effHcMs2*100)+"%";
         setTimeout(()=>{
           tf.style.transition="width linear "+resumeMs+"ms";
           tf.style.width="0%";

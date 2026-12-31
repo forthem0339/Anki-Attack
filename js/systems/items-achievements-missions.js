@@ -85,6 +85,7 @@ const WEAPON_TIERS={
   B:{name:"RARE",      color:"#4a9adf", glow:"0 0 12px rgba(74,154,223,0.5)"},
   A:{name:"EPIC",      color:"#c060ff", glow:"0 0 16px rgba(192,96,255,0.6)"},
   S:{name:"LEGENDARY", color:"#e30018", glow:"0 0 24px rgba(227,0,24,0.7)"},
+  U:{name:"UNIQUE",    color:"#e0245e", glow:"0 0 28px rgba(224,36,94,0.85)"},
 };
 
 /* ── WEAPON ITEMS ──
@@ -134,6 +135,7 @@ const WEAPON_ITEMS=[
   {id:"gc_wpn_a1", gachaOnly:true, gachaTier:3, code:"GC-WPN-A1", tier:"A", icon:"🗡️", name:"Yamato",         price:44500,  color:"#c060ff", desc:"[Devil May Cry] Speed Stylish rank (resets if >5s without answering; faster answers climb rank faster). Cannot be paired with Rebellion",buff:"5s Speed Stylish"},
   {id:"gc_wpn_a2", gachaOnly:true, gachaTier:3, code:"GC-WPN-A2", tier:"A", icon:"🌀", name:"Portal Gun",     price:46000,  color:"#c060ff", desc:"[Rick and Morty] 30% chance on correct answer to drop interdimensional loot (Crystal Coins, Mega Seed XP, 100% CRIT, or Zonk)",        buff:"30% → Portal Loot"},
   {id:"gc_wpn_s1", gachaOnly:true, gachaTier:4, code:"GC-WPN-S1", tier:"S", icon:"🦾", name:"Capri",          price:115000, color:"#e30018", desc:"[Cyberpunk · Project Capricorn] Summons Capri AI construct across all screens (guides, hints, built-in option hack, temporary Overclock buffs & channels 2 owned weapon skills equalized to Tier S)", buff:"AI Construct · 2× Hijack · Overclock"},
+  {id:"gc_wpn_u1", gachaOnly:true, gachaTier:5, tier:"U", icon:"🪞", name:"Akashic Mirror", price:165000, color:"#e0245e", desc:"Reads each word's Japanese structure (Kanji/Kana/Mastery) into 4 Elemental Seals. Completing 3 Seals unleashes Trinity Omni-Divination or Monolith 100% CRIT. Grants 1 Karma Reversal Aegis parry per session & boosts all Gacha Passive Slots +25%.", buff:"Kotodama Seals · Karma Parry · +25% Passives"},
 ];
 
 /* ── EFFECT ITEMS ── */

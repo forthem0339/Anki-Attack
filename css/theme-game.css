@@ -80,6 +80,13 @@
 .mm-root .gm-timer{position:absolute;left:0;right:0;bottom:0;height:6px;background:#2c3033;z-index:3;}
 .mm-root .gm-timer>div{height:100%;background:var(--mm-red);}
 
+/* ── Akashic Mirror 3-Seal HUD Strip ── */
+.mm-root .akasha-hud-strip{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px;font-family:'Share Tech Mono',monospace;font-size:10px;}
+.mm-root .akasha-seal{display:inline-flex;align-items:center;justify-content:center;width:24px;height:22px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#8e9593;font-weight:700;}
+.mm-root .akasha-seal.on{color:#fff;border-color:var(--sc,#f5c242);background:color-mix(in srgb,var(--sc,#f5c242) 32%,transparent);box-shadow:0 0 8px color-mix(in srgb,var(--sc,#f5c242) 45%,transparent);}
+.mm-root .akasha-aegis{padding:2px 6px;background:rgba(224,36,94,.22);border:1px solid #ff7aa2;color:#ffd2df;font-size:9px;letter-spacing:.6px;}
+.mm-root .akasha-omni{padding:2px 6px;background:rgba(20,168,216,.24);border:1px solid #7feaff;color:#d8f8ff;font-size:9px;letter-spacing:.6px;animation:pulse .6s ease infinite alternate;}
+
 /* ── JAWABAN: grid 2 kolom, anatomi tile menu (idx · tbar · label · huruf besar sebagai watermark) ── */
 .mm-root .gm-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px;}
 .mm-root .gm-opts:not(.two){grid-template-columns:minmax(0,1fr);}

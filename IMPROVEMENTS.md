@@ -87,4 +87,19 @@ Status: [x] selesai · [ ] belum. Dikerjakan satu per satu.
 - [x] **Legal & Verifikasi Google/Play Store:** Menambahkan halaman dwibahasa `privacy.html` dan `terms.html` (EN/ID, kepatuhan Google API Limited Use & atribusi JMdict CC BY-SA 4.0) beserta tautan di footer menu utama & `index.html`.
 - [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.0** (`versionCode 10100`), versi in-app **V3.8**, `BOOT_VER='u36'`.
 
+## Update 37 (v1.1.1 — Gacha Overhaul, 20 UNIQUE, 3-Slot Passives, Akashic Mirror & Compact Drive Sync)
+- [x] **100-Character Gacha Overhaul (`js/shop/gacha.js`, `assets/shop/gacha/`):**
+  - Seluruh koleksi karakter diganti dengan **80 RPG fantasy heroes** (`Common` → `Legendary`, 20 per tier) + **20 karakter `UNIQUE`** baru yang tersedia di semua gerbang (tanpa kode internal; tiap karakter memiliki nama, job, dan region sendiri).
+  - Sistem **Unique Resonance Points**: Frontier Gate (`5 / 30 PT`), Adventurer Gate (`22 / 120 PT`), Arcane Sanctuary (`70 / 365 PT`), Sovereign Altar (`200 / 1.100 PT`); **`+2%` rate UNIQUE tiap `1.000 PT`** (mulai dari `1%`), reset ke `0` saat mendapat `UNIQUE`, dan dijamin **BARU tanpa duplikat** selama masih ada item `UNIQUE` yang belum dimiliki.
+  - Harga asli gacha dipertahankan (`1.250 / 5.000 / 15.000 / 42.500`).
+- [x] **3-Slot Gacha Passive Skill System:**
+  - 18 arketipe skill pasif tersebar di seluruh 100 karakter (`Slot 1` gratis, `Slot 2` `15.000`, `Slot 3` `45.000`), terintegrasi di `game-core.js`, `game-screen.js`, `answer-flow.js`, dan `summary.js`.
+- [x] **Unique Weapon Baru — Akashic Mirror (`gc_wpn_u1`, Tier `U`):**
+  - Senjata ke-26 di pool `UNIQUE` dengan 4 segel elemen Kotodama, resonansi Trinity/Monolith, parry Karma Reversal Aegis, amplifikasi semua pasif gacha aktif `+25%` (`+40%` saat Evolve), dan efek visual Yata-mirror kustom.
+- [x] **Animasi Character Summon Baru (`css/theme-gacha.css`, `js/core/audio.js`):**
+  - Stage kompak ~1:1 di tengah layar dengan backdrop frosted-blur transparan, pedestal karakter tanpa kotak gelap, SFX WebAudio bertingkat per tier, serta action dock kaca non-shifting (`✦ SUMMON` → `SKIP` → `×1` / `×5` / `DONE`).
+- [x] **Sinkronisasi Drive & Mobile Polish (sejak v1.1.0):**
+  - Silent re-auth Google Drive, sync modular v2 dengan 3-way auto-merge & dialog konflik, kompresi UTF-8 `KTB2` + gzip `KTBZ` (ukuran save `~570 KB` → `< 10 KB`), perbaikan layout kuis HP `30/20/50` bold JP, dan script build APK satu perintah `npm run apk:debug` (auto-detect JDK 21).
+- [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.1** (`versionCode 10101`), versi in-app **V3.9**, `BOOT_VER='u37'`.
+
 

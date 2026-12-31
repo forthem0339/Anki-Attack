@@ -91,12 +91,14 @@ function _gmLives(){
   return hardcoreMode?`<div class="gm-lives">${appLang==='jp'?'ライフ':'LIVES'} ${'■'.repeat(Math.max(0,lives))} <b>${lives}</b></div>`:'';
 }
 function _gmTimerHtml(){
-  return hardcoreMode?`<div class="gm-timer"><div id="timerFill" style="width:100%;transition:width linear ${hardcoreTimer}ms;"></div></div>`:'';
+  let effMs=(typeof getEffectiveHardcoreTimerMs==='function')?getEffectiveHardcoreTimerMs():hardcoreTimer;
+  return hardcoreMode?`<div class="gm-timer"><div id="timerFill" style="width:100%;transition:width linear ${effMs}ms;"></div></div>`:'';
 }
 function _gmHardcoreStart(){
   if(hardcoreMode){
+    let effMs=(typeof getEffectiveHardcoreTimerMs==='function')?getEffectiveHardcoreTimerMs():hardcoreTimer;
     setTimeout(()=>{let f=document.getElementById("timerFill");if(f)f.style.width="0%";},50);
-    timerInterval=setTimeout(handleHardcoreFail,hardcoreTimer);
+    timerInterval=setTimeout(handleHardcoreFail,effMs);
   }
 }
 /* PANGGUNG soal: tile gelap besar — label + chip status (atas), kata raksasa (tengah), info kata & alat bantu (bawah), timer (tepi bawah).
@@ -287,6 +289,14 @@ function renderGame(){
     let two=_gmTwoCols(_choiceOptions.length);
     let sup=_wpnLaserSuperActive&&!isSecretActive();
     let _dnElim=(typeof rollDeathNoteEliminations==='function')?rollDeathNoteEliminations(_choiceOptions,c):new Set();
+    if(typeof rollAkashicOmniCuts==='function'){
+      let _akCuts=rollAkashicOmniCuts(_choiceOptions,c,_dnElim);
+      _akCuts.forEach(idx=>_dnElim.add(idx));
+    }
+    if(typeof rollGachaPassiveDecoyCuts==='function'){
+      let _gpCuts=rollGachaPassiveDecoyCuts(_choiceOptions,c,_dnElim);
+      _gpCuts.forEach(idx=>_dnElim.add(idx));
+    }
     let btns=_choiceOptions.map((opt,i)=>{
       let out=_dnElim.has(i);
       let jpAttr=gameType!=='kanji-arti'?' lang="ja"':'';
@@ -329,7 +339,7 @@ function renderGame(){
     ${ascendBarHtml}
     <div class="gm-board gm-v3${gameMode==='typing'?' typing':''}">
       <div class="gm-stage">
-        ${_gmCardOnly(q,{wm:'spark',extra:furiganaDisplay,isJpQ:gameType!=='arti-kanji'})}
+        ${_gmCardOnly(q,{wm:'spark',extra:(typeof getAkashicHudHtml==='function'?getAkashicHudHtml():'')+furiganaDisplay,isJpQ:gameType!=='arti-kanji'})}
         ${metaPanelHtml}
       </div>
       <div class="gm-ans">${inputHtml}${choiceButtons}</div>

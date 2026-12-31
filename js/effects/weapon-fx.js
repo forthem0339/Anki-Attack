@@ -933,6 +933,60 @@ const WPN_FX_DEFS={
       });
     });
     WpnFX.sparks({x:cx,y:cy,n:4,col:{main:"#ff0a4e",dark:"#0b0d10",light:"#ff0a4e"},delay:85,speed:[70,150],size:[2.2,3.8],dur:240,kind:"square"});
+  },
+
+  gc_wpn_u1:function(cx,cy){ // Akashic Mirror (UNIQUE): octagonal celestial Yata-mirror seal + 3 prismatic rays + orbiting magatama
+    let C_PINK={main:"#e0245e",dark:"#7a0e32",light:"#ff94b6"};
+    let C_GOLD={main:"#f5c242",dark:"#8c6208",light:"#fff1b0"};
+    let C_CYAN={main:"#14a8d8",dark:"#095f7d",light:"#9ae7ff"};
+    // 3 prismatic slicing beams
+    [-0.55, 0.55, 1.57].forEach(function(ang,i){
+      let col=i===0?C_PINK:(i===1?C_CYAN:C_GOLD);
+      WpnFX.line({
+        from:{x:cx-Math.cos(ang)*105,y:cy-Math.sin(ang)*105},
+        to:{x:cx+Math.cos(ang)*105,y:cy+Math.sin(ang)*105},
+        col,width:4.0,dur:360,delay:i*35
+      });
+    });
+    // Octagonal rotating celestial mirror seal
+    WpnFX.add(760,0,function(g,u,age,S){
+      let pop=WpnFX.ease.outQ(Math.min(1,u/0.22));
+      let fade=u<0.68?1:1-(u-0.68)/0.32;
+      let R=54*S*(0.55+0.55*pop), rot=u*Math.PI*0.75;
+      g.save(); g.translate(cx,cy); g.rotate(rot); g.globalAlpha=opacity2()*fade;
+      // Outer dashed gold rune ring
+      g.strokeStyle=WFX_INK; g.lineWidth=4*S; g.setLineDash([10*S,6*S]);
+      g.beginPath(); g.arc(0,0,R*1.16,0,Math.PI*2); g.stroke();
+      g.strokeStyle=C_GOLD.main; g.lineWidth=2.2*S;
+      g.beginPath(); g.arc(0,0,R*1.16,0,Math.PI*2); g.stroke(); g.setLineDash([]);
+      // Octagonal mirror rim
+      g.beginPath();
+      for(let i=0;i<8;i++){
+        let a=(i/8)*Math.PI*2-Math.PI/8;
+        let x=Math.cos(a)*R, y=Math.sin(a)*R;
+        i?g.lineTo(x,y):g.moveTo(x,y);
+      }
+      g.closePath();
+      g.fillStyle="rgba(20,16,38,0.28)"; g.fill();
+      g.strokeStyle=WFX_INK; g.lineWidth=4.5*S; g.stroke();
+      g.strokeStyle=C_GOLD.light; g.lineWidth=2.0*S; g.stroke();
+      // 4 orbiting elemental magatama
+      let mCols=[C_PINK.main,C_GOLD.main,C_CYAN.main,"#1f9e64"];
+      for(let k=0;k<4;k++){
+        let a=k*Math.PI/2+rot*1.5, mr=R*1.0;
+        g.beginPath(); g.arc(Math.cos(a)*mr,Math.sin(a)*mr,5.5*S*pop,0,Math.PI*2);
+        g.fillStyle=mCols[k]; g.fill(); g.strokeStyle=WFX_INK; g.lineWidth=1.5*S; g.stroke();
+      }
+      // Central Kotodama kanji stamp
+      g.rotate(-rot);
+      g.font="700 "+Math.round(30*S)+"px 'Barlow Condensed',sans-serif";
+      g.textAlign="center"; g.textBaseline="middle";
+      g.fillStyle=WFX_INK; g.fillText("言",1.5*S,1.5*S);
+      g.fillStyle=C_GOLD.light; g.fillText("言",0,0);
+      g.restore();
+    });
+    WpnFX.sparks({x:cx,y:cy,n:14,col:C_PINK,delay:40,speed:[75,205],size:[2.8,5.8],dur:520,kind:"shard",grav:-40});
+    WpnFX.sparks({x:cx,y:cy,n:10,col:C_CYAN,delay:90,speed:[60,180],size:[2.4,4.8],dur:480,kind:"shard",grav:20});
   }
 };
 

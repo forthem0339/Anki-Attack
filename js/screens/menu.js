@@ -87,7 +87,7 @@ function renderMenu(){
     </div>
     <div class="mm-home-foot">
       ${exitHtml}
-      <div class="mm-foot"><span>ANKI ATTACK</span><span><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">PRIVACY</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">TERMS</a></span><span>V3.8</span></div>
+      <div class="mm-foot"><span>ANKI ATTACK</span><span><a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">PRIVACY</a> · <a href="terms.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">TERMS</a></span><span>V3.9</span></div>
       <div class="mm-ticker">// ANKI ATTACK // TRAINING ACTIVE // ${globalStats.grindDays} DAY STREAK //</div>
     </div>
   </div></div>`;

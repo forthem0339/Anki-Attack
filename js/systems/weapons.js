@@ -16,7 +16,7 @@ function getActiveWeaponIds(){
   let eq=getEquippedWeaponId();
   if(!eq)return [];
   if(eq==="crystal"){
-    let raw=(shopData.crystalSlots||[]).filter(id=>id&&id!=="crystal"&&id!=="gc_wpn_s1"&&shopData.ownedWeapons.includes(id));
+    let raw=(shopData.crystalSlots||[]).filter(id=>id&&id!=="crystal"&&id!=="gc_wpn_s1"&&id!=="gc_wpn_u1"&&shopData.ownedWeapons.includes(id));
     let out=[];
     raw.forEach(id=>{
       // Yamato & Rebellion cannot be active together even via Crystal slots
@@ -30,7 +30,7 @@ function getActiveWeaponIds(){
 /* Senjata yang memunculkan efek visual: Crystal hanya memakai 2 slot pertama; lainnya sama seperti senjata aktif. */
 function getFxWeaponIds(){
   if(getEquippedWeaponId()==="crystal"){
-    let raw=(shopData.crystalSlots||[]).slice(0,2).filter(id=>id&&id!=="crystal"&&id!=="gc_wpn_s1"&&shopData.ownedWeapons.includes(id));
+    let raw=(shopData.crystalSlots||[]).slice(0,2).filter(id=>id&&id!=="crystal"&&id!=="gc_wpn_s1"&&id!=="gc_wpn_u1"&&shopData.ownedWeapons.includes(id));
     let out=[];
     raw.forEach(id=>{
       if((id==="gc_wpn_a1"&&out.includes("rebellion"))||(id==="rebellion"&&out.includes("gc_wpn_a1"))) return;
@@ -62,6 +62,7 @@ const WEAPON_UPGRADE_MULT_BY_TIER={
   B:[1,1.50,1.90,2.25], // Rare     — original baseline curve, unchanged
   A:[1,1.60,2.10,2.55], // Epic
   S:[1,1.75,2.40,3.00], // Legendary — biggest per-level payoff
+  U:[1,1.85,2.55,3.25], // Unique    — Sovereign tier curve
 };
 function wpnTier(id){let it=WEAPON_ITEMS.find(i=>i.id===id);return it?it.tier:'B';}
 function wpnUpgradeCurve(id){return WEAPON_UPGRADE_MULT_BY_TIER[wpnTier(id)]||WEAPON_UPGRADE_MULT_BY_TIER.B;}
@@ -93,7 +94,8 @@ const WEAPON_EVOLVE_DEF={
   gc_wpn_b3: {name:"Shinigami Eyes",  desc:"+10% higher trigger chance, +25% bonus XP & +10 coins whenever Death Note erases options."},
   gc_wpn_a1: {name:"Bury the Light",  desc:"Extends the Stylish timer window from 5s to 6s and unlocks SSS+ rank (+240% bonus)."},
   gc_wpn_a2: {name:"Portal Mastery",  desc:"Raises loot drop chance to 36% and turns Zonk Plumbus drops into scaled salvage coins (+15×LV)."},
-  gc_wpn_s1: {name:"Blackwall Protocol",desc:"Raises Capri's Tier-S skill equalizer by +20%, boosts option-hack rate to 32%, and extends Overclock buffs to 4 answers."}
+  gc_wpn_s1: {name:"Blackwall Protocol",desc:"Raises Capri's Tier-S skill equalizer by +20%, boosts option-hack rate to 32%, and extends Overclock buffs to 4 answers."},
+  gc_wpn_u1: {name:"Eight-Span Divinity (八咫神鏡)",desc:"Raises Gacha Passive amplification from +25% to +40%, recharges 1 Mirror Aegis every 15 correct hits, extends Omni-Divination to 3 turns, and adds +6% end-of-session XP & Coins per 3-Seal Resonance (up to +60%)."}
 };
 
 function wpnLevel(id){return (shopData.weaponLevels&&shopData.weaponLevels[id])||0;}
@@ -207,7 +209,7 @@ function rollCapriHijackSkills(){
   let validIds=new Set((typeof WEAPON_ITEMS!=="undefined"?WEAPON_ITEMS:[]).map(w=>w.id));
   let candidates=owned.filter(id=>{
     if(!id||!validIds.has(id)) return false;
-    if(id==="gc_wpn_s1"||id==="crystal"||id==="gc_wpn_b3") return false; // Death Note sudah bawaan Capri
+    if(id==="gc_wpn_s1"||id==="gc_wpn_u1"||id==="crystal"||id==="gc_wpn_b3") return false; // Sovereign uniques & Death Note excluded
     if(activeDirect.includes(id)) return false;
     for(let gi=0;gi<_CAPRI_CONFLICT_GROUPS.length;gi++){
       if(blockedGroups.has(gi)&&_CAPRI_CONFLICT_GROUPS[gi].includes(id)) return false;
@@ -274,6 +276,7 @@ function resetWeaponSession(){
   _wpnPistolFirstUsed=false;
   _wpnShotgunEvolveBonus=0;_wpnSwordEvolveBonus=0;_wpnDualEvolveBonus=0;
   if(hasWeapon("gc_wpn_s1")&&typeof _capriSayHijackOnStart==="function") _capriSayHijackOnStart();
+  if(typeof resetAkashicSession==="function") resetAkashicSession();
 }
 
 // ── Session-start rolls (shotgun / sword / dualsword) ──
@@ -701,9 +704,13 @@ function applyWeaponEndGame(){
     xpBonus+=Math.round(sessionXpGain*0.80*bm);
     coinMult=1+1.0*bm;
   }
+  let akRes=(typeof getAkashicEndSessionBonus==="function")?getAkashicEndSessionBonus(sessionXpGain):{xpBonus:0,coinPct:0,resonances:0};
+  xpBonus+=akRes.xpBonus;
+  evolveCoinPct+=akRes.coinPct;
   return{xpBonus,coinMult,bombTriggered,evolveCoinBonus,evolveCoinPct,
     shotgunBonus:_wpnShotgunBonus,swordBonus:_wpnSwordBonus,dualBonus:_wpnDualBonus,
     excaliburActive:_wpnExcaliburActive,
+    akashaResonances:akRes.resonances||0,
     capriHijacks:_capriHijackIds.slice(),
     portalDrops:_wpnPortalDrops.slice()};
 }
@@ -776,6 +783,9 @@ function _weaponSummaryHtml(wpnEnd,saberWasActive){
   if(capriH&&capriH.length){
     var hNames=capriH.map(function(hid){var hw=WEAPON_ITEMS.find(function(i){return i.id===hid;});return hw?(hw.icon+' '+hw.name):hid;}).join(' + ');
     extras.push('CAPRI HIJACK (TIER-S EQ) → '+hNames);
+  }
+  if(wpnEnd&&wpnEnd.akashaResonances>0){
+    extras.push('AKASHIC MIRROR → '+wpnEnd.akashaResonances+'× 3-SEAL RESONANCE');
   }
   var extHtml=extras.length?'<br><span class="sm-ex">'+extras.join(' · ')+'</span>':'';
   var drops=(wpnEnd&&Array.isArray(wpnEnd.portalDrops))?wpnEnd.portalDrops:[];
@@ -881,6 +891,7 @@ function getCrystalSlotBlockReason(weaponId,slotIdx,slots){
   let L=typeof L3==="function"?L3:(e=>e);
   if(weaponId==="crystal") return {code:"self",label:L("CAN'T BE EQUIPPED","装備不可","TIDAK BISA DIPASANG"),reason:L("CRYSTAL CORE","クリスタル本体","INTI CRYSTAL")};
   if(weaponId==="gc_wpn_s1") return {code:"capri",label:L("CAN'T BE EQUIPPED","装備不可","TIDAK BISA DIPASANG"),reason:L("CAPRI EXCLUSIVE","カプリ専用","KHUSUS CAPRI")};
+  if(weaponId==="gc_wpn_u1") return {code:"akasha",label:L("CAN'T BE EQUIPPED","装備不可","TIDAK BISA DIPASANG"),reason:L("UNIQUE EXCLUSIVE","ユニーク専用","KHUSUS UNIQUE")};
   let arr=Array.isArray(slots)?slots:[];
   if((weaponId==="gc_wpn_a1"&&arr.some((s,j)=>s==="rebellion"&&j!==slotIdx))||
      (weaponId==="rebellion"&&arr.some((s,j)=>s==="gc_wpn_a1"&&j!==slotIdx))){
@@ -1998,4 +2009,171 @@ function _capriInitObserver(){
 if(typeof document!=="undefined"){
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",_capriInitObserver);
   else setTimeout(_capriInitObserver,20);
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   AKASHIC MIRROR (GC-WPN-U1 · Tier U · UNIQUE)
+   Four signature mechanics:
+   1. Live Japanese Kotodama Seal Analysis (TEN/KA/SUI/RAI)
+   2. 3-Seal Constellation Wheel -> TRINITY HARMONY / MONOLITH OVERLOAD
+   3. Karma Reversal Aegis Parry (preserves combo + prevents HC life loss + bounty requeue)
+   4. Passive Slot Resonance (+25% / +40% Evolved) & Evolve End-Session bonus
+   ══════════════════════════════════════════════════════════ */
+const AKASHA_SEAL_META={
+  TEN:{key:'TEN', glyph:'天', col:'#f5c242', label:'HEAVEN'},
+  KA: {key:'KA',  glyph:'焔', col:'#e0245e', label:'FLAME'},
+  SUI:{key:'SUI', glyph:'水', col:'#1f9e64', label:'TIDE'},
+  RAI:{key:'RAI', glyph:'雷', col:'#14a8d8', label:'THUNDER'}
+};
+let _akashaSeals=[];         // up to 3 element keys in current wheel
+let _akashaAegis=0;          // Karma Reversal shields remaining
+let _akashaOmniTurns=0;      // Omni-Divination turns remaining
+let _akashaForceCrit=false;  // Monolith Overload 100% CRIT flag
+let _akashaResonances=0;     // total completed 3-Seal Resonances this session
+let _akashaCorrectCount=0;   // tracks Evolve recharge every 15 hits
+
+function resetAkashicSession(){
+  _akashaSeals=[];
+  _akashaOmniTurns=0;
+  _akashaForceCrit=false;
+  _akashaResonances=0;
+  _akashaCorrectCount=0;
+  _akashaAegis=(typeof uiMode!=="undefined"&&uiMode!=="simple"&&hasWeapon("gc_wpn_u1"))?1:0;
+}
+
+function analyzeKotodamaElement(word,isMastered,isHardOrLeech){
+  let k=String((word&&word.kanji)||"");
+  let h=String((word&&word.hira)||"");
+  let kanjiMatches=k.match(/[\u4e00-\u9faf]/g)||[];
+  if(isMastered||isHardOrLeech) return "TEN";
+  if(kanjiMatches.length>=2) return "KA";
+  if(h.length>=4||/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽゃゅょ]/.test(h)) return "SUI";
+  return "RAI";
+}
+
+function rollAkashicOmniCuts(options,correctAns,alreadySet){
+  let out=new Set();
+  if((typeof uiMode!=="undefined"&&uiMode==="simple")||!hasWeapon("gc_wpn_u1")||_akashaOmniTurns<=0) return out;
+  if(!Array.isArray(options)||options.length<3) return out;
+  let maxKill=Math.max(0,options.length-2);
+  let used=alreadySet?alreadySet.size:0;
+  let want=Math.min(2,maxKill-used);
+  if(want<=0) return out;
+  let wrongIdx=[];
+  for(let i=0;i<options.length;i++){
+    if(options[i]!==correctAns&&!(alreadySet&&alreadySet.has(i))) wrongIdx.push(i);
+  }
+  for(let k=0;k<want&&wrongIdx.length;k++){
+    let pick=Math.floor(Math.random()*wrongIdx.length);
+    out.add(wrongIdx.splice(pick,1)[0]);
+  }
+  if(out.size>0&&typeof _showWeaponBadge==="function"){
+    _showWeaponBadge(`🪞 OMNI-DIVINATION −${out.size}`,"#14a8d8",1300);
+  }
+  return out;
+}
+
+function stepAkashicOnCorrect(word,isMastered,isHardOrLeech){
+  let res={elem:null, xpMult:1, coinPctAdd:0, flatCoins:0, extraCombo:0, extraCoreGain:0, forceCrit:false, critChanceAdd:0, restoreBaseXp:false, resonance:null};
+  if((typeof uiMode!=="undefined"&&uiMode==="simple")||!hasWeapon("gc_wpn_u1")) return res;
+  let mult=wpnMult("gc_wpn_u1"), ev=wpnEvolved("gc_wpn_u1");
+  let elem=analyzeKotodamaElement(word,isMastered,isHardOrLeech);
+  res.elem=elem;
+  _akashaCorrectCount++;
+
+  // Recharge Aegis every 15 hits when Evolved
+  if(ev&&_akashaAegis<1&&_akashaCorrectCount>0&&_akashaCorrectCount%15===0){
+    _akashaAegis=1;
+    if(typeof _showWeaponBadge==="function") _showWeaponBadge("🪞 MIRROR AEGIS RECHARGED","#e0245e",1600);
+  }
+
+  // Active Omni-Divination bonus
+  if(_akashaOmniTurns>0){
+    _akashaOmniTurns--;
+    res.xpMult*=1.55;
+    res.coinPctAdd+=0.75;
+  }
+
+  // 1) Elemental Strike Bonus
+  if(elem==="TEN"){
+    if(isMastered){ res.restoreBaseXp=true; res.coinPctAdd+=0.25*mult; }
+    else { res.xpMult*=(1+0.35*(0.75+0.25*mult)); }
+  } else if(elem==="KA"){
+    res.xpMult*=(1+0.28*(0.75+0.25*mult));
+    res.extraCoreGain+=1;
+  } else if(elem==="SUI"){
+    res.coinPctAdd+=0.45*mult;
+    res.flatCoins+=Math.round(10*mult);
+  } else { // RAI
+    res.extraCombo+=1;
+    res.critChanceAdd+=0.18;
+  }
+
+  // 2) Push into 3-Seal Wheel & check Dual Resonance
+  _akashaSeals.push(elem);
+  if(_akashaSeals.length>=3){
+    let uniq=new Set(_akashaSeals);
+    let tenCnt=_akashaSeals.filter(e=>e==="TEN").length;
+    _akashaResonances++;
+    if(uniq.size===3){
+      // TRINITY HARMONY
+      _akashaOmniTurns=ev?3:2;
+      res.resonance="TRINITY";
+      res.flatCoins+=Math.round(25*mult);
+      if(typeof _showWeaponBadge==="function") _showWeaponBadge(`🪞 TRINITY HARMONY · OMNI ${_akashaOmniTurns}Q`,"#14a8d8",1900);
+    } else if(uniq.size===1||tenCnt>=2){
+      // MONOLITH OVERLOAD
+      _akashaForceCrit=true;
+      res.forceCrit=true;
+      res.extraCombo+=5;
+      res.flatCoins+=Math.round(45*mult);
+      res.resonance="MONOLITH";
+      if(typeof _showWeaponBadge==="function") _showWeaponBadge("🪞 MONOLITH OVERLOAD · 100% CRIT +5 COMBO","#e0245e",1900);
+    } else {
+      // Minor Harmonic echo
+      res.xpMult*=1.25;
+      res.flatCoins+=Math.round(18*mult);
+      res.resonance="ECHO";
+      if(typeof _showWeaponBadge==="function") _showWeaponBadge("🪞 SEAL ECHO · +25% XP","#f5c242",1500);
+    }
+    _akashaSeals=[];
+  }
+  return res;
+}
+
+function tryAkashicKarmaParry(word){
+  if((typeof uiMode!=="undefined"&&uiMode==="simple")||!hasWeapon("gc_wpn_u1")) return false;
+  if(_akashaAegis<=0) return false;
+  _akashaAegis--;
+  if(typeof gameMode!=="undefined"&&gameMode!=="row"&&Array.isArray(sessionWords)&&word){
+    let insertPos=sessionWords.length>1?Math.floor(Math.random()*(sessionWords.length-1)+1):0;
+    sessionWords.splice(insertPos,0,Object.assign({},word,{_requeued:true,_akashaBounty:true}));
+  }
+  if(typeof _showWeaponBadge==="function"){
+    _showWeaponBadge("🪞 KARMA REVERSAL — COMBO SAVED!","#e0245e",1900);
+  }
+  return true;
+}
+
+function getAkashicHudHtml(){
+  if((typeof uiMode!=="undefined"&&uiMode==="simple")||!hasWeapon("gc_wpn_u1")) return '';
+  if(typeof isSecretActive==="function"&&isSecretActive()) return '';
+  let cells=[0,1,2].map(i=>{
+    let k=_akashaSeals[i];
+    if(!k) return `<span class="akasha-seal">◇</span>`;
+    let m=AKASHA_SEAL_META[k]||AKASHA_SEAL_META.TEN;
+    return `<span class="akasha-seal on" style="--sc:${m.col};">${m.glyph}</span>`;
+  }).join('');
+  let aegis=_akashaAegis>0?`<span class="akasha-aegis">🛡 AEGIS</span>`:'';
+  let omni=_akashaOmniTurns>0?`<span class="akasha-omni">OMNI ×${_akashaOmniTurns}</span>`:'';
+  return `<div class="akasha-hud-strip" data-noscr>${cells}${aegis}${omni}</div>`;
+}
+
+function getAkashicEndSessionBonus(sessionXpGain){
+  if(!hasWeapon("gc_wpn_u1")||!wpnEvolved("gc_wpn_u1")||_akashaResonances<=0){
+    return {xpBonus:0, coinPct:0, resonances:_akashaResonances||0};
+  }
+  let pct=Math.min(0.60,_akashaResonances*0.06);
+  return {xpBonus:Math.round((sessionXpGain||0)*pct), coinPct:pct, resonances:_akashaResonances};
 }

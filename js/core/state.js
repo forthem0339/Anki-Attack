@@ -304,6 +304,13 @@ if(!shopData.gachaOwned||typeof shopData.gachaOwned!=='object')shopData.gachaOwn
 if(!Array.isArray(shopData.gachaHistory))shopData.gachaHistory=[]; // riwayat pull terbaru
 if(typeof shopData.gachaTotalPulls!=='number')shopData.gachaTotalPulls=0;
 if(typeof shopData.gachaT4Pity!=='number')shopData.gachaT4Pity=0; // pity 5x Tier 4 → jaminan item NEW
+if(typeof shopData.gachaUniquePoints!=='number'||shopData.gachaUniquePoints<0)shopData.gachaUniquePoints=0; // poin resonansi UNIQUE (+5% per 1000 poin, reset saat dapat UNIQUE)
+if(typeof shopData.gachaUniquePity!=='number')shopData.gachaUniquePity=0; // pity 3x UNIQUE → jaminan item NEW
+if(typeof shopData.gachaPassiveUnlocked!=='number'||shopData.gachaPassiveUnlocked<1)shopData.gachaPassiveUnlocked=1; // 1 bawaan, slot 2 & 3 dibeli
+shopData.gachaPassiveUnlocked=Math.min(3,Math.max(1,Math.floor(shopData.gachaPassiveUnlocked)));
+if(!Array.isArray(shopData.gachaPassiveSlots))shopData.gachaPassiveSlots=[null,null,null];
+while(shopData.gachaPassiveSlots.length<3)shopData.gachaPassiveSlots.push(null);
+if(shopData.gachaPassiveSlots.length>3)shopData.gachaPassiveSlots=shopData.gachaPassiveSlots.slice(0,3);
 // ── Statistics tracking ──
 
 /* ── LEVENSHTEIN DISTANCE (for typo tolerance in type mode) ── */

@@ -22,12 +22,12 @@ const SP_UPGRADES=[
   {id:'critDmg',name:'CRIT DAMAGE',  base:3000, max:10, wm:'sword',  desc:'Each CRIT hit: +200% XP & +15% coins per level (base CRIT +50% coins). Super CRIT doubles CRIT bonus.',
    effect:lv=>lv===0?'Base CRIT: ×1 XP · +50% coin':`CRIT XP ×${lv*2} · Coin +${50+lv*15}% (Super ×2)`}
 ];
-const SP_TIER_ORDER=['C','B','A','S'];
+const SP_TIER_ORDER=['C','B','A','S','U'];
 /* warna headline per tier (versi gelap dari WEAPON_TIERS agar terbaca di latar terang) */
-const SP_TIER_COL={C:'#4f8a52',B:'#2a62a8',A:'#7a3fb0',S:'#d42b2b'};
-const SP_TIER_LT={C:'#86d68f',B:'#62adf5',A:'#c996f5',S:'#ff7070'};
-const SP_TIER_JP={C:'コモン',B:'レア',A:'エピック',S:'レジェンド'};
-const SP_TIER_ID={C:'BIASA',B:'LANGKA',A:'EPIK',S:'LEGENDA'};
+const SP_TIER_COL={C:'#4f8a52',B:'#2a62a8',A:'#7a3fb0',S:'#d42b2b',U:'#c81e52'};
+const SP_TIER_LT={C:'#86d68f',B:'#62adf5',A:'#c996f5',S:'#ff7070',U:'#ff7aa2'};
+const SP_TIER_JP={C:'コモン',B:'レア',A:'エピック',S:'レジェンド',U:'ユニーク'};
+const SP_TIER_ID={C:'BIASA',B:'LANGKA',A:'EPIK',S:'LEGENDA',U:'UNIQUE'};
 function spTierBanner(tier,own,total,items,isJP){
   let tc=WEAPON_TIERS[tier], col=SP_TIER_COL[tier]||'#121416';
   let segs=items.map(i=>`<i class="${(shopData.ownedWeapons||[]).includes(i.id)?'on':''}"></i>`).join('');

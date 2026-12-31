@@ -78,6 +78,16 @@ function renderSummary(){
   if(_wpnEnd.evolveCoinBonus>0){
     shopData.coins=(shopData.coins||0)+_wpnEnd.evolveCoinBonus;
   }
+  // ── Gacha Character Passive End-of-Session Finisher Bonus ──
+  if(uiMode!=="simple"&&typeof evalGachaPassiveEndSession==="function"){
+    let _gpEnd=evalGachaPassiveEndSession(grade,sessionXpGain,_sessCoinsBase);
+    if(window._freeRoam){ _gpEnd.xpBonus=Math.round(_gpEnd.xpBonus*FREE_ROAM_MULT); _gpEnd.coinBonus=Math.round(_gpEnd.coinBonus*FREE_ROAM_MULT); }
+    if(_gpEnd.xpBonus>0){
+      globalStats.xp+=_gpEnd.xpBonus; sessionXpGain+=_gpEnd.xpBonus;
+      let wp2=profiles[currentProfile]; if(wp2) wp2.xp=(wp2.xp||0)+_gpEnd.xpBonus;
+    }
+    if(_gpEnd.coinBonus>0) shopData.coins=(shopData.coins||0)+_gpEnd.coinBonus;
+  }
   // ── DAILY PROGRESS LOG (Today's Progress section in Game Records) ──
   logDailySession(sessionXpGain, Math.max(0,(shopData.coins||0)-sessionCoinsStart));
   globalStats.level=calcLevel(globalStats.xp);saveAllNow();
@@ -165,6 +175,8 @@ function _smRender(first){
   }
   if(S.glitch) notes.push(_smNote('bad',L('GLITCH CHARGE','グリッチチャージ')+(S.glitch.reset?L(' — RESET TO 20%',' — 20%にリセット'):''),'',S.glitch.pct+'%'));
   if(S.lucky) notes.push(_smNote('ok',L('LUCKY QUESTION','ラッキー問題'),L('35% chance per question · +100% XP · +10 coins','各問題35% · XP+100% · コイン+10'),'ON'));
+  if(typeof _weaponSummaryHtml==='function'){ let _ws=_weaponSummaryHtml(S.wpnEnd,S.saber); if(_ws) notes.push(_ws); }
+  if(typeof _gachaPassiveSummaryHtml==='function'){ let _ps=_gachaPassiveSummaryHtml(); if(_ps) notes.push(_ps); }
 
   /* ── Secret Answer: urutan jawaban + daftar salah ── */
   let secret='';

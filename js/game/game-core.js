@@ -137,9 +137,13 @@ function startGame(type){
     lives=4;
   }
   sessionXpStart=globalStats.xp;sessionLevelStart=globalStats.level;sessionXpGain=0;sessionCoinsStart=shopData.coins||0;sessionStartTs=Date.now();
-  // ── WEAPON session init ──
+  // ── WEAPON & GACHA PASSIVE session init ──
   resetWeaponSession();
-  if(uiMode!=="simple") rollWeaponSessionStart();
+  if(typeof resetGachaPassiveSession==="function") resetGachaPassiveSession();
+  if(uiMode!=="simple"){
+    rollWeaponSessionStart();
+    if(typeof applyGachaPassiveSessionStart==="function") applyGachaPassiveSessionStart();
+  }
   // Knife: +1 extra life in hardcore
   if(hardcoreMode&&uiMode!=="simple"&&hasWeaponOrCapri("knife")) lives+=1;
   // Advance Emblem: +1 extra life in hardcore

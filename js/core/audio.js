@@ -158,6 +158,72 @@ const _SFX = (function(){
     wrong: function(){
       _play('sawtooth', 120, 0.15, 0.12, 0.30, 80);
       _noise(0.10, 0.20);
+    },
+
+    /* Gacha Summon Omen Convergence (weight scales dramatically from Tier 1 to Tier 5 UNIQUE) */
+    gachaOmen: function(maxTier){
+      let t=Math.max(1,Math.min(5,Number(maxTier)||1));
+      if(t===1){
+        _toneAt(0,'triangle',340,0.08,0.16,510,true);
+        _toneAt(0.16,'sine',520,0.09,0.18,660,true);
+      } else if(t===2){
+        _toneAt(0,'triangle',380,0.09,0.22,620,true);
+        _toneAt(0.14,'sine',523,0.09,0.22,784,true);
+        _toneAt(0.28,'sine',784,0.10,0.26,1046,true);
+      } else if(t===3){
+        _toneAt(0,'sine',196,0.12,0.45,392,true);
+        _toneAt(0.12,'triangle',392,0.10,0.34,784,true);
+        _toneAt(0.28,'sine',587,0.10,0.32,1174,true);
+        _toneAt(0.46,'sawtooth',130,0.06,0.28,260,true);
+        _noiseFiltered(0.08,0.18,'bandpass',1800,2.0);
+      } else if(t===4){
+        _toneAt(0,'sine',110,0.17,0.55,55,true);
+        _toneAt(0.10,'sawtooth',220,0.07,0.48,440,true);
+        _toneAt(0.22,'triangle',330,0.10,0.42,660,true);
+        _toneAt(0.42,'sine',440,0.11,0.42,880,true);
+        _toneAt(0.62,'triangle',659,0.12,0.48,1318,true);
+        _noiseFiltered(0.11,0.28,'highpass',2200,1.1);
+      } else {
+        // Tier 5 UNIQUE: glitch anomaly sweep -> sub implosion -> celestial crack
+        _toneAt(0,'sawtooth',160,0.08,0.18,980,true);
+        _toneAt(0.14,'square',820,0.06,0.09,240,true);
+        _toneAt(0.26,'sawtooth',290,0.08,0.22,1480,true);
+        _noiseFiltered(0.12,0.22,'bandpass',3200,3.2);
+        _toneAt(0.50,'sine',92,0.20,0.60,42,true);
+        _toneAt(0.62,'triangle',440,0.10,0.50,880,true);
+        _toneAt(0.76,'triangle',659,0.11,0.48,1318,true);
+        _toneAt(0.90,'sine',987,0.12,0.58,1975,true);
+      }
+    },
+
+    /* Gacha Character Materialization Hit */
+    gachaLand: function(tier){
+      let t=Math.max(1,Math.min(5,Number(tier)||1));
+      if(t===1){
+        _toneAt(0,'triangle',523,0.10,0.14,659,true);
+        _toneAt(0.06,'sine',784,0.07,0.18,784,false);
+      } else if(t===2){
+        _toneAt(0,'triangle',587,0.11,0.18,587,false);
+        _toneAt(0.07,'sine',880,0.10,0.24,880,false);
+        _toneAt(0.13,'sine',1174,0.07,0.28,1174,false);
+      } else if(t===3){
+        _toneAt(0,'sine',146,0.14,0.24,72,true);
+        _toneAt(0.02,'triangle',523,0.11,0.30,523,false);
+        _toneAt(0.09,'triangle',784,0.11,0.32,784,false);
+        _toneAt(0.16,'sine',1046,0.10,0.36,1046,false);
+        _toneAt(0.24,'sine',1568,0.06,0.40,1568,false);
+      } else if(t===4){
+        _toneAt(0,'sine',98,0.18,0.42,46,true);
+        _noiseFiltered(0.09,0.14,'highpass',2600,1.2);
+        [440,554,659,880,1108].forEach((f,i)=>_toneAt(i*0.055,'triangle',f,0.10,0.48,f,false));
+        _toneAt(0.32,'sine',1760,0.07,0.55,1760,false);
+      } else {
+        // Tier 5 UNIQUE: massive celestial major-9th chord + sparkle
+        _toneAt(0,'sine',78,0.22,0.62,36,true);
+        _noiseFiltered(0.12,0.20,'bandpass',2800,1.8);
+        [523,659,784,987,1174,1568,2093].forEach((f,i)=>_toneAt(i*0.05,'sine',f,0.10,0.72,f,false));
+        _toneAt(0.36,'triangle',2637,0.055,0.65,2637,false);
+      }
     }
   };
 })();
