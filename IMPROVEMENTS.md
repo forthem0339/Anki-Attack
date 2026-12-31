@@ -102,4 +102,19 @@ Status: [x] selesai · [ ] belum. Dikerjakan satu per satu.
   - Silent re-auth Google Drive, sync modular v2 dengan 3-way auto-merge & dialog konflik, kompresi UTF-8 `KTB2` + gzip `KTBZ` (ukuran save `~570 KB` → `< 10 KB`), perbaikan layout kuis HP `30/20/50` bold JP, dan script build APK satu perintah `npm run apk:debug` (auto-detect JDK 21).
 - [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.1** (`versionCode 10101`), versi in-app **V3.9**, `BOOT_VER='u37'`.
 
+## Update 38 (v1.1.2 — 90 FPS Engine, Main Kotoba Editing, Group Select Hold Popup & Gacha Roster Showcase)
+- [x] **90 FPS & Instant Menu Transitions (`MainActivity.java`, `audio.js`, `navigation.js`, `ip-parts.js`, `kotoba-list.js`, `shop.js`, `weapon-fx.js`, `stats.js`, `theme-gacha.css`):**
+  - Native Android **90Hz display refresh mode** (`enableHighRefreshRate()` di `onCreate` & `onResume`, hapus `setSustainedPerformanceMode`).
+  - Menghilangkan freeze ~250–1000ms saat menekan tombol menu lewat deferred cold `AudioContext` (`_SFX.click()`), refactor **Frame-0 two-phase** `ipMorphNavigate` / `ipBackNavigate` dengan kurva halus `cubic-bezier(.4, 0, .15, 1)` (`500ms`), lazy drawer `kotoba-list.js`, ganti tab `shop.js` in-place, zero-GC compaction `weapon-fx.js`, batched `_stCountUp()`, dan single-blur overlay Gacha Summon.
+- [x] **Edit Arti Kosakata Utama (ID & EN) + Latest-Timestamp Drive Sync (`vocab-builtin.js`, `word-info.js`, `kotoba-list.js`, `drive-sync.js`, `save-slots.js`):**
+  - Pengguna kini bisa mengedit arti **ID** & **EN** kosakata bawaan N5–N1 dari Vocab Database (`LIST` & `TILES`) serta langsung di dalam game lewat `openExplEditor()`.
+  - Disimpan terpisah dalam modul kecil `vocab_edits.ktb` dengan **auto-merge per-kata per-field timestamp terbaru** (tanpa dialog konflik antar HP A & HP B) dan tombstone reset-to-default.
+- [x] **Group Select Clean Tiles & Hardened Hold Popup (`group-select.js`, `mission-blocks.js`, `theme-group.css`):**
+  - Menghapus teks bergerak (marquee) di tampilan `TILES` untuk UI lebih rapi & performa HP lebih ringan.
+  - Memperbaiki hold / long-press blok grup di HP & web (`window._gsHoldActive` + suppress 450ms pasca-lepas, toleransi gerak 16px, blokir `contextmenu`/`dragstart`/`user-select`, progress bar cyan `.gs-holding::after`), serta memperbaiki bug `getCoreScore(w)` dan menambah indikator bintang mark `★`.
+- [x] **Gacha Roster Character Showcase & Native Clean Sprites (`gacha.js`, `shop.js`, `theme-gacha.css`, `assets/shop/gacha/`):**
+  - Tab **Roster / Koleksi** dirombak menjadi stage **Character Showcase** beranimasi di tengah (spotlight beam ber-mask, cincin orbital, panah `◄`/`►`, swipe, tombol langsung `PASANG PASIF`) dengan **filter tier saja** (`T1`–`T4` + `UNIQUE`) dan strip karakter bergulir horizontal di bawahnya (touch / click-drag / wheel / keyboard).
+  - Seluruh **100 sprite karakter** diganti langsung dari sheet transparan & hitam asli milik user (resolusi native 1:1, lossless untuk `c01–c80`, un-premultiplied pure-black matte untuk `u01–u20`, total hanya **`0.89 MB`**) dengan cache-buster `?v=3`.
+- [x] **Versi:** `package.json` & `build.gradle` dinaikkan ke **v1.1.2** (`versionCode 10102`), versi in-app **V4.0**, `BOOT_VER='u38'`.
+
 

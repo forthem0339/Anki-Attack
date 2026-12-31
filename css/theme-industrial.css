@@ -284,13 +284,14 @@ body:has(.ip-root)::before,body:has(.ip-root)::after,body:has(.ip-root) .corner-
 .ip-ghost-out,.ip-ghost-out *{animation:none;transition:none;}
 .ip-ghost-out .mm-hdr,.ip-ghost-out .mm-cell,.ip-ghost-out .mm-panel,.ip-ghost-out .mm-btn,.ip-ghost-out .mm-sum,.ip-ghost-out .mm-sum-line,.ip-ghost-out .mm-sec,.ip-ghost-out .mm-toolbar,
 .ip-ghost-out .mm-pills,.ip-ghost-out .mm-exitrow,.ip-ghost-out .mm-foot,.ip-ghost-out .mm-k,.ip-ghost-out .mm-title em{
-  animation:ipWipeOut .2s cubic-bezier(.4,0,.8,.4) forwards;animation-delay:var(--do,0ms);
+  animation:ipWipeOut .26s cubic-bezier(.4,0,.8,.4) forwards;animation-delay:var(--do,0ms);
 }
-.ip-ghost-out .mm-wm,.ip-ghost-out .mm-ti{animation:ipIconOut .2s cubic-bezier(.4,0,.8,.4) forwards;animation-delay:var(--do,0ms);}
+.mm-root.ip-leaving{opacity:.72;transform:translate3d(0,-3px,0);transition:opacity 240ms ease-out,transform 240ms ease-out;pointer-events:none;will-change:transform,opacity;}
+.ip-ghost-out .mm-wm,.ip-ghost-out .mm-ti{animation:ipIconOut .26s cubic-bezier(.4,0,.8,.4) forwards;animation-delay:var(--do,0ms);}
 @keyframes ipWipeOut{from{clip-path:inset(0 0 0 0);opacity:1;transform:none;}to{clip-path:inset(0 100% 0 0);opacity:0;transform:translateX(-14px);}}
 @keyframes ipIconOut{to{opacity:0;transform:translateX(-56px) rotate(-6deg);}}
 .mm-root.ip-back .mm-cell{animation:none;}
-.ip-sweep-b{position:fixed;left:0;top:0;width:100%;height:3px;background:#14a8d8;transform-origin:left;z-index:10040;pointer-events:none;animation:ipSweepB .6s cubic-bezier(.3,.7,.2,1) both;}
+.ip-sweep-b{position:fixed;left:0;top:0;width:100%;height:3px;background:#14a8d8;transform-origin:left;z-index:10040;pointer-events:none;animation:ipSweepB .62s cubic-bezier(.3,.7,.2,1) both;}
 @keyframes ipSweepB{0%{transform:scaleX(1);opacity:0;}25%{transform:scaleX(1);opacity:1;}100%{transform:scaleX(0);opacity:1;}}
 
 /* ── HEADER SERAGAM (ipHeader): kiri = level + XP + nama rank (di bawah level), kanan = judul besar ── */

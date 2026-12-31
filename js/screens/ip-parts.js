@@ -75,7 +75,7 @@ function ipHeader(o){
 
 /* Footer protokol + ticker, sama seperti menu */
 function ipFooter(tickerText){
-  return `<div class="mm-foot"><span>ANKI ATTACK</span><span>VERSION 3.8</span><span>+</span></div>
+  return `<div class="mm-foot"><span>ANKI ATTACK</span><span>V4.0</span><span>+</span></div>
     <div class="mm-ticker">// ${tickerText||'TRAINING PROTOCOL ACTIVE'} //</div>`;
 }
 
@@ -219,16 +219,17 @@ function _ipFindLab(ent){
   return null;
 }
 
-const IP_MORPH_MS=460;   // durasi dasar; durasi nyata = ipMorphDur(jarak) supaya kecepatan terasa sama di semua tile
-function ipMorphDur(dist){ return Math.round(Math.min(640,IP_MORPH_MS-40+Math.min(Math.abs(dist),1000)*.2)); }
+const IP_MORPH_MS=500;   // durasi halus & mantap; tetap instan mulai di frame 0 (90 FPS compositor-only)
+function ipMorphDur(dist){ return Math.round(Math.min(680,IP_MORPH_MS-30+Math.min(Math.abs(dist),1000)*.2)); }
 function _ipGhost(out){
   const root=document.querySelector('#app .mm-root')||document.querySelector('.mm-root'); if(!root) return null;
+  if(root.getElementsByTagName('*').length>280) return null; // hindari cloneNode berat hanya di layar sangat padat (Shop/Vocab)
   const r=root.getBoundingClientRect();
   const g=root.cloneNode(true);
   if(out){ g.classList.remove('ip-enter','ip-back'); g.classList.add('ip-ghost-out'); } else g.classList.add('ip-ghost');
   g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
   Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',boxSizing:'border-box',
-    minHeight:'0',overflow:'hidden',zIndex:'10030',pointerEvents:'none',background:'transparent',opacity:'1'});
+    minHeight:'0',overflow:'hidden',zIndex:'10030',pointerEvents:'none',background:'transparent',opacity:'1',willChange:'opacity'});
   g.setAttribute('aria-hidden','true');
   document.body.appendChild(g);
   return g;
@@ -236,98 +237,101 @@ function _ipGhost(out){
 function ipMorphNavigate(srcBtn, fn, labEl){
   const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   const lab=labEl||(srcBtn&&srcBtn.querySelector('.mm-label'));
-  if(reduce||!lab||!lab.animate||window._ipMorphBusy){ if(!window._ipMorphBusy) fn(); return; }
+  if(window._ipCancelMorph) window._ipCancelMorph();
+  if(reduce||!lab||!lab.animate){ fn(); return; }
   window._ipMorphBusy=true;
-  if(typeof _SFX!=='undefined'&&_SFX.click) _SFX.click();
   if(typeof _setNavCooldown==='function') _setNavCooldown();
 
-  /* 1) ukur sumber, sembunyikan label asli, simpan menu lama sebagai hantu */
+  /* FASE 0 (sinkron < 5ms): langsung gerakkan label + ghost lembut di frame pertama */
   const sr=lab.getBoundingClientRect(), scs=getComputedStyle(lab);
-  const DUR=window._ipMorphDur=ipMorphDur(sr.top-40);   // judul selalu di dekat atas layar
+  const DUR=window._ipMorphDur=ipMorphDur(sr.top-40);
   const text=lab.textContent.trim();
-  const sFs=parseFloat(scs.fontSize)||20, sLs=parseFloat(scs.letterSpacing)||0, sCy=sr.top+sr.height/2;
+  const sFs=parseFloat(scs.fontSize)||20, sCy=sr.top+sr.height/2;
   const sFont={fam:scs.fontFamily,wt:scs.fontWeight,tt:scs.textTransform,col:scs.color};
-  lab.style.visibility='hidden';
-  const ghost=_ipGhost();
-  const mk=(fs,ls,fam,wt,tt,col)=>{
-    const d=document.createElement('div'); d.className='ip-morph'; d.textContent=text;
-    Object.assign(d.style,{position:'fixed',left:'0',top:'0',margin:'0',zIndex:'10050',pointerEvents:'none',whiteSpace:'nowrap',transformOrigin:'0 0',willChange:'transform',
-      fontFamily:fam,fontWeight:wt,fontSize:fs+'px',letterSpacing:ls+'px',lineHeight:'1',textTransform:tt,color:col});
-    document.body.appendChild(d); return d;
-  };
-  const layers=[];
-  let busyOff=false;
-  const free=()=>{ if(!busyOff){ busyOff=true; window._ipMorphBusy=false; } };
-  const killAll=()=>{ layers.forEach(l=>l.remove()); if(ghost) ghost.remove(); free(); };
-
-  /* 2) render halaman tujuan SEKARANG (tanpa setTimeout) */
-  window._ipEnterNext=true;
   const trailSel=_ipSel(lab), trailY=window.scrollY||0;
-  try{ fn(); }catch(e){ lab.style.visibility=''; killAll(); throw e; }
-  try{
-    const info=window._kotobaNavInfo&&window._kotobaNavInfo();
-    if(info){ window._ipTrail=window._ipTrail.filter(e=>e.depth<info.depth); window._ipTrail.push({depth:info.depth,name:info.name,sel:trailSel,text,scrollY:trailY}); }
-  }catch(e){}
-  window.scrollTo(0,0);
-  if(ghost){
-    const ga=ghost.animate([{opacity:1},{opacity:0}],{duration:170,easing:'ease-out',fill:'forwards'});
-    ga.onfinish=()=>ghost.remove(); setTimeout(()=>{ if(ghost.parentNode) ghost.remove(); },700);
-  }
-  const t1=document.querySelector('.ip-t1');
-  if(!t1){ free(); return; }
+  const curRoot=document.querySelector('#app .mm-root');
+  lab.style.visibility='hidden';
+  const ghost=_ipGhost(false);
+  if(!ghost&&curRoot) curRoot.classList.add('ip-leaving');
 
-  /* 3) ukur target & jalankan teks terbang (transform + sedikit letter-spacing/warna) */
-  t1.style.visibility='hidden';
-  const tr=t1.getBoundingClientRect(), tcs=getComputedStyle(t1);
-  const tFs=parseFloat(tcs.fontSize)||44, tLs=parseFloat(tcs.letterSpacing)||0, tCy=tr.top+tr.height/2;
-  const s=sFs/tFs;
-  const opt={duration:DUR,easing:'cubic-bezier(.4,0,.15,1)',fill:'forwards'};
-  /* SATU lapisan saja (font judul) — dua lapisan yang saling memudar terlihat sebagai dua teks bertumpuk.
-     Bila lebar teks sumber ≠ lebar teks di font judul, skala X dikoreksi di awal lalu kembali ke 1. */
-  const B=mk(tFs,sLs/s,tcs.fontFamily,tcs.fontWeight,tcs.textTransform,sFont.col);
-  let sx=1;
-  try{
-    const rg=document.createRange(); rg.selectNodeContents(lab); const sw0=rg.getBoundingClientRect().width;
-    const bw=B.getBoundingClientRect().width*s;
-    if(sw0>0&&bw>0) sx=Math.max(.7,Math.min(1.4,sw0/bw));
-  }catch(e){}
-  if(Math.abs(sx-1)<.03) sx=1;
-  layers.push(B);
-  const mainAnim=B.animate([
-    {transform:`translate(${sr.left}px,${sCy-sFs/2}px) scale(${s*sx},${s})`,letterSpacing:(sLs/s)+'px',color:sFont.col},
-    {transform:`translate(${tr.left}px,${tCy-tFs/2}px) scale(1,1)`,letterSpacing:tLs+'px',color:tcs.color}
-  ],opt);
+  const B=document.createElement('div'); B.className='ip-morph'; B.textContent=text;
+  Object.assign(B.style,{position:'fixed',left:'0',top:'0',margin:'0',zIndex:'10050',pointerEvents:'none',whiteSpace:'nowrap',transformOrigin:'0 0',willChange:'transform,opacity',
+    fontFamily:sFont.fam,fontWeight:sFont.wt,fontSize:sFs+'px',lineHeight:'1',textTransform:sFont.tt,color:sFont.col,
+    transform:`translate3d(${sr.left}px,${sCy-sFs/2}px,0)`});
+  document.body.appendChild(B);
+  const sw=document.createElement('div'); sw.className='ip-sweep'; document.body.appendChild(sw);
 
-  /* 4) selesai — TANPA dua teks bertumpuk:
-     teks sama  → tukar langsung di frame yang sama (judul asli tampil, clone dihapus);
-     teks beda  → clone memudar keluar dulu, baru judul asli memudar masuk (berurutan, tidak bersamaan). */
-  const norm=x=>String(x||'').replace(/\s+/g,' ').trim().toUpperCase();
-  let ended=false;
-  const fin=()=>{
-    if(ended) return; ended=true; free();
-    const same=norm(t1.firstChild&&t1.firstChild.nodeType===3?t1.firstChild.nodeValue:t1.textContent)===norm(text);
-    if(same){ t1.style.visibility=''; layers.forEach(l=>l.remove()); return; }
-    const f=B.animate([{opacity:1},{opacity:0}],{duration:90,easing:'ease-out',fill:'forwards'});
-    f.onfinish=()=>{
-      layers.forEach(l=>l.remove()); t1.style.visibility='';
-      if(t1.animate) t1.animate([{opacity:0},{opacity:1}],{duration:120,easing:'ease-out'});
-    };
-    setTimeout(()=>{ layers.forEach(l=>l.remove()); t1.style.visibility=''; },500);
+  let busyOff=false, ended=false, finTimer=0, rafId=0;
+  const free=()=>{ if(!busyOff){ busyOff=true; window._ipMorphBusy=false; } };
+  const killAll=()=>{
+    if(rafId) cancelAnimationFrame(rafId);
+    clearTimeout(finTimer);
+    ended=true;
+    B.remove(); sw.remove();
+    if(ghost) ghost.remove();
+    if(curRoot&&curRoot.isConnected) curRoot.classList.remove('ip-leaving');
+    if(lab&&lab.isConnected) lab.style.visibility='';
+    if(window._ipCancelMorph===killAll) window._ipCancelMorph=null;
+    free();
   };
-  mainAnim.onfinish=fin;
-  setTimeout(fin,DUR+350);
+  window._ipCancelMorph=killAll;
+
+  if(typeof _SFX!=='undefined'&&_SFX.click) _SFX.click();
+
+  /* FASE 1 (setelah frame 0 tergambar): render halaman tujuan & terbangkan judul dengan lembut */
+  rafId=requestAnimationFrame(()=>{
+    rafId=0;
+    if(ended) return;
+    window._ipEnterNext=true;
+    try{ fn(); }catch(e){ killAll(); throw e; }
+    try{
+      const info=window._kotobaNavInfo&&window._kotobaNavInfo();
+      if(info){ window._ipTrail=window._ipTrail.filter(e=>e.depth<info.depth); window._ipTrail.push({depth:info.depth,name:info.name,sel:trailSel,text,scrollY:trailY}); }
+    }catch(e){}
+    window.scrollTo(0,0);
+    free();
+    if(ghost){
+      const ga=ghost.animate([{opacity:1},{opacity:0}],{duration:260,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
+      ga.onfinish=()=>ghost.remove(); setTimeout(()=>{ if(ghost.parentNode) ghost.remove(); },520);
+    }
+    setTimeout(()=>{ if(sw.parentNode) sw.remove(); },700);
+    const t1=document.querySelector('#app .ip-t1');
+    if(!t1){ B.remove(); if(window._ipCancelMorph===killAll) window._ipCancelMorph=null; return; }
+
+    t1.style.visibility='hidden';
+    const tr=t1.getBoundingClientRect(), tcs=getComputedStyle(t1);
+    const tFs=parseFloat(tcs.fontSize)||44, tCy=tr.top+tr.height/2;
+    const invS=tFs/sFs;
+    Object.assign(B.style,{fontFamily:tcs.fontFamily,fontWeight:tcs.fontWeight,fontSize:tFs+'px',textTransform:tcs.textTransform,color:tcs.color});
+    const mainAnim=B.animate([
+      {transform:`translate3d(${sr.left}px,${sCy-tFs/(2*invS)}px,0) scale(${1/invS})`,opacity:.88},
+      {transform:`translate3d(${tr.left}px,${tCy-tFs/2}px,0) scale(1)`,opacity:1}
+    ],{duration:DUR,easing:'cubic-bezier(.4,0,.15,1)',fill:'forwards'});
+
+    const norm=x=>String(x||'').replace(/\s+/g,' ').trim().toUpperCase();
+    const fin=()=>{
+      if(ended) return; ended=true; if(window._ipCancelMorph===killAll) window._ipCancelMorph=null; clearTimeout(finTimer); free();
+      sw.remove();
+      const same=norm(t1.firstChild&&t1.firstChild.nodeType===3?t1.firstChild.nodeValue:t1.textContent)===norm(text);
+      if(same){ t1.style.visibility=''; B.remove(); return; }
+      const f=B.animate([{opacity:1},{opacity:0}],{duration:110,easing:'ease-out',fill:'forwards'});
+      f.onfinish=()=>{
+        B.remove(); t1.style.visibility='';
+        if(t1.animate) t1.animate([{opacity:0},{opacity:1}],{duration:160,easing:'ease-out'});
+      };
+      setTimeout(()=>{ B.remove(); t1.style.visibility=''; },380);
+    };
+    mainAnim.onfinish=fin;
+    finTimer=setTimeout(fin,DUR+180);
+  });
 }
 
-/* ── ANIMASI BALIK (kebalikan morph masuk) ──────────────────
-   Dipanggil dari tombol kembali / hardware back. Bila halaman saat ini dibuka lewat ipMorphNavigate:
-     • halaman sekarang jadi "hantu" yang keluar: blok menyapu KELUAR (kanan→kiri, urutan terbalik), ikon geser ke kiri
-     • judul terbang kembali ke posisi label semula (transform, durasi mengikuti jarak, easing sama)
-     • halaman sebelumnya dirender seketika & memudar masuk; garis cyan menyusut kanan→kiri
-   Semuanya serentak. Mengembalikan true bila animasi dijalankan (goFn sudah dipanggil), false bila tidak. */
-const IP_BACK_OUT=330;   // lama halaman lama keluar; judul baru terbang SETELAH ini (berurutan, tidak bertumpuk)
+/* ── ANIMASI BALIK (dua fase Frame-0 instan — halus & mantap) ── */
+const IP_BACK_OUT=300;
 function ipBackNavigate(goFn){
   const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(reduce||window._ipMorphBusy) return false;
+  if(reduce) return false;
+  if(window._ipCancelMorph) window._ipCancelMorph();
   const root=document.querySelector('#app .mm-root'), t1=document.querySelector('#app .ip-t1');
   const info=window._kotobaNavInfo&&window._kotobaNavInfo();
   if(!root||!t1||!t1.animate||!info) return false;
@@ -336,86 +340,102 @@ function ipBackNavigate(goFn){
 
   window._ipMorphBusy=true;
   if(typeof _setNavCooldown==='function') _setNavCooldown();
+
+  /* FASE 0 (sinkron < 5ms): angkat judul + ghost keluar lembut + garis cyan mundur */
   const tr=t1.getBoundingClientRect(), tcs=getComputedStyle(t1), text=t1.textContent.trim();
-  const tFs=parseFloat(tcs.fontSize)||44, tLs=parseFloat(tcs.letterSpacing)||0, tCy=tr.top+tr.height/2;
+  const tFs=parseFloat(tcs.fontSize)||44, tCy=tr.top+tr.height/2;
   t1.style.visibility='hidden';
   const ghost=_ipGhost(true);
-  t1.style.visibility='';
-  if(ghost){
-    const els=[...ghost.querySelectorAll('.mm-k,.mm-toolbar,.mm-sum,.mm-sum-line,.mm-sec,.mm-cell,.mm-panel,.mm-btn,.mm-pills,.mm-exitrow,.mm-foot,.mm-title em,.mm-hdr')];
-    const last=Math.min(els.length-1,12);
-    els.forEach((el,i)=>el.style.setProperty('--do',((last-Math.min(i,12))*10)+'ms'));
-    const ga=ghost.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:IP_BACK_OUT,fill:'forwards'});
-    ga.onfinish=()=>ghost.remove(); setTimeout(()=>{ if(ghost.parentNode) ghost.remove(); },IP_BACK_OUT+300);
-  }
+  if(!ghost) root.classList.add('ip-leaving');
   const B=document.createElement('div'); B.className='ip-morph'; B.textContent=text;
-  Object.assign(B.style,{position:'fixed',left:'0',top:'0',margin:'0',zIndex:'10050',pointerEvents:'none',whiteSpace:'nowrap',transformOrigin:'0 0',willChange:'transform',
-    fontFamily:tcs.fontFamily,fontWeight:tcs.fontWeight,fontSize:tFs+'px',letterSpacing:tLs+'px',lineHeight:'1',textTransform:tcs.textTransform,color:tcs.color,
-    transform:`translate(${tr.left}px,${tCy-tFs/2}px)`});
+  Object.assign(B.style,{position:'fixed',left:'0',top:'0',margin:'0',zIndex:'10050',pointerEvents:'none',whiteSpace:'nowrap',transformOrigin:'0 0',willChange:'transform,opacity',
+    fontFamily:tcs.fontFamily,fontWeight:tcs.fontWeight,fontSize:tFs+'px',lineHeight:'1',textTransform:tcs.textTransform,color:tcs.color,
+    transform:`translate3d(${tr.left}px,${tCy-tFs/2}px,0)`});
   document.body.appendChild(B);
+  const sw=document.createElement('div'); sw.className='ip-sweep-b'; document.body.appendChild(sw);
+
+  let ended=false, finTimer=0, rafId=0;
   const free=()=>{ window._ipMorphBusy=false; };
-  const sw=document.createElement('div'); sw.className='ip-sweep-b'; document.body.appendChild(sw); setTimeout(()=>sw.remove(),800);
-
-  /* halaman sebelumnya dirender SEKARANG */
-  try{ goFn(); }catch(e){ B.remove(); if(ghost) ghost.remove(); sw.remove(); free(); throw e; }
-  window._ipTrail=window._ipTrail.filter(e=>e.depth<info.depth);
-  window.scrollTo(0,ent.scrollY||0);
-  const nroot=document.querySelector('#app .mm-root');
-  if(nroot){
-    nroot.classList.add('ip-back','ip-done'); setTimeout(()=>nroot.classList.remove('ip-back'),IP_BACK_OUT+700);
-    // halaman sebelumnya tetap tak terlihat sampai halaman lama hilang total, baru memudar masuk (tidak tumpang tindih)
-    if(nroot.animate) nroot.animate([{opacity:0},{opacity:1}],{duration:260,delay:IP_BACK_OUT,easing:'ease-out',fill:'backwards'});
-    else nroot.style.opacity='';
-  }
-  const lab=_ipFindLab(ent);
-  const fadeOut=()=>{ const f=B.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'}); f.onfinish=()=>B.remove(); setTimeout(()=>B.remove(),400); free(); };
-  if(!lab){ fadeOut(); return true; }
-
-  const rg=document.createRange(); rg.selectNodeContents(lab);
-  let lr=rg.getBoundingClientRect(); if(!lr.width) lr=lab.getBoundingClientRect();
-  const lcs=getComputedStyle(lab);
-  const lFs=parseFloat(lcs.fontSize)||20, lLs=parseFloat(lcs.letterSpacing)||0, lCy=lr.top+lr.height/2;
-  const s=lFs/tFs, DUR=ipMorphDur(tr.top-lr.top);
-  lab.style.visibility='hidden';
-  const bw=B.getBoundingClientRect().width;     // lebar teks judul pada ukuran penuh
-  let sx=(lr.width>0&&bw>0)?Math.max(.7,Math.min(1.4,lr.width/(bw*s))):1; if(Math.abs(sx-1)<.03) sx=1;
-  const a=B.animate([
-    {transform:`translate(${tr.left}px,${tCy-tFs/2}px) scale(1,1)`,letterSpacing:tLs+'px',color:tcs.color},
-    {transform:`translate(${lr.left}px,${lCy-tFs*s/2}px) scale(${s*sx},${s})`,letterSpacing:(lLs/s)+'px',color:lcs.color}
-  ],{duration:DUR,delay:IP_BACK_OUT,easing:'cubic-bezier(.4,0,.15,1)',fill:'both'});   // judul menunggu halaman lama hilang dulu
-  let ended=false;
-  const fin=()=>{
-    if(ended) return; ended=true; free();
-    if(_ipNorm(lab.textContent)===_ipNorm(text)){ lab.style.visibility=''; B.remove(); return; }
-    const f=B.animate([{opacity:1},{opacity:0}],{duration:90,easing:'ease-out',fill:'forwards'});
-    f.onfinish=()=>{ B.remove(); lab.style.visibility=''; if(lab.animate) lab.animate([{opacity:0},{opacity:1}],{duration:120,easing:'ease-out'}); };
-    setTimeout(()=>{ B.remove(); lab.style.visibility=''; },500);
+  const killAll=()=>{
+    if(rafId) cancelAnimationFrame(rafId);
+    clearTimeout(finTimer);
+    ended=true;
+    B.remove(); sw.remove();
+    if(ghost) ghost.remove();
+    if(root&&root.isConnected) root.classList.remove('ip-leaving');
+    if(t1&&t1.isConnected) t1.style.visibility='';
+    if(window._ipCancelMorph===killAll) window._ipCancelMorph=null;
+    free();
   };
-  a.onfinish=fin; setTimeout(fin,IP_BACK_OUT+DUR+350);
+  window._ipCancelMorph=killAll;
+
+  /* FASE 1 (setelah frame 0 tergambar): render halaman sebelumnya & terbangkan judul balik lembut */
+  rafId=requestAnimationFrame(()=>{
+    rafId=0;
+    if(ended) return;
+    if(ghost){
+      const els=[...ghost.querySelectorAll('.mm-k,.mm-toolbar,.mm-sum,.mm-sum-line,.mm-sec,.mm-cell,.mm-panel,.mm-btn,.mm-pills,.mm-exitrow,.mm-foot,.mm-title em,.mm-hdr')];
+      const last=Math.min(els.length-1,10);
+      els.forEach((el,i)=>el.style.setProperty('--do',((last-Math.min(i,10))*8)+'ms'));
+      const ga=ghost.animate([{opacity:1},{opacity:0}],{duration:280,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
+      ga.onfinish=()=>ghost.remove(); setTimeout(()=>{ if(ghost.parentNode) ghost.remove(); },560);
+    }
+    try{ goFn(); }catch(e){ killAll(); throw e; }
+    window._ipTrail=window._ipTrail.filter(e=>e.depth<info.depth);
+    window.scrollTo(0,ent.scrollY||0);
+    free();
+    setTimeout(()=>{ if(sw.parentNode) sw.remove(); },650);
+    const nroot=document.querySelector('#app .mm-root');
+    if(nroot){
+      nroot.classList.add('ip-back','ip-done'); setTimeout(()=>nroot.classList.remove('ip-back'),620);
+      if(nroot.animate) nroot.animate([{opacity:0},{opacity:1}],{duration:360,easing:'cubic-bezier(.25,.1,.25,1)'});
+    }
+    const lab=_ipFindLab(ent);
+    const fadeOut=()=>{ const f=B.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}); f.onfinish=()=>B.remove(); setTimeout(()=>B.remove(),260); if(window._ipCancelMorph===killAll) window._ipCancelMorph=null; };
+    if(!lab){ fadeOut(); return; }
+
+    const rg=document.createRange(); rg.selectNodeContents(lab);
+    let lr=rg.getBoundingClientRect(); if(!lr.width) lr=lab.getBoundingClientRect();
+    const lcs=getComputedStyle(lab);
+    const lFs=parseFloat(lcs.fontSize)||20, lCy=lr.top+lr.height/2;
+    const s=lFs/tFs, DUR=ipMorphDur(tr.top-lr.top);
+    lab.style.visibility='hidden';
+    const bw=B.getBoundingClientRect().width;
+    let sx=(lr.width>0&&bw>0)?Math.max(.7,Math.min(1.4,lr.width/(bw*s))):1; if(Math.abs(sx-1)<.03) sx=1;
+    const a=B.animate([
+      {transform:`translate3d(${tr.left}px,${tCy-tFs/2}px,0) scale(1,1)`,opacity:1},
+      {transform:`translate3d(${lr.left}px,${lCy-tFs*s/2}px,0) scale(${s*sx},${s})`,opacity:.88}
+    ],{duration:DUR,easing:'cubic-bezier(.4,0,.15,1)',fill:'forwards'});
+    const fin=()=>{
+      if(ended) return; ended=true; if(window._ipCancelMorph===killAll) window._ipCancelMorph=null; clearTimeout(finTimer); free();
+      if(_ipNorm(lab.textContent)===_ipNorm(text)){ lab.style.visibility=''; B.remove(); return; }
+      const f=B.animate([{opacity:1},{opacity:0}],{duration:110,easing:'ease-out',fill:'forwards'});
+      f.onfinish=()=>{ B.remove(); lab.style.visibility=''; if(lab.animate) lab.animate([{opacity:0},{opacity:1}],{duration:160,easing:'ease-out'}); };
+      setTimeout(()=>{ B.remove(); lab.style.visibility=''; },380);
+    };
+    a.onfinish=fin; finTimer=setTimeout(fin,DUR+180);
+  });
   return true;
 }
 
-/* Animasi masuk halaman (serentak dengan teks yang terbang): garis cyan menyapu kiri→kanan, tiap blok + ikon
-   menyapu masuk berurutan dari kiri ke kanan. Dipanggil di akhir render halaman; hanya jalan sesudah ipMorphNavigate. */
+/* Animasi masuk halaman (serentak dengan teks yang terbang): halus & bertahap */
 function ipEnter(){
   if(!window._ipEnterNext) return;
   window._ipEnterNext=false;
   const root=document.querySelector('.mm-root'); if(!root) return;
   root.classList.remove('ip-done');
-  root.style.setProperty('--mt',(window._ipMorphDur||IP_MORPH_MS)+'ms');   // judul baris 2 menunggu teks morph tiba
+  root.style.setProperty('--mt',(window._ipMorphDur||IP_MORPH_MS)+'ms');
   root.classList.add('ip-enter');
   let i=0;
   root.querySelectorAll('.mm-hdr,.mm-k,.mm-toolbar,.mm-sum,.mm-sum-line,.mm-sec,.mm-cell,.mm-panel,.mm-btn,.mm-pills,.mm-exitrow,.mm-foot').forEach(el=>{
-    el.style.setProperty('--d',(30+Math.min(i,12)*36)+'ms'); i++;
+    el.style.setProperty('--d',(32+Math.min(i,12)*38)+'ms'); i++;
   });
   const sw=document.createElement('div'); sw.className='ip-sweep'; root.appendChild(sw);
   setTimeout(()=>{
     sw.remove();
-    // 'ip-done' mematikan animasi bawaan .mm-cell (mmUp) SEBELUM ip-enter dilepas —
-    // kalau tidak, begitu ip-enter hilang nama animasi kembali ke mmUp dan tampilan "pop" lagi.
     root.classList.add('ip-done');
     root.classList.remove('ip-enter');
-  },1150+Math.min(i,12)*36);
+  },1150+Math.min(i,12)*38);
 }
 
 /* ── GANTI BAHASA: teks "diproses" ───────────────────────────────────────

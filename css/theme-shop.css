@@ -31,7 +31,7 @@
 .mm-root.sp-tabswap-prep .sp-body .mm-cell,.mm-root.sp-tabswap-prep .sp-body .mm-sec,.mm-root.sp-tabswap-prep .sp-body .mm-panel,
 .mm-root.sp-viewswap-prep #sp-body .mm-cell{opacity:0;}
 .mm-root.sp-tabswap .sp-body .mm-cell,.mm-root.sp-tabswap .sp-body .mm-sec,.mm-root.sp-tabswap .sp-body .mm-panel{
-  animation:ipWipe .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0ms);will-change:transform,opacity;}
+  animation:ipWipe .44s cubic-bezier(.4,0,.15,1) backwards;animation-delay:var(--d,0ms);will-change:transform,opacity;}
 
 /* ── isi tile ── */
 .mm-root .sp-prev{position:relative;z-index:2;display:block;margin-top:6px;font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:4px;color:var(--mm-dim);}
@@ -67,7 +67,7 @@
 
 /* ── kartu item (dipakai senjata: butuh lebih dari satu aksi, jadi bukan satu tombol) ── */
 .mm-root .sp-card{position:relative;display:flex;flex-direction:column;flex:1;min-width:0;padding:26px 12px 10px 18px;background:var(--mm-card);color:var(--mm-ink);overflow:hidden;
-  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);}
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);content-visibility:auto;contain-intrinsic-size:auto 120px;}
 .mm-root .sp-card.dark{background:#121416;color:#fff;}
 .mm-root .sp-card .mm-idx{color:var(--mm-dim);}
 .mm-root .sp-card.dark .mm-idx{color:#8e9593;}

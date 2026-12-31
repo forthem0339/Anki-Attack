@@ -188,8 +188,8 @@
 
 /* ── GLOBAL ACTION DISPATCHER ── */
 /* ── NAV COOLDOWN: prevents ghost-tap triggering the new screen's buttons ── */
-let _navCooldown=false;
-function _setNavCooldown(){ _navCooldown=true; setTimeout(()=>{ _navCooldown=false; },320); }
+let _navCooldown=false, _navCooldownT=0;
+function _setNavCooldown(){ _navCooldown=true; clearTimeout(_navCooldownT); _navCooldownT=setTimeout(()=>{ _navCooldown=false; },100); }
 
 app.addEventListener("click", function(e){
   let btn=e.target.closest("[data-action]");

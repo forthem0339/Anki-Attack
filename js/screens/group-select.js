@@ -144,16 +144,6 @@ function jumpToKotobaBriefing(kanji,idxOverride){
   setTimeout(()=>{ if(typeof _bfFocusWord==='function') _bfFocusWord(localIdx); },80);   // buka + sapu cyan baris kata itu
 }
 
-// Scrolling "running text" ticker of the kotoba contained in a group/block —
-// shown under the group's progress bar on the Group Select cards.
-function _groupKotobaMarqueeHtml(wordList){
-  if(!wordList||!wordList.length) return '';
-  let text=wordList.map(w=>w&&w.kanji?w.kanji:'').filter(Boolean).join('　・　');
-  if(!text) return '';
-  let safe=text.replace(/</g,'&lt;');
-  let dur=Math.max(12,Math.min(70,wordList.length*1.15));
-  return `<div class="kotoba-marquee"><div class="kotoba-marquee-track" style="animation-duration:${dur}s;"><span>${safe}</span><span aria-hidden="true">${safe}</span></div></div>`;
-}
 /* ══════════════════════════════════════════════════════════
    GROUP SELECT (Pilih Grup) — gaya "Industrial Instrument Panel" (KOTOBA-UI-GUIDE.md §15, css/theme-group.css)
    Judul = nama operator (morph dari tile operator di renderProfile). Urutan seksi:
@@ -341,37 +331,76 @@ function renderGroup(mSize){
     });
   }
   /* ── hold click (long-press) pada blok grub → popup daftar kosakata grup ── */
+  if(typeof window._gsHoldCleanup==='function'){ window._gsHoldCleanup(); window._gsHoldCleanup=null; }
+  window._gsHoldActive=false;
   window._gsHoldSuppressUntil=0;
   let gsBody=document.querySelector('.gs-body');
   if(gsBody){
-    let holdTid=null, holdTile=null, sx=0, sy=0;
-    const cancelHold=()=>{ if(holdTid){ clearTimeout(holdTid); holdTid=null; } if(holdTile){ holdTile.classList.remove('gs-holding'); holdTile=null; } };
-    gsBody.addEventListener('pointerdown',e=>{
-      if(e.button&&e.button!==0) return;
-      let tile=e.target&&e.target.closest?e.target.closest('.gs-blk .mm-tile[data-gid], .gs-pick .mm-tile[data-gid]'):null;
-      if(!tile||!tile.dataset.gid) return;
+    const HOLD_MS=420, MOVE_SLOP=16;
+    const TILE_SEL='.gs-blk .mm-tile[data-gid], .gs-pick .mm-tile[data-gid]';
+    let holdTid=null, holdTile=null, activePid=null, sx=0, sy=0;
+    const cancelHold=()=>{
+      if(holdTid){ clearTimeout(holdTid); holdTid=null; }
+      if(holdTile){ holdTile.classList.remove('gs-holding'); holdTile=null; }
+      activePid=null;
+    };
+    const onMove=e=>{
+      if(!holdTid||(activePid!=null&&e.pointerId!==activePid)) return;
+      if(Math.hypot(e.clientX-sx,e.clientY-sy)>MOVE_SLOP) cancelHold();
+    };
+    const onUp=e=>{
+      if(activePid!=null&&e.pointerId!=null&&e.pointerId!==activePid) return;
       cancelHold();
-      holdTile=tile; sx=e.clientX; sy=e.clientY;
+      if(window._gsHoldActive){
+        window._gsHoldActive=false;
+        window._gsHoldSuppressUntil=Date.now()+450;
+      }
+    };
+    const onBlur=()=>{
+      cancelHold();
+      if(window._gsHoldActive){
+        window._gsHoldActive=false;
+        window._gsHoldSuppressUntil=Date.now()+450;
+      }
+    };
+    window.addEventListener('pointermove',onMove,{passive:true});
+    window.addEventListener('pointerup',onUp,{passive:true});
+    window.addEventListener('pointercancel',onUp,{passive:true});
+    window.addEventListener('blur',onBlur,{passive:true});
+    window._gsHoldCleanup=()=>{
+      cancelHold();
+      window.removeEventListener('pointermove',onMove);
+      window.removeEventListener('pointerup',onUp);
+      window.removeEventListener('pointercancel',onUp);
+      window.removeEventListener('blur',onBlur);
+    };
+    gsBody.addEventListener('pointerdown',e=>{
+      if(e.isPrimary===false) return;
+      if(e.pointerType==='mouse'&&e.button!==0) return;
+      let tile=e.target&&e.target.closest?e.target.closest(TILE_SEL):null;
+      if(!tile||!tile.dataset.gid) return;
+      window._gsHoldActive=false;
+      cancelHold();
+      holdTile=tile; activePid=e.pointerId; sx=e.clientX; sy=e.clientY;
       tile.classList.add('gs-holding');
       holdTid=setTimeout(()=>{
         holdTid=null;
         let t=holdTile; holdTile=null;
         if(t) t.classList.remove('gs-holding');
-        window._gsHoldSuppressUntil=Date.now()+650;
+        if(!t||!t.dataset.gid) return;
+        window._gsHoldActive=true;
+        window._gsHoldSuppressUntil=Date.now()+900;
         if(typeof kotobaHaptic==='function') kotobaHaptic(true);
         openGroupKotobaPopup(t.dataset.gid, t.dataset.gtitle||'');
-      },420);
+      },HOLD_MS);
     },{passive:true});
-    gsBody.addEventListener('pointermove',e=>{
-      if(!holdTid) return;
-      if(Math.hypot(e.clientX-sx,e.clientY-sy)>10) cancelHold();
-    },{passive:true});
-    ['pointerup','pointercancel','pointerleave'].forEach(ev=>gsBody.addEventListener(ev,cancelHold,{passive:true}));
-    gsBody.addEventListener('contextmenu',e=>{
-      if(e.target&&e.target.closest&&e.target.closest('.gs-blk .mm-tile[data-gid], .gs-pick .mm-tile[data-gid]')) e.preventDefault();
-    });
+    ['contextmenu','dragstart'].forEach(ev=>gsBody.addEventListener(ev,e=>{
+      if(e.target&&e.target.closest&&e.target.closest(TILE_SEL)) e.preventDefault();
+    }));
     gsBody.addEventListener('click',e=>{
-      if(Date.now()<(window._gsHoldSuppressUntil||0)){ e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); }
+      if(window._gsHoldActive||Date.now()<(window._gsHoldSuppressUntil||0)){
+        e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+      }
     },true);
   }
 
@@ -383,7 +412,7 @@ function renderGroup(mSize){
     else if(k==='startAll') go=()=>startAll();
     else if(k==='startPoolAll') go=()=>startPoolAll();
     if(go) b.addEventListener('click',function(e){
-      if(Date.now()<(window._gsHoldSuppressUntil||0)){ e.preventDefault(); e.stopPropagation(); return; }
+      if(window._gsHoldActive||Date.now()<(window._gsHoldSuppressUntil||0)){ e.preventDefault(); e.stopPropagation(); return; }
       e.stopPropagation(); ipMorphNavigate(b,go);
     },true);
   });
@@ -423,7 +452,7 @@ function renderGroup(mSize){
       if(dt) dt.textContent=L3('PLAY','プレイ','PLAY')+(n?' · '+n:'');
     };
     document.querySelectorAll('.gs-pick .mm-tile').forEach(b=>b.addEventListener('click',e=>{
-      if(Date.now()<(window._gsHoldSuppressUntil||0)){ e.preventDefault(); e.stopPropagation(); return; }
+      if(window._gsHoldActive||Date.now()<(window._gsHoldSuppressUntil||0)){ e.preventDefault(); e.stopPropagation(); return; }
       e.stopPropagation(); let gid=b.dataset.gid, on=!window._gsSel.has(gid);
       if(on) window._gsSel.add(gid); else window._gsSel.delete(gid);
       b.classList.toggle('dark',on); b.setAttribute('aria-pressed',on); b.querySelector('.gs-ck').classList.toggle('on',on);
@@ -769,6 +798,11 @@ function openGroupKotobaPopup(gid,title){
     <div class="kl-acts"><button class="mm-btn ghost" id="gs-w-close">${L3('CLOSE','閉じる','TUTUP')}</button></div>
   </div>`;
   let close=(typeof _ktModalAttach==='function')?_ktModalAttach(ov,'gswords'):function(){ ov.remove(); };
+  ov.addEventListener('click',e=>{
+    if(e.target===ov&&(window._gsHoldActive||Date.now()<(window._gsHoldSuppressUntil||0))){
+      e.preventDefault(); e.stopImmediatePropagation();
+    }
+  },true);
   let boxEl=ov.querySelector('#gs-wlist');
   const renderRows=()=>{
     let rows=list.filter(w=>{
@@ -783,15 +817,16 @@ function openGroupKotobaPopup(gid,title){
     }
     boxEl.innerHTML=rows.map((w,idx)=>{
       let m=typeof isMasteredKotoba==='function'&&isMasteredKotoba(w);
-      let sc=(typeof getCoreScore==='function'&&w.kanji)?getCoreScore(w.kanji):0;
+      let sc=(typeof getCoreScore==='function'&&w)?getCoreScore(w):0;
       let meaning=typeof getArti==='function'?getArti(w):(w.arti||'—');
+      let markHtml=w&&w.marked?`<span class="gs-wmark" aria-label="Marked">★</span>`:'';
       return `<div class="gs-wrow${m?' mastered':''}">
         <div class="gs-wn">${String(idx+1).padStart(2,'0')}</div>
         <div class="gs-wmain">
           <div class="gs-wtop"><span class="gs-wk">${ipEsc(w.kanji||'')}</span><span class="gs-wh">${ipEsc(w.hira||'')}</span></div>
           <div class="gs-wm">${ipEsc(meaning)}</div>
         </div>
-        <div class="gs-wstat"><span class="gs-wsc">${sc}pt</span>${m?`<span class="gs-wtag">${L3('OK','済','OK')}</span>`:''}</div>
+        <div class="gs-wstat"><span class="gs-wsc">${markHtml}${sc}pt</span>${m?`<span class="gs-wtag">${L3('OK','済','OK')}</span>`:''}</div>
       </div>`;
     }).join('');
   };

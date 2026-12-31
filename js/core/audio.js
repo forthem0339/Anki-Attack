@@ -6,7 +6,10 @@ const app=document.getElementById("app");
 const _SFX = (function(){
   let _ctx = null;
   function _getCtx(){
-    if(!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if(!_ctx){
+      const AC=window.AudioContext || window.webkitAudioContext;
+      try{ _ctx=new AC({latencyHint:'interactive'}); }catch(e){ _ctx=new AC(); }
+    }
     if(_ctx.state === 'suspended') _ctx.resume();
     return _ctx;
   }
@@ -139,8 +142,14 @@ const _SFX = (function(){
     warm: function(){ try{ _getCtx(); }catch(e){} },
     /* UI click — uses currently equipped click SFX model */
     click: function(){
+      let vol=typeof sfxVolume!=='undefined'?sfxVolume:0.8;
+      if(vol<=0.001) return;
       let id=(typeof shopData!=='undefined'&&shopData&&shopData.activeSfx)?shopData.activeSfx:'sfx_default';
-      _playClickModel(id);
+      if(_ctx && _ctx.state==='running'){
+        _playClickModel(id);
+      } else {
+        setTimeout(function(){ try{ _playClickModel(id); }catch(e){} }, 0);
+      }
     },
     /* Preview a specific click SFX model in Shop / Gacha */
     previewClick: function(id){

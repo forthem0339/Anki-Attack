@@ -44,6 +44,7 @@ const CUSTOM_WORD_PROGRESS_KEYS = [
   'due', 'seen', 'attempts', 'bestStreak', 'lastPlayedAt', 'reviewCount'
 ];
 const _BUILTIN_LEVEL_NAMES = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const _BUILTIN_EDIT_KEY_SET = new Set(['artiUserId', 'artiUserIdAt', 'artiUserEn', 'artiUserEnAt', 'explUser', 'explUserAt']);
 const _CUSTOM_WORD_PROG_SET = new Set(CUSTOM_WORD_PROGRESS_KEYS);
 const _CUSTOM_META_KEY_SET = new Set(CUSTOM_PROFILE_META_KEYS);
 
@@ -602,17 +603,37 @@ function splitPayloadIntoModules(payload) {
   }
 
   // 6) Built-in JLPT progress partitioned by level (N5–N1 + other safety bucket)
+  //    AND user edits to built-in meanings/explanations isolated in tiny `vocab_edits.ktb`
   const levelMap = _buildBuiltinWordLevelMap();
   const buckets = {};
+  const vocabEdits = {};
   const ensureBucket = lvl => {
     if (!buckets[lvl]) buckets[lvl] = { level: lvl, wordProgress: {}, builtinMeta: {} };
     return buckets[lvl];
   };
   const wp = p.wordProgress && typeof p.wordProgress === 'object' ? p.wordProgress : {};
   Object.keys(wp).forEach(wid => {
-    if (wp[wid] === undefined) return;
-    const lvl = levelMap[wid] || 'other';
-    ensureBucket(lvl).wordProgress[wid] = _deepCloneVal(wp[wid]);
+    const entry = wp[wid];
+    if (!entry || typeof entry !== 'object') return;
+    const progOnly = {};
+    const editOnly = {};
+    let hasProg = false;
+    let hasEdit = false;
+    Object.keys(entry).forEach(k => {
+      if (entry[k] === undefined) return;
+      if (_BUILTIN_EDIT_KEY_SET.has(k)) {
+        editOnly[k] = _deepCloneVal(entry[k]);
+        hasEdit = true;
+      } else {
+        progOnly[k] = _deepCloneVal(entry[k]);
+        hasProg = true;
+      }
+    });
+    if (hasEdit) vocabEdits[wid] = editOnly;
+    if (hasProg) {
+      const lvl = levelMap[wid] || 'other';
+      ensureBucket(lvl).wordProgress[wid] = progOnly;
+    }
   });
   const bm = p.builtinMeta && typeof p.builtinMeta === 'object' ? p.builtinMeta : {};
   Object.keys(bm).forEach(name => {
@@ -627,6 +648,9 @@ function splitPayloadIntoModules(payload) {
     const key = `progress_${lvl}`;
     modules[key] = _makeModuleEntry(key, b);
   });
+  if (Object.keys(vocabEdits).length > 0) {
+    modules.vocab_edits = _makeModuleEntry('vocab_edits', { edits: vocabEdits });
+  }
 
   return modules;
 }
@@ -652,7 +676,7 @@ function reassembleSlotModules(modulesDataMap, exportedAtIso) {
     if (!mod || typeof mod !== 'object') return;
     if (mod.wordProgress && typeof mod.wordProgress === 'object') {
       Object.keys(mod.wordProgress).forEach(wid => {
-        wordProgressOut[wid] = _deepCloneVal(mod.wordProgress[wid]);
+        wordProgressOut[wid] = Object.assign({}, wordProgressOut[wid] || {}, _deepCloneVal(mod.wordProgress[wid]));
       });
     }
     if (mod.builtinMeta && typeof mod.builtinMeta === 'object') {
@@ -661,6 +685,14 @@ function reassembleSlotModules(modulesDataMap, exportedAtIso) {
       });
     }
   });
+  // Overlay per-word user meaning/explanation edits from vocab_edits.ktb
+  if (m.vocab_edits && m.vocab_edits.edits && typeof m.vocab_edits.edits === 'object') {
+    Object.keys(m.vocab_edits.edits).forEach(wid => {
+      const ed = m.vocab_edits.edits[wid];
+      if (!ed || typeof ed !== 'object') return;
+      wordProgressOut[wid] = Object.assign({}, wordProgressOut[wid] || {}, _deepCloneVal(ed));
+    });
+  }
   payload.wordProgress = wordProgressOut;
   payload.builtinMeta = builtinMetaOut;
 
@@ -764,6 +796,112 @@ function _remoteModuleHashes(remoteSlot) {
   return out;
 }
 
+function _mergeEditPair(out, lEntry, rEntry, valKey, tsKey) {
+  const hasL = Object.prototype.hasOwnProperty.call(lEntry, valKey) || Object.prototype.hasOwnProperty.call(lEntry, tsKey);
+  const hasR = Object.prototype.hasOwnProperty.call(rEntry, valKey) || Object.prototype.hasOwnProperty.call(rEntry, tsKey);
+  if (!hasL && !hasR) return;
+  if (hasL && !hasR) {
+    if (lEntry[valKey] !== undefined) out[valKey] = _deepCloneVal(lEntry[valKey]);
+    if (lEntry[tsKey] !== undefined) out[tsKey] = Number(lEntry[tsKey]) || 0;
+    return;
+  }
+  if (!hasL && hasR) {
+    if (rEntry[valKey] !== undefined) out[valKey] = _deepCloneVal(rEntry[valKey]);
+    if (rEntry[tsKey] !== undefined) out[tsKey] = Number(rEntry[tsKey]) || 0;
+    return;
+  }
+  const lTs = Number(lEntry[tsKey]) || 0;
+  const rTs = Number(rEntry[tsKey]) || 0;
+  if (rTs > lTs) {
+    out[valKey] = rEntry[valKey] !== undefined ? _deepCloneVal(rEntry[valKey]) : '';
+    out[tsKey] = rTs;
+  } else if (lTs > rTs) {
+    out[valKey] = lEntry[valKey] !== undefined ? _deepCloneVal(lEntry[valKey]) : '';
+    out[tsKey] = lTs;
+  } else {
+    const lVal = typeof lEntry[valKey] === 'string' ? lEntry[valKey] : '';
+    const rVal = typeof rEntry[valKey] === 'string' ? rEntry[valKey] : '';
+    out[valKey] = (rVal && !lVal) ? rVal : (lVal && !rVal) ? lVal : rVal;
+    if (lTs || rTs) out[tsKey] = Math.max(lTs, rTs);
+  }
+}
+
+function mergeVocabEditsModuleData(localMod, remoteMod) {
+  const lEdits = (localMod && localMod.edits && typeof localMod.edits === 'object') ? localMod.edits : {};
+  const rEdits = (remoteMod && remoteMod.edits && typeof remoteMod.edits === 'object') ? remoteMod.edits : {};
+  const allWids = new Set([...Object.keys(lEdits), ...Object.keys(rEdits)]);
+  const merged = {};
+  allWids.forEach(wid => {
+    const le = (lEdits[wid] && typeof lEdits[wid] === 'object') ? lEdits[wid] : {};
+    const re = (rEdits[wid] && typeof rEdits[wid] === 'object') ? rEdits[wid] : {};
+    const out = {};
+    _mergeEditPair(out, le, re, 'artiUserId', 'artiUserIdAt');
+    _mergeEditPair(out, le, re, 'artiUserEn', 'artiUserEnAt');
+    _mergeEditPair(out, le, re, 'explUser', 'explUserAt');
+    if (Object.keys(out).length > 0) merged[wid] = out;
+  });
+  return { edits: merged };
+}
+
+function mergeProgressModuleData(localMod, remoteMod) {
+  const lMod = (localMod && typeof localMod === 'object') ? localMod : {};
+  const rMod = (remoteMod && typeof remoteMod === 'object') ? remoteMod : {};
+  const lWp = (lMod.wordProgress && typeof lMod.wordProgress === 'object') ? lMod.wordProgress : {};
+  const rWp = (rMod.wordProgress && typeof rMod.wordProgress === 'object') ? rMod.wordProgress : {};
+  const mergedWp = {};
+  const allWids = new Set([...Object.keys(lWp), ...Object.keys(rWp)]);
+  allWids.forEach(wid => {
+    const le = lWp[wid];
+    const re = rWp[wid];
+    if (le && !re) { mergedWp[wid] = _deepCloneVal(le); return; }
+    if (!le && re) { mergedWp[wid] = _deepCloneVal(re); return; }
+    if (!le && !re) return;
+    const lSeen = Number(le.lastSeenAt) || 0;
+    const rSeen = Number(re.lastSeenAt) || 0;
+    const lTot = (Number(le.correct) || 0) + (Number(le.wrong) || 0);
+    const rTot = (Number(re.correct) || 0) + (Number(re.wrong) || 0);
+    const base = (rSeen > lSeen || (rSeen === lSeen && rTot >= lTot)) ? _deepCloneVal(re) : _deepCloneVal(le);
+    const dates = Array.from(new Set([
+      ...(Array.isArray(le.studyDates) ? le.studyDates : []),
+      ...(Array.isArray(re.studyDates) ? re.studyDates : [])
+    ]));
+    if (dates.length) base.studyDates = dates;
+    // Also reconcile any legacy inline edit fields by timestamp
+    _mergeEditPair(base, le, re, 'artiUserId', 'artiUserIdAt');
+    _mergeEditPair(base, le, re, 'artiUserEn', 'artiUserEnAt');
+    _mergeEditPair(base, le, re, 'explUser', 'explUserAt');
+    mergedWp[wid] = base;
+  });
+
+  const lBm = (lMod.builtinMeta && typeof lMod.builtinMeta === 'object') ? lMod.builtinMeta : {};
+  const rBm = (rMod.builtinMeta && typeof rMod.builtinMeta === 'object') ? rMod.builtinMeta : {};
+  const mergedBm = {};
+  const allMeta = new Set([...Object.keys(lBm), ...Object.keys(rBm)]);
+  allMeta.forEach(name => {
+    const lm = lBm[name];
+    const rm = rBm[name];
+    if (lm && !rm) { mergedBm[name] = _deepCloneVal(lm); return; }
+    if (!lm && rm) { mergedBm[name] = _deepCloneVal(rm); return; }
+    if (!lm && !rm) return;
+    const out = Object.assign({}, _deepCloneVal(lm), _deepCloneVal(rm));
+    if (typeof lm.xp === 'number' || typeof rm.xp === 'number') out.xp = Math.max(Number(lm.xp) || 0, Number(rm.xp) || 0);
+    if (Array.isArray(lm.customGroups) || Array.isArray(rm.customGroups)) {
+      const byName = new Map();
+      [...(Array.isArray(lm.customGroups) ? lm.customGroups : []), ...(Array.isArray(rm.customGroups) ? rm.customGroups : [])].forEach(g => {
+        if (g && g.name) byName.set(g.name, _deepCloneVal(g));
+      });
+      out.customGroups = Array.from(byName.values());
+    }
+    mergedBm[name] = out;
+  });
+
+  return {
+    level: lMod.level || rMod.level || 'other',
+    wordProgress: mergedWp,
+    builtinMeta: mergedBm
+  };
+}
+
 function classifySlotThreeWay(slotId, localSlot, remoteSlot, localModules) {
   if (!localSlot && !remoteSlot) return { action: 'empty', slotId };
   if (localSlot && !remoteSlot) return { action: 'upload', slotId };
@@ -809,16 +947,19 @@ function classifySlotThreeWay(slotId, localSlot, remoteSlot, localModules) {
       else if (lH === bH && rH !== bH) remoteOnly.push(k);
       else bothChanged.push(k);
     });
-    if (bothChanged.length === 0 && localOnly.length > 0 && remoteOnly.length === 0) {
+    const isAutoMergeKey = k => k === 'vocab_edits' || (k.indexOf('progress_') === 0 && k !== 'progress_custom');
+    const autoMergeKeys = bothChanged.filter(isAutoMergeKey);
+    const hardConflicts = bothChanged.filter(k => !isAutoMergeKey(k));
+    if (hardConflicts.length === 0 && autoMergeKeys.length === 0 && localOnly.length > 0 && remoteOnly.length === 0) {
       return { action: 'upload', slotId, localOnly };
     }
-    if (bothChanged.length === 0 && localOnly.length === 0 && remoteOnly.length > 0) {
+    if (hardConflicts.length === 0 && autoMergeKeys.length === 0 && localOnly.length === 0 && remoteOnly.length > 0) {
       return { action: 'download', slotId, remoteOnly };
     }
-    if (bothChanged.length === 0 && localOnly.length > 0 && remoteOnly.length > 0) {
-      return { action: 'merge', slotId, localOnly, remoteOnly };
+    if (hardConflicts.length === 0 && (autoMergeKeys.length > 0 || (localOnly.length > 0 && remoteOnly.length > 0))) {
+      return { action: 'merge', slotId, localOnly, remoteOnly, autoMergeKeys };
     }
-    return { action: 'conflict', slotId, conflictKeys: bothChanged, localOnly, remoteOnly };
+    return { action: 'conflict', slotId, conflictKeys: hardConflicts, localOnly, remoteOnly, autoMergeKeys };
   }
 
   // No shared base snapshot yet (e.g. brand-new device or offline .ktb import)
@@ -1205,13 +1346,57 @@ async function _driveMergeSlotModular(token, rootFolderId, slotId, localSlot, lo
     downloadedBytes += encoded.length;
   });
 
-  // Carry forward remote entries, then apply local-only uploads/deletes
+  // Carry forward remote entries, then apply local-only uploads/deletes AND per-word auto-merges
   const outModules = {};
   Object.keys(rModules).forEach(k => { outModules[k] = Object.assign({}, rModules[k]); });
 
   let uploadedModules = 0;
   let uploadedBytes = 0;
   const localOnly = plan.localOnly || [];
+  const autoMergeKeys = plan.autoMergeKeys || [];
+
+  // Per-word timestamp auto-merge for vocab_edits & progress_N5..N1
+  await _runWithConcurrency(autoMergeKeys, 3, async key => {
+    const lMod = localModules[key] ? localModules[key].data : null;
+    const rMeta = rModules[key];
+    let rMod = null;
+    let fId = (rMeta && rMeta.driveFileId) || '';
+    if (!fId && slotFolderId) {
+      const found = await _driveFindFile(token, slotFolderId, (rMeta && rMeta.fileName) || `${key}.ktb`);
+      if (found) fId = found.id;
+    }
+    if (fId) {
+      const encodedR = await _driveDownloadFile(token, fId);
+      const decodedR = (typeof _decodeDataCompressed === 'function')
+        ? await _decodeDataCompressed(encodedR.trim())
+        : _decodeData(encodedR.trim());
+      if (decodedR && typeof decodedR === 'object') {
+        rMod = decodedR;
+        downloadedModules++;
+        downloadedBytes += encodedR.length;
+      }
+    }
+    const mergedMod = key === 'vocab_edits'
+      ? mergeVocabEditsModuleData(lMod, rMod)
+      : mergeProgressModuleData(lMod, rMod);
+    mergedDataMap[key] = mergedMod;
+    const mergedEntry = _makeModuleEntry(key, mergedMod);
+    const encoded = (typeof _encodeDataCompressed === 'function')
+      ? await _encodeDataCompressed(mergedEntry.data)
+      : _encodeData(mergedEntry.data);
+    if (!encoded) throw new Error(`Failed to encode merged module ${key}.`);
+    const up = await _driveUploadFile(token, slotFolderId, mergedEntry.fileName, encoded, 'application/octet-stream', fId || '');
+    outModules[key] = {
+      fileName: mergedEntry.fileName,
+      driveFileId: up.id,
+      hash: mergedEntry.hash,
+      size: encoded.length,
+      updatedAt: syncTs
+    };
+    uploadedModules++;
+    uploadedBytes += encoded.length;
+  });
+
   await _runWithConcurrency(localOnly, 3, async key => {
     const mod = localModules[key];
     const rMod = rModules[key];

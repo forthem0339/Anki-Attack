@@ -360,18 +360,38 @@ function _stBuffsTab(L,open,cell,ins,hl){
 }
 
 
-/* angka menghitung naik saat muncul (data-n); hormati prefers-reduced-motion */
+/* angka menghitung naik saat muncul (data-n); satu rAF loop terbatch agar mulus 90 FPS */
 function _stCountUp(){
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const jobs=[];
   document.querySelectorAll('.st-root [data-n]').forEach(el=>{
     const n=parseFloat(el.getAttribute('data-n')); if(!isFinite(n)||n<=0) return;
-    const suf=el.getAttribute('data-suf')||'', final=el.innerHTML, t0=performance.now(), D=650;
-    const step=now=>{
-      const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,3);
-      if(p<1){ el.innerHTML=fmtNum(Math.round(n*e))+suf; requestAnimationFrame(step); } else el.innerHTML=final;
-    };
-    el.innerHTML=fmtNum(0)+suf; requestAnimationFrame(step);
+    const suf=el.getAttribute('data-suf')||'', final=el.innerHTML;
+    const plain=final.indexOf('<')<0;
+    if(plain) el.textContent=fmtNum(0)+suf; else el.innerHTML=fmtNum(0)+suf;
+    jobs.push({el,n,suf,final,plain,done:false});
   });
+  if(!jobs.length) return;
+  const t0=performance.now(), D=420;
+  const tick=now=>{
+    const p=Math.min(1,(now-t0)/D), e=1-Math.pow(1-p,3);
+    let alive=0;
+    for(let i=0;i<jobs.length;i++){
+      const j=jobs[i];
+      if(j.done) continue;
+      if(!j.el.isConnected){ j.done=true; continue; }
+      if(p<1){
+        const txt=fmtNum(Math.round(j.n*e))+j.suf;
+        if(j.plain) j.el.textContent=txt; else j.el.innerHTML=txt;
+        alive++;
+      } else {
+        if(j.plain) j.el.textContent=j.final; else j.el.innerHTML=j.final;
+        j.done=true;
+      }
+    }
+    if(alive) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // Helper: get current XP bar percentage for global stats

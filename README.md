@@ -16,8 +16,8 @@
   <img src="https://img.shields.io/badge/PLAY_WEB_NOW-Direct_Play-14A8D8?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Play Web Now" />
 </a>
 &nbsp;
-<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.1/Anki-Attack-v1.1.1.apk">
-  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.1.1_(9.0_MB)-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.1.1" />
+<a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.2/Anki-Attack-v1.1.2.apk">
+  <img src="https://img.shields.io/badge/DOWNLOAD_APK-v1.1.2_(9.0_MB)-1F7A45?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Android APK v1.1.2" />
 </a>
 &nbsp;
 <a href="https://github.com/forthem0339/Anki-Attack/releases">
@@ -27,7 +27,7 @@
 <br /><br />
 
 <!-- Metadata Badges -->
-<img src="https://img.shields.io/badge/Version-1.1.1-121416?style=flat-square" alt="Version 1.1.1" />
+<img src="https://img.shields.io/badge/Version-1.1.2-121416?style=flat-square" alt="Version 1.1.2" />
 <img src="https://img.shields.io/badge/JLPT_Vocab-9%2C021_Unique_(N5–N1)-095F7D?style=flat-square" alt="JLPT Vocabulary" />
 <img src="https://img.shields.io/badge/Gacha-100_Heroes_%2B_20_UNIQUE-E0245E?style=flat-square" alt="100 Gacha Heroes + 20 UNIQUE" />
 <img src="https://img.shields.io/badge/Platforms-Web_%26_Android-14A8D8?style=flat-square" alt="Web and Android" />
@@ -36,21 +36,20 @@
 
 <br />
 
-**[What's New](#-apa-yang-baru-di-v111--whats-new-in-v111)** · **[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)** · **[Privacy](https://forthem0339.github.io/Anki-Attack/privacy.html)** · **[Terms](https://forthem0339.github.io/Anki-Attack/terms.html)**
+**[What's New](#-apa-yang-baru-di-v112--whats-new-in-v112)** · **[Screenshots](#-screenshots)** · **[Tentang / About](#-tentang-game--about-the-game)** · **[Kosakata / Vocab](#-kosakata-bawaan--built-in-vocabulary)** · **[Fitur / Features](#-fitur-utama--key-features)** · **[Cara Main / Install](#-cara-main--instalasi--how-to-play--install)** · **[Build & Dev](#-pengembangan--build--development--build)** · **[Privacy](https://forthem0339.github.io/Anki-Attack/privacy.html)** · **[Terms](https://forthem0339.github.io/Anki-Attack/terms.html)**
 
 </div>
 
 ---
 
-## 🆕 Apa yang Baru di v1.1.1 / What's New in v1.1.1
+## 🆕 Apa yang Baru di v1.1.2 / What's New in v1.1.2
 
 | 🇮🇩 Bahasa Indonesia | 🇬🇧 English |
 | :--- | :--- |
-| **Gacha Overhaul 100 Karakter + 20 `UNIQUE`** — Seluruh karakter dirombak menjadi **80 RPG fantasy heroes** (`Common`–`Legendary`) + **20 karakter `UNIQUE`** yang bisa didapat di semua gerbang, lengkap dengan nama, job, dan region (tanpa kode internal). | **100-Character Gacha Overhaul + 20 `UNIQUE`** — Complete roster revamp featuring **80 RPG fantasy heroes** (`Common`–`Legendary`) + **20 `UNIQUE` heroes** available across every gate, each with custom name, job, and region (zero internal codes). |
-| **Unique Resonance Points & 3-Slot Passive Skills** — Setiap `1.000 PT` menaikkan rate `UNIQUE` sebesar **`+2%`** (reset saat dapat `UNIQUE`, dijamin **BARU tanpa duplikat**). Setiap karakter memiliki skill pasif unik (18 arketipe) dengan **3 Slot Pasif** (Slot 1 gratis, Slot 2 `15.000`, Slot 3 `45.000`). | **Unique Resonance Points & 3-Slot Passive Skills** — Every `1,000 PT` boosts `UNIQUE` drop rate by **`+2%`** (resets on `UNIQUE` hit, guaranteed **NEW with no duplicates**). Every hero carries a unique passive skill (18 archetypes) across **3 Passive Slots** (Slot 1 free, Slot 2 `15,000`, Slot 3 `45,000`). |
-| **Senjata `UNIQUE` Baru: Akashic Mirror (Senjata ke-26)** — 4 segel elemen Kotodama, resonansi Trinity/Monolith, parry Karma Reversal Aegis, amplifikasi seluruh pasif gacha aktif `+25%` (`+40%` Evolved), dan animasi Yata-mirror kustom. | **New `UNIQUE` Weapon: Akashic Mirror (26th Weapon)** — 4-element Kotodama seals, Trinity/Monolith resonances, Karma Reversal Aegis parry, `+25%` (`+40%` Evolved) active passive amplification, and custom Yata-mirror VFX. |
-| **Animasi Character Summon Baru** — Stage kompak ~1:1 di tengah layar dengan backdrop frosted-blur transparan, pedestal karakter tanpa kotak gelap, efek suara WebAudio bertingkat, dan dock aksi stabil (`SUMMON` → `SKIP` → `×1` / `×5` / `DONE`). | **Cinematic Character Summon Stage** — Compact ~1:1 centered stage over a frosted-blur transparent backdrop, box-free glowing character pedestals, tiered WebAudio SFX, and a non-shifting glass action dock. |
-| **Google Drive 3-Slot Sync Hemat Kuota & Layout HP 30/20/50** — Sinkronisasi modular v2 dengan kompresi **UTF-8 `KTB2` + gzip `KTBZ`** (`~570 KB` → `< 10 KB`), silent re-auth, 3-way auto-merge & dialog konflik, terjemahan **EN/ID N5–N1** terpisah dari bahasa UI, serta layout kuis HP `30/20/50` bold JP. | **Compact Google Drive 3-Slot Sync & Mobile 30/20/50 Layout** — Modular v2 cloud sync with **UTF-8 `KTB2` + gzip `KTBZ`** compression (`~570 KB` → `< 10 KB`), silent re-auth, 3-way auto-merge & conflict dialog, independent **EN/ID N5–N1** vocab language setting, and refined `30/20/50` mobile quiz layout. |
+| **Support 90 FPS & Transisi Menu Instan** — Refresh rate native Android **90Hz**, eliminasi freeze saat menekan tombol menu (`AudioContext` deferred + transisi morph Frame-0 `500ms`), lazy drawer `kotoba-list`, ganti tab `shop` in-place, serta optimasi GPU/CPU mobile. | **90 FPS Support & Instant Menu Transitions** — Native Android **90Hz** display refresh mode, cold menu-button freeze removed (deferred `AudioContext` + Frame-0 `500ms` morph transitions), lazy `kotoba-list` drawer, in-place `shop` tab swap, and mobile GPU/CPU optimizations. |
+| **Edit Arti Kosakata Utama (ID & EN) + Sync Terbaru** — Edit arti **ID** & **EN** kosakata bawaan N5–N1 dari Vocab Database maupun langsung di dalam game (`?`), tersinkron via modul kecil `vocab_edits.ktb` dengan **auto-merge timestamp terbaru** antar perangkat tanpa konflik. | **Built-in Main Kotoba Editing (ID & EN) + Latest-Wins Sync** — Edit **ID** & **EN** meanings for built-in N5–N1 words from Vocab Database or in-game (`?`), synced via a compact `vocab_edits.ktb` module with **per-field latest-timestamp auto-merge** across devices. |
+| **Group Select Bersih & Hold Popup Daftar Kosakata** — Teks bergerak (marquee) di tampilan `TILES` dihapus; tekan-tahan blok grup di HP & web kini stabil menampilkan popup daftar kosakata lengkap dengan skor `Core Score` asli, indikator bintang mark `★`, dan progress bar hold. | **Clean Group Select Tiles & Hardened Hold Popup** — Removed scrolling marquee text from `TILES` view; long-pressing any group block on mobile or web reliably opens its vocabulary list popup with accurate `Core Score`, `★` mark indicator, and cyan hold-charge bar. |
+| **Gacha Roster Character Showcase & Sprite Native** — Tab **Roster / Koleksi** dirombak menjadi **stage showcase karakter beranimasi** di tengah dengan filter tier saja (`T1`–`T4` + `UNIQUE`), tombol pasang pasif langsung, strip kartu bergulir horizontal, dan seluruh **100 sprite asli native** tajam tanpa halo putih (`0.89 MB`). | **Gacha Roster Character Showcase & Native Sprites** — **Roster** tab redesigned into a centered **animated character showcase** with tier-only filters (`T1`–`T4` + `UNIQUE`), quick passive equip, horizontally scrollable strip, and all **100 crisp native sprites** (`0.89 MB`, zero white halos). |
 
 ---
 
@@ -62,7 +61,7 @@
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/01-main-menu.png" alt="Main Menu" width="240" /><br />
-      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, Account Management &amp; V3.9</sub>
+      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, Account Management &amp; V4.0</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/02-jlpt-profiles.png" alt="JLPT Profiles" width="240" /><br />
@@ -188,13 +187,13 @@ Seluruh daftar kata sudah tertanam di dalam aplikasi dan terdeduplikasi otomatis
 4. *Desktop tip:* gunakan tombol angka `1–9` atau `A–F` di keyboard untuk menjawab pilihan ganda lebih cepat.
 
 ### 📱 Direct Download (Android APK)
-1. Klik tombol **[DOWNLOAD APK v1.1.1](https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.1/Anki-Attack-v1.1.1.apk)** (`9.01 MB`).
-2. Buka file `Anki-Attack-v1.1.1.apk` di HP/tablet Android.
+1. Klik tombol **[DOWNLOAD APK v1.1.2](https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.2/Anki-Attack-v1.1.2.apk)** (`8.99 MB`).
+2. Buka file `Anki-Attack-v1.1.2.apk` di HP/tablet Android.
 3. Izinkan **Install from Unknown Sources / Instal dari sumber tidak dikenal** jika diminta oleh Android.
 4. Buka **Anki Attack** dan mainkan secara **offline** (mode potret otomatis untuk HP, lanskap 4:3 untuk tablet).
 
-> **Catatan / Note:** APK `v1.1.1` ini adalah build terbaru (`debug` signed, `versionCode 10101`, `SHA-256: 5787c58d950a26a8fac4e0f15fe6c23d6484acfd67140f7fa8a39dfa5ea772e9`) yang sudah sinkron dengan seluruh kode sumber dan aset terbaru. Jika sebelumnya kamu menginstal versi dengan `applicationId` berbeda (`com.game.kotoba`), silakan ekspor backup `.ktb` terlebih dahulu sebelum memasang `com.ankiattack.app`.
-> *This `v1.1.1` APK is the latest debug-signed build synced with the current codebase. If upgrading from an older package ID (`com.game.kotoba`), export a `.ktb` backup before installing `com.ankiattack.app`.*
+> **Catatan / Note:** APK `v1.1.2` ini adalah build terbaru (`debug` signed, `versionCode 10102`, `SHA-256: cfbc83d7b9ea354df6607c12ece2c15ad196a14b94dcbff6590c09799df28033`) yang sudah sinkron dengan seluruh kode sumber dan aset terbaru. Jika sebelumnya kamu menginstal versi dengan `applicationId` berbeda (`com.game.kotoba`), silakan ekspor backup `.ktb` terlebih dahulu sebelum memasang `com.ankiattack.app`.
+> *This `v1.1.2` APK is the latest debug-signed build synced with the current codebase. If upgrading from an older package ID (`com.game.kotoba`), export a `.ktb` backup before installing `com.ankiattack.app`.*
 
 ---
 
@@ -225,6 +224,6 @@ npm run vocab
 <div align="center">
 
 <sub>Built with Vanilla HTML/CSS/JS &amp; Capacitor · Hosted on GitHub Pages &amp; GitHub Releases</sub><br />
-<sub><a href="https://forthem0339.github.io/Anki-Attack/">Play Web</a> · <a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.1/Anki-Attack-v1.1.1.apk">Download APK v1.1.1</a> · <a href="https://github.com/forthem0339">forthem0339</a></sub>
+<sub><a href="https://forthem0339.github.io/Anki-Attack/">Play Web</a> · <a href="https://github.com/forthem0339/Anki-Attack/releases/download/v1.1.2/Anki-Attack-v1.1.2.apk">Download APK v1.1.2</a> · <a href="https://github.com/forthem0339">forthem0339</a></sub>
 
 </div>

@@ -794,8 +794,18 @@ function _gcRollOne(pack, ptsPerNonUnique){
 /* ── UI State ── */
 window._gcTab='summon';
 window._gcPackIdx=0;
-window._gcFilter='all';
+window._gcFilter='1';
+window._gcRosterId=null;
 window._gcSlideDir='';
+
+function _gcNormalizeRosterTier(flt){
+  let s=String(flt==null?'1':flt);
+  return ['1','2','3','4','u'].includes(s)?s:'1';
+}
+function _gcRosterTierChars(flt){
+  let t=flt==='u'?5:Number(flt);
+  return GACHA_CHARACTERS.filter(c=>c.tier===t).map(c=>GACHA_ITEM_MAP[c.id]||c);
+}
 
 function setGachaTab(tab){
   window._gcTab=(['summon','passive','showroom','history'].includes(tab))?tab:'summon';
@@ -814,16 +824,23 @@ function setGachaPackIdx(idx){
   if(typeof renderShop==='function') renderShop('gacha');
 }
 function setGachaFilter(flt){
-  window._gcFilter=flt||'all';
+  window._gcFilter=_gcNormalizeRosterTier(flt);
+  window._gcRosterId=null;
   if(typeof renderShop==='function') renderShop('gacha');
 }
 
 /* ── Art & Gate Renderers (No Card Packs, No Codes!) ── */
+function _gcSpriteUrl(url){
+  if(!url) return '';
+  if(url.indexOf('assets/shop/gacha/')===0&&url.indexOf('?v=')<0) return url+'?v=3';
+  return url;
+}
 function _gcItemArtHtml(item, extraCls){
   let tm=GACHA_TIER_META[item.tier]||GACHA_TIER_META[1];
   let fallback=item.kind==='weapon'?'🪞':item.kind==='effect'?'✦':item.kind==='sfx'?'♪':'★';
-  let imgHtml=item.img
-    ?`<img class="gc-img" src="${item.img}" alt="${ipEsc(item.name)}" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="gc-art-fb" style="display:none;color:${tm.col}">${fallback}</span>`
+  let src=_gcSpriteUrl(item.img);
+  let imgHtml=src
+    ?`<img class="gc-img" src="${src}" alt="${ipEsc(item.name)}" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="gc-art-fb" style="display:none;color:${tm.col}">${fallback}</span>`
     :`<span class="gc-art-fb" style="color:${tm.col}">${fallback}</span>`;
   return `<div class="gc-art ${extraCls||''}">${imgHtml}</div>`;
 }
@@ -831,6 +848,7 @@ function _gcItemArtHtml(item, extraCls){
 function _gcSummonGateHtml(pack){
   let acc=pack.accent||'#4f8a52', acc2=pack.accent2||acc;
   let glyph=pack.id==='pack_1'?'門':pack.id==='pack_2'?'剣':pack.id==='pack_3'?'陣':'覇';
+  let sil=_gcSpriteUrl(pack.silhouetteImg);
   return `<div class="gc-gate" style="--pk:${acc};--pk2:${acc2};">
     <div class="gc-gate-beam"></div>
     <div class="gc-gate-ring r1"></div>
@@ -838,7 +856,7 @@ function _gcSummonGateHtml(pack){
     <div class="gc-gate-ring r3"></div>
     <div class="gc-gate-core">
       <span class="gc-gate-glyph">${glyph}</span>
-      ${pack.silhouetteImg?`<img class="gc-gate-sil" src="${pack.silhouetteImg}" alt="" decoding="async">`:''}
+      ${sil?`<img class="gc-gate-sil" src="${sil}" alt="" decoding="async">`:''}
     </div>
     <div class="gc-gate-floor"></div>
     <span class="gc-gate-anomaly">✦ ${getEffectiveUniqueRate()}% UNIQUE</span>
@@ -899,6 +917,225 @@ function _gcPassiveSlotsBarHtml(coins, compact){
   </div>`;
 }
 
+/* ── Roster Showcase Stage Builder ── */
+function _gcRosterStageHtml(it, idx, total, dirCls){
+  let own=_gcIsOwned(it);
+  let cnt=shopData.gachaOwned[it.id]||0;
+  let tm=GACHA_TIER_META[it.tier]||GACHA_TIER_META[1];
+  let slotIdx=getGachaPassiveSlotIdx(it.id);
+  let tierLbl=tm.short==='U'?'✦ UNIQUE':(tm.short+' · '+tm.en);
+  let statusTxt=slotIdx>=0
+    ?`ACTIVE · S${slotIdx+1}`
+    :(own?`OWNED ×${Math.max(1,cnt)}`:L3('LOCKED','未所持','TERKUNCI'));
+  let glyph=it.tier===5?'異':it.tier===4?'王':it.tier===3?'陣':it.tier===2?'霊':'兵';
+  let heroSrc=_gcSpriteUrl(it.img);
+  let heroImg=heroSrc
+    ?`<img class="gc-img" src="${heroSrc}" alt="${ipEsc(own?it.name:'Locked character')}" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="gc-art-fb" style="display:none;color:${tm.col}">★</span>`
+    :`<span class="gc-art-fb" style="color:${tm.col}">★</span>`;
+  let passiveHtml=it.passive
+    ?`<div class="gc-sc-pass${slotIdx>=0?' active':''}">
+        <b>✦ ${ipEsc(it.passive.name)}</b>
+        <span>${ipEsc(_gcPassiveDesc(it.passive))}</span>
+      </div>`
+    :'';
+  let actHtml=own
+    ?`<button type="button" class="gc-sc-act${slotIdx>=0?' on':''}" data-gc-eq="${it.id}">${slotIdx>=0?L3('UNEQUIP · S'+(slotIdx+1),'解除 · S'+(slotIdx+1),'LEPAS · S'+(slotIdx+1)):L3('EQUIP PASSIVE','パッシブ装備','PASANG PASIF')}</button>`
+    :`<button type="button" class="gc-sc-act go-sum" data-action="setGachaTab:summon">${L3('SUMMON','召喚へ','SUMMON')}</button>`;
+  return `<div id="gc-sc-stage" class="gc-sc-stage tier-${it.tier}${own?' own':' lock'}${dirCls?' '+dirCls:''}" style="--tc:${tm.col};--tg:${tm.glow};" data-char-id="${it.id}">
+    <div class="gc-sc-flash"></div>
+    <div class="gc-sc-hud">
+      <div class="gc-sc-hl">
+        <span class="gc-sc-tier">${tierLbl}</span>
+        <span class="gc-sc-idx">${String(idx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}</span>
+      </div>
+      <span class="gc-sc-st${slotIdx>=0?' eq':(own?' own':'')}">${statusTxt}</span>
+    </div>
+    <div class="gc-sc-arena">
+      <button type="button" class="gc-sc-nav prev" data-gc-shift="-1" aria-label="Previous character">◄</button>
+      <div class="gc-sc-visual">
+        <div class="gc-sc-beam"></div>
+        <div class="gc-sc-halo" aria-hidden="true">
+          <span class="gc-sc-ring r1"></span>
+          <span class="gc-sc-ring r2"></span>
+          <span class="gc-sc-ring r3"></span>
+          <span class="gc-sc-emblem">${glyph}</span>
+        </div>
+        <div class="gc-sc-floor"></div>
+        <button type="button" class="gc-sc-hero" data-action="openGachaItemModal:${it.id}" aria-label="${ipEsc(own?it.name:'Character details')}">
+          <div class="gc-art showcase">${heroImg}</div>
+        </button>
+      </div>
+      <button type="button" class="gc-sc-nav next" data-gc-shift="1" aria-label="Next character">►</button>
+    </div>
+    <div class="gc-sc-info">
+      <div class="gc-sc-id">
+        <h3>${own?ipEsc(it.name):'???'}</h3>
+        <span>${own?(ipEsc(it.job||'')+(it.region?' · '+ipEsc(it.region):'')):(ipEsc(it.region||'')+' · '+L3('UNCOLLECTED','未獲得','BELUM DIMILIKI'))}</span>
+      </div>
+      <div class="gc-sc-pass-row">
+        ${passiveHtml}
+        ${actHtml}
+      </div>
+    </div>
+  </div>`;
+}
+
+function selectGachaRoster(charId, dir){
+  let flt=_gcNormalizeRosterTier(window._gcFilter);
+  let list=_gcRosterTierChars(flt);
+  if(!list.length) return;
+  let prevIdx=list.findIndex(c=>c.id===window._gcRosterId);
+  let nextIdx=list.findIndex(c=>c.id===charId);
+  if(nextIdx<0) return;
+  let nextItem=list[nextIdx];
+  let d=dir;
+  if(d==null) d=(prevIdx>=0&&nextIdx!==prevIdx)?(nextIdx>prevIdx?1:-1):0;
+  let dirCls=d<0?'enter-l':(d>0?'enter-r':'enter-c');
+  window._gcRosterId=nextItem.id;
+  let host=document.getElementById('gc-sc-host');
+  if(host){
+    host.innerHTML=_gcRosterStageHtml(nextItem, nextIdx, list.length, dirCls);
+  }
+  let rail=document.getElementById('gc-sc-rail');
+  if(rail){
+    let activeCard=null;
+    rail.querySelectorAll('.gc-sc-card').forEach(card=>{
+      let on=card.getAttribute('data-gc-pick-id')===nextItem.id;
+      card.classList.toggle('active',on);
+      card.setAttribute('aria-selected',on?'true':'false');
+      if(on) activeCard=card;
+    });
+    if(activeCard){
+      let targetLeft=activeCard.offsetLeft-(rail.clientWidth-activeCard.offsetWidth)/2;
+      rail.scrollTo({left:Math.max(0,targetLeft),behavior:'smooth'});
+    }
+  }
+  if(typeof _SFX!=='undefined'&&_SFX.click) _SFX.click();
+}
+
+function _wireGachaRoster(){
+  if(typeof window._gcRosterKeyCleanup==='function'){
+    window._gcRosterKeyCleanup();
+    window._gcRosterKeyCleanup=null;
+  }
+  let root=document.getElementById('gc-roster-root');
+  if(!root) return;
+  let rail=document.getElementById('gc-sc-rail');
+  let host=document.getElementById('gc-sc-host');
+  if(rail){
+    let activeCard=rail.querySelector('.gc-sc-card.active');
+    if(activeCard){
+      let left=activeCard.offsetLeft-(rail.clientWidth-activeCard.offsetWidth)/2;
+      rail.scrollLeft=Math.max(0,left);
+    }
+  }
+
+  let dragSuppressUntil=0;
+  root.addEventListener('click',function(e){
+    let eqBtn=e.target.closest('[data-gc-eq]');
+    if(eqBtn){
+      e.stopPropagation();
+      quickEquipGachaPassive(eqBtn.getAttribute('data-gc-eq'));
+      return;
+    }
+    let shiftBtn=e.target.closest('[data-gc-shift]');
+    if(shiftBtn){
+      e.stopPropagation();
+      let list=_gcRosterTierChars(_gcNormalizeRosterTier(window._gcFilter));
+      if(!list.length) return;
+      let delta=parseInt(shiftBtn.getAttribute('data-gc-shift'),10)||1;
+      let curIdx=Math.max(0,list.findIndex(c=>c.id===window._gcRosterId));
+      let nextIdx=(curIdx+delta+list.length)%list.length;
+      selectGachaRoster(list[nextIdx].id, delta);
+      return;
+    }
+    let card=e.target.closest('[data-gc-pick-id]');
+    if(card){
+      if(Date.now()<dragSuppressUntil){ e.preventDefault(); e.stopPropagation(); return; }
+      e.stopPropagation();
+      let id=card.getAttribute('data-gc-pick-id');
+      if(id&&id!==window._gcRosterId) selectGachaRoster(id);
+    }
+  });
+
+  if(rail){
+    let dragging=false, dragged=false, startX=0, startScroll=0, pid=null;
+    rail.addEventListener('pointerdown',function(e){
+      if(e.pointerType!=='mouse'||e.button!==0) return;
+      dragging=true; dragged=false; pid=e.pointerId;
+      startX=e.clientX; startScroll=rail.scrollLeft;
+    });
+    rail.addEventListener('pointermove',function(e){
+      if(!dragging||e.pointerId!==pid) return;
+      let dx=e.clientX-startX;
+      if(!dragged&&Math.abs(dx)>6){
+        dragged=true;
+        rail.classList.add('dragging');
+      }
+      if(dragged){
+        rail.scrollLeft=startScroll-dx;
+      }
+    });
+    const endDrag=()=>{
+      if(!dragging) return;
+      dragging=false; pid=null;
+      rail.classList.remove('dragging');
+      if(dragged) dragSuppressUntil=Date.now()+140;
+      dragged=false;
+    };
+    rail.addEventListener('pointerup',endDrag);
+    rail.addEventListener('pointercancel',endDrag);
+    rail.addEventListener('pointerleave',endDrag);
+    rail.addEventListener('wheel',function(e){
+      if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&rail.scrollWidth>rail.clientWidth){
+        e.preventDefault();
+        rail.scrollLeft+=e.deltaY;
+      }
+    },{passive:false});
+  }
+
+  if(host){
+    let sx=0, sy=0, tracking=false;
+    host.addEventListener('pointerdown',function(e){
+      if(e.isPrimary===false) return;
+      if(e.target.closest('button')) return;
+      tracking=true; sx=e.clientX; sy=e.clientY;
+    },{passive:true});
+    host.addEventListener('pointerup',function(e){
+      if(!tracking) return;
+      tracking=false;
+      let dx=e.clientX-sx, dy=e.clientY-sy;
+      if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){
+        let list=_gcRosterTierChars(_gcNormalizeRosterTier(window._gcFilter));
+        if(!list.length) return;
+        let delta=dx<0?1:-1;
+        let curIdx=Math.max(0,list.findIndex(c=>c.id===window._gcRosterId));
+        let nextIdx=(curIdx+delta+list.length)%list.length;
+        selectGachaRoster(list[nextIdx].id, delta);
+      }
+    },{passive:true});
+    host.addEventListener('pointercancel',function(){ tracking=false; },{passive:true});
+  }
+
+  const onKey=function(e){
+    if(!document.getElementById('gc-roster-root')){
+      if(typeof window._gcRosterKeyCleanup==='function'){ window._gcRosterKeyCleanup(); window._gcRosterKeyCleanup=null; }
+      return;
+    }
+    if(window._kotobaModalOpen) return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      let list=_gcRosterTierChars(_gcNormalizeRosterTier(window._gcFilter));
+      if(!list.length) return;
+      let delta=e.key==='ArrowRight'?1:-1;
+      let curIdx=Math.max(0,list.findIndex(c=>c.id===window._gcRosterId));
+      let nextIdx=(curIdx+delta+list.length)%list.length;
+      selectGachaRoster(list[nextIdx].id, delta);
+    }
+  };
+  document.addEventListener('keydown',onKey);
+  window._gcRosterKeyCleanup=function(){ document.removeEventListener('keydown',onKey); };
+}
+
 /* ── Main Gacha View Renderer ── */
 function spGachaHtml(coins,isJP){
   _gcEnsureState();
@@ -928,41 +1165,51 @@ function spGachaHtml(coins,isJP){
   }
 
   if(tab==='showroom'){
-    let flt=window._gcFilter||'all';
-    let filtItems=GACHA_ITEMS.filter(it=>{
-      if(flt==='all') return true;
-      if(flt==='owned') return _gcIsOwned(it);
-      if(flt==='weapon') return it.kind==='weapon';
-      if(flt==='u') return it.tier===5;
-      return String(it.tier)===String(flt);
-    });
-    let pills=[
-      ['all',L3('ALL','全','SEMUA')],
-      ['1','T1'], ['2','T2'], ['3','T3'], ['4','T4'],
-      ['u','UNIQUE'],
-      ['weapon',L3('RELICS','武器','SENJATA')],
-      ['owned',L3('OWNED','所持','MILIK')]
-    ].map(([k,lbl])=>`<button class="mm-pill${flt===k?' on':''}" data-action="setGachaFilter:${k}">${lbl}</button>`).join('');
+    let flt=_gcNormalizeRosterTier(window._gcFilter);
+    window._gcFilter=flt;
+    let list=_gcRosterTierChars(flt);
+    let curIdx=list.findIndex(c=>c.id===window._gcRosterId);
+    if(curIdx<0){
+      let firstOwned=list.findIndex(c=>_gcIsOwned(c));
+      curIdx=firstOwned>=0?firstOwned:0;
+    }
+    let cur=list[curIdx]||list[0];
+    window._gcRosterId=cur?cur.id:null;
+    let curTid=flt==='u'?5:Number(flt);
+    let curTm=GACHA_TIER_META[curTid]||GACHA_TIER_META[1];
+    let tierOwned=list.filter(c=>_gcIsOwned(c)).length;
 
-    let grid=filtItems.map(it=>{
+    let pills=[
+      ['1','T1',1], ['2','T2',2], ['3','T3',3], ['4','T4',4], ['u','UNIQUE',5]
+    ].map(([k,lbl,tid])=>{
+      let tm=GACHA_TIER_META[tid];
+      let tOwned=GACHA_CHARACTERS.filter(c=>c.tier===tid&&shopData.gachaOwned[c.id]>0).length;
+      return `<button type="button" class="mm-pill gc-tpill${flt===k?' on':''}${tid===5?' tier-u':''}" style="--tc:${tm.col};--tg:${tm.glow};" data-action="setGachaFilter:${k}"><span>${lbl}</span><em>${tOwned}/20</em></button>`;
+    }).join('');
+
+    let cards=list.map(it=>{
       let own=_gcIsOwned(it), tm=GACHA_TIER_META[it.tier]||GACHA_TIER_META[1];
       let cnt=shopData.gachaOwned[it.id]||0;
-      let isEq=it.kind==='char'&&getGachaPassiveSlotIdx(it.id)>=0;
-      return `<button type="button" class="gc-sitem${own?' own':' lock'}${it.tier===5?' tier-u':''}" style="--tc:${tm.col};--tg:${tm.glow};" data-action="openGachaItemModal:${it.id}">
-        <div class="gc-stop">
-          <span class="gc-stier"><i class="gc-tdot"></i>${tm.tag}</span>
-          ${isEq?'<span class="gc-sk eq">PASIF</span>':(own?`<span class="gc-sk">×${Math.max(1,cnt)}</span>`:'')}
-        </div>
-        ${_gcItemArtHtml(it)}
-        <span class="gc-sn">${own?ipEsc(it.name):'???'}</span>
-        <span class="gc-st">${own?ipEsc(it.job||''):ipEsc(it.region||'')}</span>
+      let eqSlot=getGachaPassiveSlotIdx(it.id);
+      let isEq=eqSlot>=0;
+      let isActive=cur&&it.id===cur.id;
+      let topTag=isEq
+        ?`<span class="gc-sc-eqdot">S${eqSlot+1}</span>`
+        :(own?`<span class="gc-sc-cnt">×${Math.max(1,cnt)}</span>`:`<span class="gc-sc-locki">LOCK</span>`);
+      return `<button type="button" role="option" aria-selected="${isActive?'true':'false'}" class="gc-sc-card${own?' own':' lock'}${isActive?' active':''}${it.tier===5?' tier-u':''}" style="--tc:${tm.col};--tg:${tm.glow};" data-gc-pick-id="${it.id}">
+        <span class="gc-sc-ctop">${topTag}</span>
+        ${_gcItemArtHtml(it,'rail')}
+        <span class="gc-sc-cname">${own?ipEsc(it.name):'???'}</span>
       </button>`;
     }).join('');
 
-    return nav+`<div class="gc-view-enter">
-      <div class="gc-flt mm-pills">${pills}</div>
-      <div class="gc-roster-sum">${L3('CHARACTERS','キャラ','KARAKTER')} <b>${ownedChars}/100</b> · UNIQUE <b>${uniqueChars}/20</b></div>
-      <div class="gc-grid">${grid}</div>
+    return nav+`<div class="gc-view-enter gc-roster-root" id="gc-roster-root">
+      <div class="gc-flt gc-flt-tiers mm-pills">${pills}</div>
+      <div class="gc-roster-sum"><span>${curTm.en} <b>${tierOwned}/${list.length}</b></span><span>${L3('TOTAL','合計','TOTAL')} <b>${ownedChars}/100</b> · UNIQUE <b>${uniqueChars}/20</b></span></div>
+      <div id="gc-sc-host">${cur?_gcRosterStageHtml(cur,curIdx,list.length,''):''}</div>
+      <div class="gc-sc-rail-wrap">
+        <div class="gc-sc-rail" id="gc-sc-rail" role="listbox" aria-label="${L3('Character roster strip','キャラクター一覧','Daftar karakter')}">${cards}</div>
+      </div>
     </div>`;
   }
 
@@ -1387,7 +1634,7 @@ function openGachaPull(packId,count){
 /* Safe wrapper so shop.js / boot calls stay seamless */
 function _gcPreloadTopSprites(){
   try{
-    GACHA_PACKS.forEach(p=>{ if(p.silhouetteImg){ let im=new Image(); im.src=p.silhouetteImg; } });
+    GACHA_PACKS.forEach(p=>{ if(p.silhouetteImg){ let im=new Image(); im.src=_gcSpriteUrl(p.silhouetteImg); } });
   }catch(e){}
 }
 

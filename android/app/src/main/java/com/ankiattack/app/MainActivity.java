@@ -5,7 +5,10 @@ import android.content.pm.ActivityInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Display;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
@@ -30,11 +33,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             }
         } catch (Throwable ignored) {}
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            try {
-                getWindow().setSustainedPerformanceMode(true);
-            } catch (Throwable ignored) {}
-        }
+        enableHighRefreshRate();
 
         try {
             if (getBridge() != null) {
@@ -49,6 +48,48 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
                         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
                     }
                 }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        enableHighRefreshRate();
+    }
+
+    private void enableHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            Window window = getWindow();
+            if (window == null) return;
+            Display display = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                ? getDisplay()
+                : getWindowManager().getDefaultDisplay();
+            if (display == null) return;
+            Display.Mode current = display.getMode();
+            Display.Mode[] modes = display.getSupportedModes();
+            if (current == null || modes == null || modes.length == 0) return;
+            int w = current.getPhysicalWidth();
+            int h = current.getPhysicalHeight();
+            Display.Mode best = current;
+            float bestScore = Float.MAX_VALUE;
+            for (Display.Mode m : modes) {
+                if (m.getPhysicalWidth() != w || m.getPhysicalHeight() != h) continue;
+                float hz = m.getRefreshRate();
+                if (hz < 89f) continue;
+                // Prefer mode closest to 90 Hz (e.g. 90 Hz on 90 Hz displays, 120 Hz on 120 Hz-only displays)
+                float score = Math.abs(hz - 90f);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = m;
+                }
+            }
+            if (best != null && best.getRefreshRate() >= 89f) {
+                WindowManager.LayoutParams lp = window.getAttributes();
+                lp.preferredDisplayModeId = best.getModeId();
+                lp.preferredRefreshRate = best.getRefreshRate();
+                window.setAttributes(lp);
             }
         } catch (Throwable ignored) {}
     }

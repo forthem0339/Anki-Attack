@@ -293,7 +293,8 @@ body:has(.mm-root)::before,body:has(.mm-root)::after,body:has(.mm-root) .corner-
 .mm-home-head,.mm-home-body,.mm-home-status,.mm-home-menu,.mm-home-tools,.mm-home-foot{display:contents;}
 .mm-root .mm-crumb,.mm-root .mm-xp-txt,.mm-root .mm-ring-in b,.mm-root .mm-stat b,.mm-root .mm-bv,.mm-root .mm-ach-badge em,.mm-root .mm-sum-lv b,.mm-root .mm-sum-top,.mm-root .mm-tlv{font-variant-numeric:tabular-nums;}
 /* reset tombol bawaan (gaya gelap) — hanya di dalam menu */
-.mm-root button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.mm-root button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.mm-root .mm-tile,.mm-root .mm-tool,.mm-root a{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 .mm-root button::before,.mm-root button::after{content:none!important;display:none!important;}
 .mm-root button:focus-visible{outline:2px solid var(--mm-cyan)!important;outline-offset:2px!important;box-shadow:none!important;}
 /* kepala */

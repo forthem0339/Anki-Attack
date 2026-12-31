@@ -8,7 +8,7 @@
    Tingkat: 1 UNLEARN (belum pernah muncul: benar+salah = 0) · lalu dari coreScore: 2 CRITICAL (<15) · 3 LEARNING (15–24) · 4 SOLID (25–36) · 5 MASTERED (37+).
    ══════════════════════════════════════════════════════════ */
 
-const KL_PAGE=40;
+const KL_PAGE=24;
 /* tampilan daftar kata: 'list' (baris) | 'tiles' (kotak). Pilihan diingat di localStorage ('kotobaView').
    kotobaView, kotobaHideFuri, kotobaHideArti are global vars defined in state.js — do NOT redeclare here. */
 
@@ -47,22 +47,13 @@ function _klFiltered(){
   return out;
 }
 
-/* satu baris kata: header ringkas (2 baris) + detail yang membuka dengan animasi tinggi */
-function _klRow(w,i,anim,delay,editable,isJP){
+function _klRowDetailHtml(w,i,editable,isJP){
   const L=(en,jp)=>isJP?jp:en;
-  let t=_klTierOf(w), cs=getCoreScore(w), pct=Math.round(cs/50*100), open=window._klOpen===i;
-  let tl=isJP?['未学習','要注意','学習中','定着','習得']:['UNLEARN','CRITICAL','LEARNING','SOLID','MASTERED'], un=t===1;
+  let t=_klTierOf(w), cs=getCoreScore(w), un=t===1;
+  let tl=isJP?['未学習','要注意','学習中','定着','習得']:['UNLEARN','CRITICAL','LEARNING','SOLID','MASTERED'];
   let hasExpl=!!(w.expl&&String(w.expl).trim());
   let chips=_wordMetaChipsHtml(w,window._klProf);
-  let mkBadge=markBadgeHtml(w.mark);
-  let pulse=window._klFlash===i?'<i class="kl-pulse"></i>':'';
-  return `<div class="kl-it k${t}${open?' open':''}${anim?' kl-in':''}" data-i="${i}" style="--i:${delay}">
-    <button class="kl-h" aria-expanded="${open}">
-      <span class="kl-n">${i+1}</span>
-      <span class="kl-w"><span class="kl-l1"><span class="kl-k">${ipEsc(w.kanji)}</span>${mkBadge}${hasExpl?'<em class="kl-d"></em>':''}<span class="kl-y">${ipEsc(w.hira||'')}</span></span><span class="kl-m">${ipEsc(w.arti||'—')}</span></span>
-      <span class="kl-s"><em class="kl-sn">${un?'–':cs}</em><span class="mm-mini"><i style="width:${un?0:pct}%"></i><b></b></span></span>
-    </button>
-    <div class="kl-bw"><div class="kl-bi"><div class="kl-dt">
+  return `<div class="kl-bi"><div class="kl-dt">
       <div class="kl-dh"><div><div class="kl-bk">${ipEsc(w.kanji)}</div>${w.hira?`<span class="kl-by">${ipEsc(w.hira)}</span>`:''}</div><span class="mm-chip kl-tg">${tl[t-1]}</span></div>
       ${w.arti?`<div class="kl-ba">${ipEsc(w.arti)}</div>`:''}
       <div class="kl-sl">
@@ -75,8 +66,23 @@ function _klRow(w,i,anim,delay,editable,isJP){
       ${hasExpl?`<div class="kl-ex">${ipEsc(w.expl)}</div>`:''}
       <button class="mm-btn ghost st-sm kl-expl" aria-label="${L('Edit explanation','解説を編集')}">${ipIcon('edit')} ${hasExpl?L('EDIT EXPLANATION','解説を編集'):L('ADD EXPLANATION','解説を追加')}</button>
       ${editable?`<button class="mm-btn dark st-sm kl-edit" aria-label="${L('Edit','編集')}">${ipIcon('edit')} ${L('EDIT KOTOBA','単語を編集')}</button>`
-        :`<div class="kl-ro">${L('BUILT-IN VOCAB · READ ONLY','組み込み単語 · 編集不可')}</div>`}
-    </div></div></div>${pulse}</div>`;
+        :`<button class="mm-btn dark st-sm kl-edit-builtin" aria-label="${L3('Edit meaning','意味を編集','Edit arti')}">${ipIcon('edit')} ${L3('EDIT MEANING','意味を編集','EDIT ARTI')}${((typeof vocabLang!=='undefined'&&vocabLang==='en')?w.artiUserEn:w.artiUserId)?' · CUSTOM':''}</button>`}
+    </div></div>`;
+}
+
+/* satu baris kata: detail hanya di-render saat dibuka (pangkas ±85% jumlah DOM awal) */
+function _klRow(w,i,anim,delay,editable,isJP){
+  let t=_klTierOf(w), cs=getCoreScore(w), pct=Math.round(cs/50*100), open=(kotobaView!=='tiles'&&window._klOpen===i), un=t===1;
+  let hasExpl=!!(w.expl&&String(w.expl).trim());
+  let mkBadge=markBadgeHtml(w.mark);
+  let pulse=window._klFlash===i?'<i class="kl-pulse"></i>':'';
+  return `<div class="kl-it k${t}${open?' open':''}${anim?' kl-in':''}" data-i="${i}" style="--i:${delay}">
+    <button class="kl-h" aria-expanded="${open}">
+      <span class="kl-n">${i+1}</span>
+      <span class="kl-w"><span class="kl-l1"><span class="kl-k">${ipEsc(w.kanji)}</span>${mkBadge}${hasExpl?'<em class="kl-d"></em>':''}<span class="kl-y">${ipEsc(w.hira||'')}</span></span><span class="kl-m">${ipEsc(w.arti||'—')}</span></span>
+      <span class="kl-s"><em class="kl-sn">${un?'–':cs}</em><span class="mm-mini"><i style="width:${un?0:pct}%"></i><b></b></span></span>
+    </button>
+    <div class="kl-bw">${open?_klRowDetailHtml(w,i,editable,isJP):''}</div>${pulse}</div>`;
 }
 
 /* isi #kl-list: kartu daftar + tombol "lainnya". animFrom = indeks baris pertama yang diberi animasi masuk */
@@ -144,7 +150,7 @@ function _klPopup(i){
       ${markSelectorHtml(w.kanji,'kl-pop-mk-bar')}
       ${hasExpl?`<div class="kl-ex">${ipEsc(w.expl)}</div>`:''}
       <button class="mm-btn ghost st-sm" id="kl-pop-expl">${ipIcon('edit')} ${hasExpl?L('EDIT EXPLANATION','解説を編集'):L('ADD EXPLANATION','解説を追加')}</button>
-      ${editable?`<button class="mm-btn dark st-sm kl-edit" id="kl-pop-edit">${ipIcon('edit')} ${L('EDIT KOTOBA','単語を編集')}</button>`:`<div class="kl-ro">${L('BUILT-IN VOCAB · READ ONLY','組み込み単語 · 編集不可')}</div>`}
+      ${editable?`<button class="mm-btn dark st-sm kl-edit" id="kl-pop-edit">${ipIcon('edit')} ${L('EDIT KOTOBA','単語を編集')}</button>`:`<button class="mm-btn dark st-sm kl-edit-builtin" id="kl-pop-edit-builtin">${ipIcon('edit')} ${L3('EDIT MEANING','意味を編集','EDIT ARTI')}${((typeof vocabLang!=='undefined'&&vocabLang==='en')?w.artiUserEn:w.artiUserId)?' · CUSTOM':''}</button>`}
     </div>
     <div class="kl-pop-nav"><button class="mm-btn ghost" id="kl-pop-prev"${prev<0?' disabled':''} aria-label="${L('Previous','前へ')}">◄ ${L('PREV','前')}</button><button class="mm-btn ghost" id="kl-pop-next"${next<0?' disabled':''} aria-label="${L('Next','次へ')}">${L('NEXT','次')} ►</button></div>
     <div class="kl-acts"><button class="mm-btn dark" id="kl-pop-x">${ipIcon('check')} ${L('CLOSE','閉じる')}</button></div>
@@ -169,6 +175,8 @@ function _klPopup(i){
   });
   let ed=ov.querySelector('#kl-pop-edit');
   if(ed) ed.addEventListener('click',()=>openKotobaEditModal(w,prof,()=>{ again(); _klToast(isJP?'✓ 単語を更新しました':'✓ KOTOBA UPDATED'); }));
+  let edB=ov.querySelector('#kl-pop-edit-builtin');
+  if(edB) edB.addEventListener('click',()=>openBuiltinMeaningEditor(w,{onSave:()=>{ again(); _klToast(L3('✓ MEANING UPDATED','✓ 意味を更新しました','✓ ARTI DIPERBARUI')); }}));
   ov.scrollTop=0;
 }
 
@@ -361,14 +369,26 @@ function _klRender(swap){
       openKotobaEditModal(w,prof,function(){ window._klFlash=i; _klRefreshList(9999); _klToast(isJP?'✓ 単語を更新しました':'✓ KOTOBA UPDATED'); });
       return;
     }
+    let edB=e.target.closest('.kl-edit-builtin');
+    if(edB){
+      let i=+edB.closest('.kl-it').getAttribute('data-i'), w=((profiles[window._klProf]||{}).words||[])[i];
+      if(!w) return;
+      openBuiltinMeaningEditor(w,{onSave:function(){ window._klFlash=i; _klRefreshList(9999); _klToast(L3('✓ MEANING UPDATED','✓ 意味を更新しました','✓ ARTI DIPERBARUI')); }});
+      return;
+    }
     let h=e.target.closest('.kl-h'); if(!h) return;
     if(kotobaView==='tiles'){ _klPopup(+h.closest('.kl-it').getAttribute('data-i')); return; }   // TILES: detail dibuka sebagai popup
     let it=h.closest('.kl-it'), i=+it.getAttribute('data-i'), was=it.classList.contains('open');
     list.querySelectorAll('.kl-it.open').forEach(o=>{ o.classList.remove('open'); o.querySelector('.kl-h').setAttribute('aria-expanded','false'); });
     window._klOpen=was?-1:i;
     if(!was){
+      let bw=it.querySelector('.kl-bw');
+      if(bw&&!bw.firstElementChild){
+        let w=((profiles[window._klProf]||{}).words||[])[i];
+        if(w) bw.innerHTML=_klRowDetailHtml(w,i,!isBuiltinProfile(window._klProf),isJP);
+      }
       it.classList.add('open'); h.setAttribute('aria-expanded','true');
-      setTimeout(()=>{ let r=it.getBoundingClientRect(); if(r.bottom>window.innerHeight-12) window.scrollBy({top:r.bottom-window.innerHeight+16,behavior:'smooth'}); },320);
+      setTimeout(()=>{ let r=it.getBoundingClientRect(); if(r.bottom>window.innerHeight-12) window.scrollBy({top:r.bottom-window.innerHeight+16,behavior:'smooth'}); },220);
     }
   });
   _klSyncControls();

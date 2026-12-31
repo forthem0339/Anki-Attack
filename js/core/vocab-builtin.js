@@ -15,7 +15,8 @@
    ══════════════════════════════════════════════════════════ */
 
 const BUILTIN_LEVELS=['n5','n4','n3','n2','n1'];                    // urutan dari paling mudah
-const BUILTIN_STATIC_KEYS=['kanji','hira','arti','artiId','artiEn','expl','lvl','pos','sim','_lv2'];   // dari bundel, tidak disimpan di save
+const BUILTIN_STATIC_KEYS=['kanji','hira','arti','artiId','artiEn','_defArtiId','_defArtiEn','expl','lvl','pos','sim','_lv2'];   // dari bundel, tidak disimpan di save
+const BUILTIN_EDIT_KEYS=['artiUserId','artiUserIdAt','artiUserEn','artiUserEnAt','explUser','explUserAt'];   // editan pemain untuk kotoba utama (ikut sync lintas HP)
 const BUILTIN_META_SKIP=['words','groups','builtin','level'];       // field profil yang diturunkan, tidak disimpan
 const REMOVED_WORD_KEYS=['quiz','example','note'];   // fitur sudah dihapus — jangan dibawa/disimpan lagi
 
@@ -31,10 +32,24 @@ function builtinLevelsAvailable(){
   return BUILTIN_LEVELS.filter(l=>typeof csv[l]==='string'&&csv[l].trim());
 }
 
-/* kata dianggap "punya progres" bila pernah dimainkan / diberi ★ / diberi data tambahan */
+/* kata dianggap "punya progres" bila pernah dimainkan / diberi ★ / diedit arti atau penjelasan / diberi data tambahan */
 function _wordTouched(w){
-  return (w.correct||0)+(w.wrong||0)>0 || !!w.mark || (w.lastSeenAt||0)>0 || (w.leechCount||0)>0 || !!w.mastered || typeof w.explUser==='string' ||
+  return (w.correct||0)+(w.wrong||0)>0 || !!w.mark || (w.lastSeenAt||0)>0 || (w.leechCount||0)>0 || !!w.mastered ||
+         typeof w.explUser==='string' || (w.explUserAt||0)>0 ||
+         typeof w.artiUserId==='string' || (w.artiUserIdAt||0)>0 ||
+         typeof w.artiUserEn==='string' || (w.artiUserEnAt||0)>0 ||
          (Array.isArray(w.studyDates)&&w.studyDates.length>0);
+}
+
+function _resolveBuiltinWordDisplay(w){
+  if(!w) return;
+  let enDict=(typeof window!=='undefined'&&window.BUILTIN_VOCAB_EN)||{};
+  if(w._defArtiId===undefined) w._defArtiId=(w.artiId!==undefined?w.artiId:(w.arti||''));
+  if(w._defArtiEn===undefined) w._defArtiEn=(w.artiEn!==undefined&&w.artiEn!=='')?w.artiEn:(enDict[builtinWordId(w)]||'');
+  w.artiId=(typeof w.artiUserId==='string'&&w.artiUserId.trim())?w.artiUserId.trim():w._defArtiId;
+  w.artiEn=(typeof w.artiUserEn==='string'&&w.artiUserEn.trim())?w.artiUserEn.trim():w._defArtiEn;
+  let useEn=(typeof vocabLang!=='undefined'&&vocabLang==='en');
+  w.arti=(useEn&&w.artiEn)?w.artiEn:w.artiId;
 }
 
 /* Bangun (ulang) semua profil bawaan dari bundel + progres tersimpan.
@@ -61,11 +76,11 @@ function buildBuiltinProfiles(){
     list.forEach(w=>{
       if(!w.lvl) w.lvl=lv;
       let wid=builtinWordId(w);
-      w.artiId=w.arti||'';
-      w.artiEn=enDict[wid]||'';
-      w.arti=(typeof vocabLang!=='undefined'&&vocabLang==='en'&&w.artiEn)?w.artiEn:w.artiId;
+      w._defArtiId=w.arti||'';
+      w._defArtiEn=enDict[wid]||'';
       let prog=wordProgress[wid];
       if(prog) Object.keys(prog).forEach(k=>{ if(!BUILTIN_STATIC_KEYS.includes(k)&&!REMOVED_WORD_KEYS.includes(k)) w[k]=prog[k]; });
+      _resolveBuiltinWordDisplay(w);
       // penjelasan yang diedit pemain menimpa penjelasan bawaan (string kosong = sengaja dihapus)
       if(typeof w.explUser==='string'){ if(w.explUser) w.expl=w.explUser; else delete w.expl; }
     });
@@ -111,19 +126,79 @@ function getArti(w){
 }
 function applyVocabLangToBuiltins(){
   let enDict=(typeof window!=='undefined'&&window.BUILTIN_VOCAB_EN)||{};
-  let useEn=(typeof vocabLang!=='undefined'&&vocabLang==='en');
   Object.keys(profiles||{}).forEach(n=>{
     let p=profiles[n]; if(!p||!p.builtin) return;
     (p.words||[]).forEach(w=>{
       if(!w) return;
-      if(w.artiId===undefined) w.artiId=w.arti||'';
-      if(w.artiEn===undefined||!w.artiEn) w.artiEn=enDict[builtinWordId(w)]||'';
-      w.arti=(useEn&&w.artiEn)?w.artiEn:w.artiId;
+      if(w._defArtiId===undefined) w._defArtiId=(w.artiId!==undefined?w.artiId:(w.arti||''));
+      if(w._defArtiEn===undefined||!w._defArtiEn) w._defArtiEn=enDict[builtinWordId(w)]||'';
+      _resolveBuiltinWordDisplay(w);
     });
   });
   if(typeof currentProfile!=='undefined'&&currentProfile&&profiles[currentProfile]&&profiles[currentProfile].builtin){
     if(typeof words!=='undefined') words=[...(profiles[currentProfile].words||[])];
   }
+}
+function setBuiltinWordEdits(word,edits){
+  if(!word||!edits||typeof edits!=='object') return null;
+  let wid=builtinWordId(word);
+  let m=null;
+  Object.keys(profiles||{}).some(n=>{
+    let p=profiles[n]; if(!p||!p.builtin||!Array.isArray(p.words)) return false;
+    let found=p.words.find(x=>x===word||builtinWordId(x)===wid);
+    if(found){ m=found; return true; }
+    return false;
+  });
+  if(!m) return null;
+  let now=Date.now();
+  if(m._defArtiId===undefined) m._defArtiId=(m.artiId!==undefined?m.artiId:(m.arti||''));
+  if(m._defArtiEn===undefined) m._defArtiEn=((typeof window!=='undefined'&&window.BUILTIN_VOCAB_EN)||{})[wid]||'';
+  let changed=false;
+  if(edits.artiId!==undefined){
+    let v=String(edits.artiId==null?'':edits.artiId).trim();
+    let nextVal=(!v||v===m._defArtiId)?'':v;
+    if(nextVal!==(typeof m.artiUserId==='string'?m.artiUserId:'')){
+      m.artiUserId=nextVal;
+      m.artiUserIdAt=now;
+      changed=true;
+    }
+  }
+  if(edits.artiEn!==undefined){
+    let v=String(edits.artiEn==null?'':edits.artiEn).trim();
+    let nextVal=(!v||v===m._defArtiEn)?'':v;
+    if(nextVal!==(typeof m.artiUserEn==='string'?m.artiUserEn:'')){
+      m.artiUserEn=nextVal;
+      m.artiUserEnAt=now;
+      changed=true;
+    }
+  }
+  if(edits.expl!==undefined){
+    let v=String(edits.expl==null?'':edits.expl).trim();
+    if(v!==(typeof m.explUser==='string'?m.explUser:(m.expl||''))){
+      m.explUser=v;
+      m.explUserAt=now;
+      if(typeof setWordMeta==='function') setWordMeta(m,{expl:v});
+      else { if(v) m.expl=v; else delete m.expl; }
+      changed=true;
+    }
+  }
+  _resolveBuiltinWordDisplay(m);
+  const copyLive=(target)=>{
+    if(!target||target===m||builtinWordId(target)!==wid) return;
+    ['_defArtiId','_defArtiEn','artiId','artiEn','arti','artiUserId','artiUserIdAt','artiUserEn','artiUserEnAt','explUser','explUserAt'].forEach(k=>{
+      if(m[k]!==undefined) target[k]=m[k];
+    });
+    if(typeof m.expl==='string'&&m.expl) target.expl=m.expl; else delete target.expl;
+  };
+  copyLive(word);
+  if(typeof currentWord!=='undefined'&&currentWord) copyLive(currentWord);
+  if(typeof sessionWords!=='undefined'&&Array.isArray(sessionWords)) sessionWords.forEach(copyLive);
+  if(typeof words!=='undefined'&&Array.isArray(words)) words.forEach(copyLive);
+  if(changed){
+    if(typeof saveAllNow==='function') saveAllNow();
+    else if(typeof saveAll==='function') saveAll();
+  }
+  return m;
 }
 function setVocabLang(lang){
   vocabLang=(lang==='en')?'en':'id';

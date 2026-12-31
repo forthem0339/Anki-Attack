@@ -51,7 +51,7 @@ function spPad(n){ return String(n).padStart(2,'0'); }
 function spPrice(price,coins){ return `<span class="sp-price${coins<price?' short':''}">${ipIcon('coin')}${spN(price)}</span>`; }
 /* Ilustrasi item (assets/shop/<weapon|effect>/<id>.webp): garis hitam + alpha, diletakkan di belakang teks, sisi kanan, transparan.
    Kartu/tile gelap membalik warnanya lewat CSS (.sp-art). File tidak ada → gambar dibuang, tampilan tetap utuh. */
-function spArt(kind,id){ return `<img class="sp-art" data-id="${id}" src="assets/shop/${kind}/${id}.webp" alt="" decoding="async" fetchpriority="high" draggable="false" onerror="this.remove()">`; }
+function spArt(kind,id){ return `<img class="sp-art" data-id="${id}" src="assets/shop/${kind}/${id}.webp" alt="" decoding="async" loading="lazy" draggable="false" onerror="this.remove()">`; }
 /* Praload + decode semua ilustrasi shop sekali saja (dipanggil dari boot saat loading). Objek Image disimpan di memori supaya
    render ulang shop (beli / ganti tab) langsung memakai gambar yang sudah ter-decode — tidak ada lagi gambar yang telat muncul. */
 function spPreloadArt(){
@@ -97,6 +97,13 @@ function toggleWpnTier(tier){
   let tg=acc.querySelector('.sp-tier-tg');
   if(tg){ tg.classList.toggle('closed',nextClosed); tg.setAttribute('aria-expanded',String(!nextClosed)); }
   if(!nextClosed){
+    let lazyList=acc.querySelector(`.mm-list[data-lazy-tier="${tier}"]`);
+    if(lazyList&&!lazyList.firstElementChild){
+      let items=WEAPON_ITEMS.filter(i=>i.tier===tier);
+      let startIdx=0;
+      for(let k=0;k<SP_TIER_ORDER.indexOf(tier);k++) startIdx+=WEAPON_ITEMS.filter(i=>i.tier===SP_TIER_ORDER[k]).length;
+      lazyList.innerHTML=items.map((it,idx)=>spWeaponCard(it,spPad(startIdx+idx+1),shopData.coins||0,appLang==='jp')).join('');
+    }
     acc.querySelectorAll('.sp-tier-i .mm-cell').forEach((el,i)=>el.style.setProperty('--d',Math.min(i,10)*24+'ms'));
     acc.classList.remove('opening'); void acc.offsetWidth; acc.classList.add('opening');
     setTimeout(()=>{ if(acc&&acc.isConnected) acc.classList.remove('opening'); },450);
@@ -667,10 +674,12 @@ function spWeaponHtml(coins,isJP){
     let own=items.filter(i=>owned.includes(i.id)).length;
     let tc=WEAPON_TIERS[tier];
     tierNavBtns.push(`<button type="button" class="sp-tn-btn${ti===0?' active':''}" data-action="jumpWpnTier:${tier}" data-tn="${tier}" style="--tc:${SP_TIER_COL[tier]||'#121416'}"><b>${tier}</b><span>${L3(tc.name,SP_TIER_JP[tier],SP_TIER_ID[tier])}</span><em>${own}/${items.length}</em></button>`);
-    let closed=!!(shopData.wpnTierCollapsed||{})[tier], list=items.map(it=>spWeaponCard(it,spPad(++n),coins,isJP)).join('');
+    let closed=!!(shopData.wpnTierCollapsed||{})[tier];
+    let list=closed?'':items.map((it,idx)=>spWeaponCard(it,spPad(n+idx+1),coins,isJP)).join('');
+    n+=items.length;
     return `<div class="sp-tier-acc${closed?' closed':''}" id="sp-tier-sec-${tier}" data-tier-acc="${tier}">`
       +spTierBanner(tier,own,items.length,items,isJP)
-      +`<div class="sp-tier-w"><div class="sp-tier-i"><div class="mm-list ${isTiles?'sp-tiles-grid':'two'}">${list}</div></div></div>`
+      +`<div class="sp-tier-w"><div class="sp-tier-i"><div class="mm-list ${isTiles?'sp-tiles-grid':'two'}" data-lazy-tier="${tier}">${list}</div></div></div>`
       +`</div>`;
   }).join('');
   return `<div class="sp-wpn-layout">
@@ -778,6 +787,44 @@ function renderShop(tab){
   let balHtml=`<span id="sp-bal-n" class="sp-bal-n" data-from="${from}" data-to="${coins}">${spN(from)}</span>`;
 
   _spCancelSwap();
+  let spRootEl=still&&swap?document.querySelector('.sp-root'):null;
+  let spBodyEl=spRootEl?document.getElementById('sp-body'):null;
+  if(spRootEl&&spBodyEl&&document.querySelector('.sp-rail')){
+    // Ganti tab di tempat tanpa merobohkan header/rail (jauh lebih ringan & mulus 90 FPS)
+    spRootEl.classList.add('ip-done','sp-tabswap-prep');
+    spRootEl.classList.toggle('sp-mode-tiles',viewMode==='tiles');
+    document.querySelectorAll('.sp-tab').forEach(btn=>{
+      let on=btn.getAttribute('data-sp-tab')===tab;
+      btn.classList.toggle('dark',on);
+      btn.setAttribute('aria-pressed',on?'true':'false');
+    });
+    let vSeg=document.querySelector('.sp-view-seg');
+    if(vSeg) vSeg.style.display=(tab==='gacha')?'none':'';
+    spBodyEl.innerHTML=body;
+    spBodyEl.scrollTop=0;
+    let tk=spRootEl.querySelector('.mm-ticker');
+    if(tk) tk.textContent='// PROCUREMENT // '+tabInfo.en+' //';
+    window._spBal=coins;
+    spBodyEl.querySelectorAll('.mm-cell,.mm-sec,.mm-panel').forEach((el,i)=>el.style.setProperty('--d',Math.min(i,9)*44+'ms'));
+    _spRunSwap('sp-tabswap-prep','sp-tabswap',null,900,'_spTabSwapTid');
+    window._spFlashKey=null;
+    if(tab==='weapon'&&typeof _wireWeaponShopControls==='function') _wireWeaponShopControls();
+    if(tab==='gacha'&&typeof _wireGachaRoster==='function') _wireGachaRoster();
+    if(tab==='weapon'){
+      let wpnRight=document.getElementById('sp-wpn-right');
+      if(wpnRight){
+        wpnRight.addEventListener('scroll',()=>{
+          let curTop=wpnRight.scrollTop+wpnRight.offsetTop+24, active=SP_TIER_ORDER[0];
+          SP_TIER_ORDER.forEach(tr=>{
+            let sec=document.getElementById('sp-tier-sec-'+tr);
+            if(sec&&sec.offsetTop<=curTop) active=tr;
+          });
+          document.querySelectorAll('.sp-tn-btn').forEach(b=>b.classList.toggle('active',b.getAttribute('data-tn')===active));
+        },{passive:true});
+      }
+    }
+    return;
+  }
   app.innerHTML=`<div class="mm-root sp-root${isJP?' mm-jp':''}${still?' ip-done':''}${swap?' sp-tabswap-prep':''}${vswap?' sp-viewswap-prep '+vswap:''}${viewMode==='tiles'?' sp-mode-tiles':''}"><div class="mm-wrap">
     ${ipHeader({crumbL:'ANKI ATTACK / SHOP',crumbR:'INDEX',title:mmT('shop'),em:L3('ITEMS','アイテム','ITEM'),glyph:isJP?'店':'S',backId:'btn-back-shop',right:right})}
     <div class="sp-hud">
@@ -806,6 +853,7 @@ function renderShop(tab){
   window._spFlashKey=null;
 
   if(tab==='weapon'&&typeof _wireWeaponShopControls==='function') _wireWeaponShopControls();
+  if(tab==='gacha'&&typeof _wireGachaRoster==='function') _wireGachaRoster();
   if(tab==='weapon'){
     let wpnRight=document.getElementById('sp-wpn-right');
     if(wpnRight){

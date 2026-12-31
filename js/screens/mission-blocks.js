@@ -123,7 +123,7 @@ function msBlockTile(o){
   let sub=o.words.length+' '+(isJP?'語':'KOTOBA')+(tags.length?' · '+tags.join(' · '):'');
   return ipTile({cls:'gs-blk'+(o.played?' played':'')+auraCls,idx:o.idx,label:ipEsc(o.title),lv:o.pct+'%',sub,track:o.pct,dark:false,
     chips:msAccChipHtml(o,isJP)+msTypeChipsHtml(o.words,list?3:4),attr,wm:o.pct>=100?'star':'grid',
-    extra:(list?'':`<span class="gs-mq">${_groupKotobaMarqueeHtml(o.words)}</span>`)+stamp});
+    extra:stamp});
 }
 /* tile pilih-grup (centang). o: {gid, idx, title, words, pct, start, end, on, cleared} */
 function msPickTile(o){

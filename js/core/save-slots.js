@@ -48,13 +48,19 @@ function _extractSaveSlotMeta(payload, encodedStr) {
   let totalWords = 0;
   let totalMastered = 0;
   if (p.wordProgress && typeof p.wordProgress === 'object') {
-    Object.values(p.wordProgress).forEach(wp => {
-      if (!wp || typeof wp !== 'object') return;
-      Object.values(wp).forEach(entry => {
-        if (!entry || typeof entry !== 'object') return;
+    Object.values(p.wordProgress).forEach(entry => {
+      if (!entry || typeof entry !== 'object') return;
+      if (typeof entry.coreScore === 'number' || typeof entry.s === 'number' || entry.m === 1 || entry.mastered === true) {
         const sc = typeof entry.coreScore === 'number' ? entry.coreScore : (typeof entry.s === 'number' ? entry.s : 0);
         if (sc >= 37 || entry.m === 1 || entry.mastered === true) totalMastered++;
-      });
+      } else {
+        // Fallback for nested legacy shape if ever encountered
+        Object.values(entry).forEach(sub => {
+          if (!sub || typeof sub !== 'object') return;
+          const sc = typeof sub.coreScore === 'number' ? sub.coreScore : (typeof sub.s === 'number' ? sub.s : 0);
+          if (sc >= 37 || sub.m === 1 || sub.mastered === true) totalMastered++;
+        });
+      }
     });
   }
   Object.values(customProfMap).forEach(pr => {

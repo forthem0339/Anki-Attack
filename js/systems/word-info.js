@@ -81,30 +81,89 @@ function _wiIsBuiltinWord(w){
 function setWordExpl(word,text){
   let m=getWordFull(word); if(!m) return;
   text=String(text==null?'':text).trim();
-  setWordMeta(m,{expl:text});
-  if(_wiIsBuiltinWord(m)) m.explUser=text;
-  if(word&&word!==m){
-    setWordMeta(word,{expl:text});      // salinan (currentWord) ikut diperbarui
-    if(_wiIsBuiltinWord(word)||_wiIsBuiltinWord(m)) word.explUser=text;
+  if(_wiIsBuiltinWord(m)&&typeof setBuiltinWordEdits==='function'){
+    setBuiltinWordEdits(m,{expl:text});
+    if(word&&word!==m){ setWordMeta(word,{expl:text}); word.explUser=text; word.explUserAt=m.explUserAt; }
+    return;
   }
+  setWordMeta(m,{expl:text});
+  if(word&&word!==m) setWordMeta(word,{expl:text});
   if(typeof saveAll==='function') saveAll();
+}
+function openBuiltinMeaningEditor(word,opts){
+  opts=opts||{};
+  let m=getWordFull(word); if(!m) return;
+  let old=document.getElementById('builtin-edit-overlay'); if(old) old.remove();
+  let isJP=appLang==='jp', L=L3;
+  let defId=(m._defArtiId!==undefined)?m._defArtiId:(m.artiId||'');
+  let defEn=(m._defArtiEn!==undefined)?m._defArtiEn:(m.artiEn||'');
+  let curId=(typeof m.artiUserId==='string'&&m.artiUserId.trim())?m.artiUserId.trim():defId;
+  let curEn=(typeof m.artiUserEn==='string'&&m.artiUserEn.trim())?m.artiUserEn.trim():defEn;
+  let vLang=(typeof vocabLang!=='undefined'&&vocabLang==='en')?'en':'id';
+  let overlay=document.createElement('div');
+  overlay.id='builtin-edit-overlay';
+  overlay.className='mm-root kl-ov'+(isJP?' mm-jp':'');
+  overlay.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true">
+    <div class="kl-box-h"><span class="kl-box-t">${L('EDIT MEANING','意味を編集','EDIT ARTI')}</span><span class="kl-box-s">${_wiEsc(m.kanji)}${m.hira?' · '+_wiEsc(m.hira):''}</span></div>
+    <div class="kl-lab" style="display:flex;justify-content:space-between;align-items:center;"><span>${L('MEANING (ID)','意味 (ID)','ARTI (INDONESIA)')}</span><button type="button" id="bme-rst-id" style="font-size:10px;color:#095f7d;text-decoration:underline;">↺ ${L('DEFAULT','標準','DEFAULT')}</button></div>
+    <input id="bme-id" type="text" value="${_wiEsc(curId)}" placeholder="${_wiEsc(defId)}">
+    ${defId?`<div class="kl-ro" style="margin:3px 0 8px;font-size:9.5px;text-align:left;">DEFAULT ID: ${_wiEsc(defId)}</div>`:''}
+    <div class="kl-lab" style="display:flex;justify-content:space-between;align-items:center;"><span>${L('MEANING (EN)','意味 (EN)','ARTI (ENGLISH)')}</span><button type="button" id="bme-rst-en" style="font-size:10px;color:#095f7d;text-decoration:underline;">↺ ${L('DEFAULT','標準','DEFAULT')}</button></div>
+    <input id="bme-en" type="text" value="${_wiEsc(curEn)}" placeholder="${_wiEsc(defEn)}">
+    ${defEn?`<div class="kl-ro" style="margin:3px 0 8px;font-size:9.5px;text-align:left;">DEFAULT EN: ${_wiEsc(defEn)}</div>`:''}
+    <div class="kl-lab">${L('EXPLANATION','解説','PENJELASAN')}</div>
+    <textarea id="bme-expl" class="wi-form-ta" rows="4" placeholder="${L('e.g. more formal / academic than 勉強','例：勉強より学術的で硬い','cth: lebih formal / akademis dari 勉強')}">${_wiEsc(m.expl||'')}</textarea>
+    <div class="kl-ro" style="margin-top:6px;">${L('BUILT-IN WORD · SYNCED TO DRIVE BY LATEST EDIT','組み込み単語 · 最新編集がDriveへ自動同期','KATA BAWAAN · SINKRON OTOMATIS PERUBAHAN TERBARU')}</div>
+    <div class="kl-acts">
+      <button class="mm-btn dark" id="bme-save">${ipIcon('check')} ${L('SAVE','保存','SIMPAN')}</button>
+      <button class="mm-btn ghost" id="bme-cancel">${L('CLOSE','閉じる','TUTUP')}</button>
+    </div>
+  </div>`;
+  let close=_ktModalAttach(overlay,'bme');
+  let closedDone=false;
+  const finishClose=()=>{ if(closedDone) return; closedDone=true; close(); if(opts.onClose) opts.onClose(); };
+  let inpId=overlay.querySelector('#bme-id');
+  let inpEn=overlay.querySelector('#bme-en');
+  let ta=overlay.querySelector('#bme-expl');
+  setTimeout(()=>{ try{ let f=vLang==='en'?inpEn:inpId; f.focus(); f.setSelectionRange(f.value.length,f.value.length); }catch(e){} },50);
+  overlay.querySelector('#bme-rst-id').addEventListener('click',()=>{ inpId.value=defId; });
+  overlay.querySelector('#bme-rst-en').addEventListener('click',()=>{ inpEn.value=defEn; });
+  overlay.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape') finishClose(); },true);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay&&opts.onClose) opts.onClose(); });
+  const doSave=()=>{
+    if(typeof setBuiltinWordEdits==='function'){
+      setBuiltinWordEdits(m,{artiId:inpId.value,artiEn:inpEn.value,expl:ta.value});
+    }
+    closedDone=true; close();
+    if(opts.onSave) opts.onSave(m);
+    if(opts.onClose) opts.onClose();
+  };
+  overlay.querySelector('#bme-save').addEventListener('click',doSave);
+  overlay.querySelector('#bme-cancel').addEventListener('click',finishClose);
 }
 function openExplEditor(word,opts){
   opts=opts||{};
   let m=getWordFull(word); if(!m) return;
   let old=document.getElementById('expl-edit-overlay'); if(old) old.remove();
   let isJP=appLang==='jp', L=L3;
+  let isBuiltin=_wiIsBuiltinWord(m);
+  let vLang=(typeof vocabLang!=='undefined'&&vocabLang==='en')?'en':'id';
+  let defActive=isBuiltin?(vLang==='en'?(m._defArtiEn!==undefined?m._defArtiEn:(m.artiEn||'')):(m._defArtiId!==undefined?m._defArtiId:(m.artiId||''))):'';
+  let curActive=isBuiltin?(vLang==='en'?(m.artiEn||defActive):(m.artiId||defActive)):'';
+  let meaningBlock=isBuiltin?`<div class="kl-lab" style="display:flex;justify-content:space-between;align-items:center;"><span>${vLang==='en'?L('MEANING (EN)','意味 (EN)','ARTI (EN)'):L('MEANING (ID)','意味 (ID)','ARTI (ID)')}</span><button type="button" id="expl-edit-rst-m" style="font-size:10px;color:#095f7d;text-decoration:underline;">↺ ${L('DEFAULT','標準','DEFAULT')}</button></div>
+    <input id="expl-edit-meaning" type="text" value="${_wiEsc(curActive)}" placeholder="${_wiEsc(defActive)}" style="margin-bottom:8px;">`:'';
   let overlay=document.createElement('div');
   overlay.id='expl-edit-overlay';
   overlay.className='mm-root kl-ov'+(isJP?' mm-jp':'');
   overlay.innerHTML=`<div class="kl-box" role="dialog" aria-modal="true">
-    <div class="kl-box-h"><span class="kl-box-t">${L('EXPLANATION','解説','PENJELASAN')}</span><span class="kl-box-s">${_wiEsc(m.kanji)}${m.hira?' · '+_wiEsc(m.hira):''}</span></div>
+    <div class="kl-box-h"><span class="kl-box-t">${isBuiltin?L('EDIT MEANING & NOTE','意味・解説を編集','EDIT ARTI & CATATAN'):L('EXPLANATION','解説','PENJELASAN')}</span><span class="kl-box-s">${_wiEsc(m.kanji)}${m.hira?' · '+_wiEsc(m.hira):''}</span></div>
+    ${meaningBlock}
     <div class="kl-lab">${L('EDIT EXPLANATION','解説を編集','EDIT PENJELASAN')}</div>
     <textarea id="expl-edit-ta" class="wi-form-ta" rows="5" placeholder="${L('e.g. more formal / academic than 勉強','例：勉強より学術的で硬い','cth: lebih formal / akademis dari 勉強')}">${_wiEsc(m.expl||'')}</textarea>
-    ${_wiIsBuiltinWord(m)?`<div class="kl-ro" style="margin-top:6px;">${L('BUILT-IN WORD · ONLY THE EXPLANATION IS EDITED','組み込み単語 · 解説のみ編集','KATA BAWAAN · HANYA PENJELASAN YANG DIEDIT')}</div>`:''}
+    ${isBuiltin?`<div class="kl-ro" style="margin-top:6px;">${L('BUILT-IN WORD · MEANING & NOTE SYNC TO DRIVE','組み込み単語 · 意味と解説をDrive同期','KATA BAWAAN · ARTI & CATATAN SINKRON KE DRIVE')}</div>`:''}
     <div class="kl-acts">
       <button class="mm-btn dark" id="expl-edit-save">${ipIcon('check')} ${L('SAVE','保存','SIMPAN')}</button>
-      ${(m.expl&&m.expl.trim())?`<button class="mm-btn ghost" id="expl-edit-clear">${L('DELETE','削除','HAPUS')}</button>`:''}
+      ${(m.expl&&m.expl.trim())?`<button class="mm-btn ghost" id="expl-edit-clear">${L('DELETE NOTE','解説削除','HAPUS CATATAN')}</button>`:''}
       <button class="mm-btn ghost" id="expl-edit-cancel">${L('CLOSE','閉じる','TUTUP')}</button>
     </div>
   </div>`;
@@ -112,11 +171,30 @@ function openExplEditor(word,opts){
   let closedDone=false;
   const finishClose=()=>{ if(closedDone) return; closedDone=true; close(); if(opts.onClose) opts.onClose(); };
   let ta=overlay.querySelector('#expl-edit-ta');
-  setTimeout(()=>{ try{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){} },60);
+  let mInp=overlay.querySelector('#expl-edit-meaning');
+  let rstM=overlay.querySelector('#expl-edit-rst-m');
+  if(rstM&&mInp) rstM.addEventListener('click',()=>{ mInp.value=defActive; });
+  setTimeout(()=>{ try{ let f=mInp||ta; f.focus(); f.setSelectionRange(f.value.length,f.value.length); }catch(e){} },50);
   // tombol keyboard saat mengetik tidak boleh memicu shortcut game
   overlay.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Escape') finishClose(); },true);
   overlay.addEventListener('click',e=>{ if(e.target===overlay&&opts.onClose) opts.onClose(); });
-  function done(text){ setWordExpl(m,text); closedDone=true; close(); if(opts.onSave) opts.onSave(text); if(opts.onClose) opts.onClose(); }
+  function done(text){
+    if(isBuiltin&&typeof setBuiltinWordEdits==='function'){
+      let patch={expl:text};
+      if(mInp){ if(vLang==='en') patch.artiEn=mInp.value; else patch.artiId=mInp.value; }
+      setBuiltinWordEdits(m,patch);
+      if(word&&word!==m){ word.arti=m.arti; word.artiId=m.artiId; word.artiEn=m.artiEn; word.expl=m.expl; }
+      let qEl=document.querySelector('.gm-card .gm-q');
+      if(qEl&&typeof gameType!=='undefined'&&gameType==='arti-kanji') qEl.textContent=m.arti;
+      let fg=document.getElementById('furigana');
+      if(fg&&typeof gameType!=='undefined'&&gameType!=='arti-kanji'&&fg.textContent&&m.arti){
+        if(gameType==='kanji-arti'||gameType==='hira-arti') fg.textContent=m.arti;
+      }
+    } else {
+      setWordExpl(m,text);
+    }
+    closedDone=true; close(); if(opts.onSave) opts.onSave(text); if(opts.onClose) opts.onClose();
+  }
   overlay.querySelector('#expl-edit-save').addEventListener('click',()=>done(ta.value));
   let clr=overlay.querySelector('#expl-edit-clear'); if(clr) clr.addEventListener('click',()=>done(''));
   overlay.querySelector('#expl-edit-cancel').addEventListener('click',finishClose);

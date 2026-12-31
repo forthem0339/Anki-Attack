@@ -22,15 +22,15 @@ const WFX_COL={
 };
 
 const WpnFX=(function(){
-  let cv=null,ctx=null,items=[],raf=0,last=0,dpr=1;
+  let cv=null,ctx=null,items=[],raf=0,last=0,dpr=1,resizeRaf=0;
 
   function ensure(){
     if(cv&&cv.isConnected)return;
     cv=document.createElement("canvas");
     cv.id="wpn-fx-canvas";
-    cv.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:20005;";
+    cv.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:20005;will-change:contents;";
     document.body.appendChild(cv);
-    ctx=cv.getContext("2d");
+    try{ ctx=cv.getContext("2d",{alpha:true,desynchronized:true})||cv.getContext("2d"); }catch(e){ ctx=cv.getContext("2d"); }
     resize();
   }
   function resize(){
@@ -39,28 +39,30 @@ const WpnFX=(function(){
     cv.width=Math.round(window.innerWidth*dpr);
     cv.height=Math.round(window.innerHeight*dpr);
   }
-  window.addEventListener("resize",resize);
+  window.addEventListener("resize",function(){ if(resizeRaf)return; resizeRaf=requestAnimationFrame(function(){ resizeRaf=0; resize(); }); },{passive:true});
 
   function opacity(){let o=shopData&&shopData.weaponFxOpacity!=null?Number(shopData.weaponFxOpacity):1;return isNaN(o)?1:o;}
   function scale(){let s=shopData&&shopData.weaponFxSize!=null?Number(shopData.weaponFxSize):1;return isNaN(s)||s<=0?1:s;}
 
   function frame(t){
-    if(!cv||!cv.isConnected){raf=0;items=[];return;}
-    let dt=Math.min(40,t-(last||t));last=t;
+    if(!cv||!cv.isConnected){raf=0;items.length=0;return;}
+    let dt=Math.min(50,Math.max(0,t-(last||t)));last=t;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
     ctx.globalAlpha=opacity();
-    let S=scale();
-    items=items.filter(function(it){
-      if(it.delay>0){it.delay-=dt;return true;}
+    let S=scale(), w=0;
+    for(let i=0;i<items.length;i++){
+      let it=items[i];
+      if(it.delay>0){it.delay-=dt;items[w++]=it;continue;}
       it.age+=dt;
-      if(it.age>=it.life)return false;
+      if(it.age>=it.life)continue;
       ctx.save();
       try{it.draw(ctx,it.age/it.life,it.age,S);}catch(e){}
       ctx.restore();
-      return true;
-    });
-    if(items.length){raf=requestAnimationFrame(frame);}
+      items[w++]=it;
+    }
+    items.length=w;
+    if(w){raf=requestAnimationFrame(frame);}
     else{raf=0;last=0;ctx.clearRect(0,0,window.innerWidth,window.innerHeight);}
   }
   function add(life,delay,draw){
