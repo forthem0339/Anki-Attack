@@ -62,7 +62,7 @@
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/01-main-menu.png" alt="Main Menu" width="240" /><br />
-      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, daily missions &amp; tools</sub>
+      <sub><b>Main Menu / Menu Utama</b><br />Level ring, XP bar, Account Management &amp; V3.9</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/02-jlpt-profiles.png" alt="JLPT Profiles" width="240" /><br />
@@ -70,21 +70,35 @@
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/03-gameplay-quiz.png" alt="Gameplay Quiz" width="240" /><br />
-      <sub><b>Active Quiz / Layar Kuis</b><br />Combo multiplier, POS chips &amp; explanations</sub>
+      <sub><b>Active Quiz / Layar Kuis</b><br />30/20/50 mobile layout, Combo &amp; Akashic Seals</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <img src="docs/screenshots/04-shop-weapons.png" alt="Shop Weapons" width="240" /><br />
-      <sub><b>Shop — Arsenal / Toko Senjata</b><br />26 weapons (Common → UNIQUE Akashic Mirror) with upgrades &amp; evolutions</sub>
+      <sub><b>Shop — Arsenal / Toko Senjata</b><br />26 weapons incl. UNIQUE <i>Akashic Mirror</i> (Evolved)</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/05-gacha.png" alt="Character Summon Gates" width="240" /><br />
-      <sub><b>Character Summon Gates</b><br />4 gates, 100 heroes + 20 UNIQUE, 3 passive slots &amp; Resonance Points</sub>
+      <sub><b>Character Summon Gates</b><br />Sovereign Altar &amp; Unique Resonance (+2% / 1,000 PT)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/08-gacha-summon.png" alt="UNIQUE Character Summon" width="240" /><br />
+      <sub><b>UNIQUE Summon Reveal</b><br />Frosted-blur 1:1 stage, Nidhogg &amp; passive card</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/09-gacha-passives.png" alt="Gacha Passive Skill Slots" width="240" /><br />
+      <sub><b>3-Slot Passive Skills</b><br />Nidhogg, Velkhana &amp; Musashi (×1.40 Mirror)</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/screenshots/06-vocab-database.png" alt="Vocab Database" width="240" /><br />
-      <sub><b>Vocab Database (Tiles View)</b><br />5-tier Core Score bar &amp; live filters</sub>
+      <sub><b>Vocab Database (EN · Tiles)</b><br />EN meanings, Marks &amp; 5-tier Core Score bar</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/10-account-management.png" alt="Account Management" width="240" /><br />
+      <sub><b>Account Management</b><br />Google Drive 3-slot sync, 1.59 KB gzip &amp; Auto-Save</sub>
     </td>
   </tr>
 </table>
